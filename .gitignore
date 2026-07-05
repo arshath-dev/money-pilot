@@ -51,3 +51,18 @@ key.properties
 *.keystore
 local.properties
 android/.gradle/
+
+# Logs / temporary audit files
+analyze_*.txt
+analyze_*.log
+analyze.txt
+analyze.log
+analyzer_output.txt
+audit_report.txt
+build_runner_out.txt
+cash_analyze.log
+
+# Temporary scripts / scratch
+scratch/
+fix_*.py
+replace_screens_with_placeholders*.py
