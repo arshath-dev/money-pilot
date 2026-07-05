@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finance_manager/core/widgets/app_feedback.dart';
+import '../../../core/theme/app_colors_extension.dart';
+import '../providers/ai_settings_provider.dart';
+
+class AiSettingsScreen extends ConsumerStatefulWidget {
+  const AiSettingsScreen({super.key});
+
+  @override
+  ConsumerState<AiSettingsScreen> createState() => _AiSettingsScreenState();
+}
+
+class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
+  final _keyController = TextEditingController();
+
+  @override
+  void dispose() {
+    _keyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsAsync = ref.watch(aiSettingsProvider);
+    final colors = context.appColors;
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        title: Text('AI Settings', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+        backgroundColor: colors.surface,
+        iconTheme: IconThemeData(color: colors.textPrimary),
+      ),
+      body: settingsAsync.when(
+        data: (settings) => _buildBody(context, settings, colors),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e', style: TextStyle(color: colors.expense))),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, AiSettings settings, AppColorsExtension colors) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Enable AI
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Enable AI Assistance', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 4),
+                    Text('Unlock optional intelligence features', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                  ],
+                ),
+                Switch(
+                  value: settings.isEnabled,
+                  activeThumbColor: colors.primary,
+                  onChanged: (val) {
+                    ref.read(aiSettingsProvider.notifier).setEnabled(val);
+                  },
+                ),
+              ],
+            ),
+          ),
+          
+          if (settings.isEnabled) ...[
+            const SizedBox(height: 24),
+            
+            // Privacy Notice
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.shield_outlined, color: colors.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'AI is optional. MoneyPilot works fully without AI. When enabled, only anonymized summaries are sent to your selected AI provider. Raw transactions, notes, client names, account names, and IDs are not sent.',
+                      style: TextStyle(color: colors.textPrimary, fontSize: 13, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Provider
+            Text('AI PROVIDER', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: settings.provider,
+                  dropdownColor: colors.surface,
+                  icon: Icon(Icons.arrow_drop_down, color: colors.textSecondary),
+                  isExpanded: true,
+                  style: TextStyle(color: colors.textPrimary, fontSize: 16),
+                  items: [
+                    const DropdownMenuItem(value: 'gemini', child: Text('Google Gemini (Recommended)')),
+                    DropdownMenuItem(value: 'openai', child: Text('OpenAI (Coming Soon)', style: TextStyle(color: colors.textSecondary))),
+                  ],
+                  onChanged: (val) {
+                    if (val != null && val == 'gemini') {
+                      ref.read(aiSettingsProvider.notifier).setProvider(val);
+                    }
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // API Key
+            Text('API KEY (STORED SECURELY)', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+            const SizedBox(height: 12),
+            if (settings.apiKey != null && settings.apiKey!.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle, color: colors.income),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('API Key is configured', style: TextStyle(color: colors.textPrimary))),
+                    TextButton(
+                      onPressed: () {
+                        ref.read(aiSettingsProvider.notifier).clearApiKey();
+                      },
+                      child: Text('Clear', style: TextStyle(color: colors.expense)),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _keyController,
+                      style: TextStyle(color: colors.textPrimary),
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        hintText: 'Enter your API key',
+                        hintStyle: TextStyle(color: colors.textSecondary),
+                        filled: true,
+                        fillColor: colors.surface,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      if (_keyController.text.trim().isNotEmpty) {
+                        ref.read(aiSettingsProvider.notifier).setApiKey(_keyController.text.trim());
+                        _keyController.clear();
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    ),
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
+              
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: settings.apiKey != null ? () {
+                // Future: test connection logic
+                AppFeedback.info(context, title: 'AI Test Connection', message: 'Test connection logic will be triggered here.');
+              } : null,
+              icon: const Icon(Icons.electrical_services),
+              label: const Text('Test Connection'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colors.primary,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                side: BorderSide(color: settings.apiKey != null ? colors.primary : colors.border),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
