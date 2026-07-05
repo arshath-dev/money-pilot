@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
-import '../../../core/utils/safe_first.dart';
 import '../../../core/widgets/transaction_card.dart';
-import '../../dashboard/providers/dashboard_provider.dart';
-import '../../categories/providers/categories_provider.dart';
+import '../providers/transactions_display_provider.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 
@@ -20,7 +19,6 @@ class TransactionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final transactionsAsync = ref.watch(allTransactionsProvider);
-    final accountsAsync = ref.watch(accountsProvider);
     
     return Scaffold(
       backgroundColor: context.appColors.background,
@@ -88,31 +86,24 @@ class TransactionsScreen extends ConsumerWidget {
                     ),
                   );
                 }
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: transactions.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final t = transactions[index];
-                    final accountName = accountsAsync.value != null 
-                        ? safeFirstWhere(accountsAsync.value!, (a) => a.id == t.accountId)?.name ?? 'Unknown Account'
-                        : 'Loading...';
-
-                    return Consumer(
-                      builder: (context, ref, child) {
-                        final categoriesAsync = ref.watch(categoriesProvider);
-                        final catName = categoriesAsync.value != null
-                            ? safeFirstWhere(categoriesAsync.value!, (c) => c.id == t.categoryId)?.name ?? 'Unknown Category'
-                            : 'Loading...';
-                        
+                final displayDataAsync = ref.watch(transactionsDisplayProvider(transactions));
+                return displayDataAsync.when(
+                  data: (displayData) {
+                    return ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: displayData.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final data = displayData[index];
                         return TransactionCard(
-                          transaction: t,
-                          categoryName: catName,
-                          accountName: accountName,
+                          data: data,
+                          onTap: () => context.push('/transaction/${data.id}'),
                         );
                       },
                     );
                   },
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (err, stack) => Center(child: Text('Error mapping transactions: $err')),
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),

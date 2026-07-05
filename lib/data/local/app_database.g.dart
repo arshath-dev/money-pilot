@@ -12608,6 +12608,13 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
   late final GeneratedColumn<String> companyName = GeneratedColumn<String>(
       'company_name', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('active'));
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -12638,6 +12645,7 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
         phone,
         email,
         companyName,
+        status,
         note,
         createdAt,
         updatedAt,
@@ -12678,6 +12686,10 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
           companyName.isAcceptableOrUnknown(
               data['company_name']!, _companyNameMeta));
     }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
     if (data.containsKey('note')) {
       context.handle(
           _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
@@ -12717,6 +12729,8 @@ class $ClientsTable extends Clients with TableInfo<$ClientsTable, Client> {
           .read(DriftSqlType.string, data['${effectivePrefix}email']),
       companyName: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}company_name']),
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
       note: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}note']),
       createdAt: attachedDatabase.typeMapping
@@ -12740,6 +12754,7 @@ class Client extends DataClass implements Insertable<Client> {
   final String? phone;
   final String? email;
   final String? companyName;
+  final String status;
   final String? note;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -12750,6 +12765,7 @@ class Client extends DataClass implements Insertable<Client> {
       this.phone,
       this.email,
       this.companyName,
+      required this.status,
       this.note,
       required this.createdAt,
       required this.updatedAt,
@@ -12768,6 +12784,7 @@ class Client extends DataClass implements Insertable<Client> {
     if (!nullToAbsent || companyName != null) {
       map['company_name'] = Variable<String>(companyName);
     }
+    map['status'] = Variable<String>(status);
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
@@ -12790,6 +12807,7 @@ class Client extends DataClass implements Insertable<Client> {
       companyName: companyName == null && nullToAbsent
           ? const Value.absent()
           : Value(companyName),
+      status: Value(status),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -12808,6 +12826,7 @@ class Client extends DataClass implements Insertable<Client> {
       phone: serializer.fromJson<String?>(json['phone']),
       email: serializer.fromJson<String?>(json['email']),
       companyName: serializer.fromJson<String?>(json['companyName']),
+      status: serializer.fromJson<String>(json['status']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -12823,6 +12842,7 @@ class Client extends DataClass implements Insertable<Client> {
       'phone': serializer.toJson<String?>(phone),
       'email': serializer.toJson<String?>(email),
       'companyName': serializer.toJson<String?>(companyName),
+      'status': serializer.toJson<String>(status),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -12836,6 +12856,7 @@ class Client extends DataClass implements Insertable<Client> {
           Value<String?> phone = const Value.absent(),
           Value<String?> email = const Value.absent(),
           Value<String?> companyName = const Value.absent(),
+          String? status,
           Value<String?> note = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -12846,6 +12867,7 @@ class Client extends DataClass implements Insertable<Client> {
         phone: phone.present ? phone.value : this.phone,
         email: email.present ? email.value : this.email,
         companyName: companyName.present ? companyName.value : this.companyName,
+        status: status ?? this.status,
         note: note.present ? note.value : this.note,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -12859,6 +12881,7 @@ class Client extends DataClass implements Insertable<Client> {
       email: data.email.present ? data.email.value : this.email,
       companyName:
           data.companyName.present ? data.companyName.value : this.companyName,
+      status: data.status.present ? data.status.value : this.status,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -12874,6 +12897,7 @@ class Client extends DataClass implements Insertable<Client> {
           ..write('phone: $phone, ')
           ..write('email: $email, ')
           ..write('companyName: $companyName, ')
+          ..write('status: $status, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -12883,8 +12907,8 @@ class Client extends DataClass implements Insertable<Client> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, phone, email, companyName, note,
-      createdAt, updatedAt, deletedAt);
+  int get hashCode => Object.hash(id, name, phone, email, companyName, status,
+      note, createdAt, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -12894,6 +12918,7 @@ class Client extends DataClass implements Insertable<Client> {
           other.phone == this.phone &&
           other.email == this.email &&
           other.companyName == this.companyName &&
+          other.status == this.status &&
           other.note == this.note &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -12906,6 +12931,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
   final Value<String?> phone;
   final Value<String?> email;
   final Value<String?> companyName;
+  final Value<String> status;
   final Value<String?> note;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -12917,6 +12943,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     this.phone = const Value.absent(),
     this.email = const Value.absent(),
     this.companyName = const Value.absent(),
+    this.status = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -12929,6 +12956,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     this.phone = const Value.absent(),
     this.email = const Value.absent(),
     this.companyName = const Value.absent(),
+    this.status = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -12944,6 +12972,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     Expression<String>? phone,
     Expression<String>? email,
     Expression<String>? companyName,
+    Expression<String>? status,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -12956,6 +12985,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
       if (phone != null) 'phone': phone,
       if (email != null) 'email': email,
       if (companyName != null) 'company_name': companyName,
+      if (status != null) 'status': status,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -12970,6 +13000,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
       Value<String?>? phone,
       Value<String?>? email,
       Value<String?>? companyName,
+      Value<String>? status,
       Value<String?>? note,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -12981,6 +13012,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
       phone: phone ?? this.phone,
       email: email ?? this.email,
       companyName: companyName ?? this.companyName,
+      status: status ?? this.status,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -13006,6 +13038,9 @@ class ClientsCompanion extends UpdateCompanion<Client> {
     }
     if (companyName.present) {
       map['company_name'] = Variable<String>(companyName.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
@@ -13033,6 +13068,7 @@ class ClientsCompanion extends UpdateCompanion<Client> {
           ..write('phone: $phone, ')
           ..write('email: $email, ')
           ..write('companyName: $companyName, ')
+          ..write('status: $status, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -20388,6 +20424,7 @@ typedef $$ClientsTableCreateCompanionBuilder = ClientsCompanion Function({
   Value<String?> phone,
   Value<String?> email,
   Value<String?> companyName,
+  Value<String> status,
   Value<String?> note,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -20400,6 +20437,7 @@ typedef $$ClientsTableUpdateCompanionBuilder = ClientsCompanion Function({
   Value<String?> phone,
   Value<String?> email,
   Value<String?> companyName,
+  Value<String> status,
   Value<String?> note,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -20429,6 +20467,7 @@ class $$ClientsTableTableManager extends RootTableManager<
             Value<String?> phone = const Value.absent(),
             Value<String?> email = const Value.absent(),
             Value<String?> companyName = const Value.absent(),
+            Value<String> status = const Value.absent(),
             Value<String?> note = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -20441,6 +20480,7 @@ class $$ClientsTableTableManager extends RootTableManager<
             phone: phone,
             email: email,
             companyName: companyName,
+            status: status,
             note: note,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -20453,6 +20493,7 @@ class $$ClientsTableTableManager extends RootTableManager<
             Value<String?> phone = const Value.absent(),
             Value<String?> email = const Value.absent(),
             Value<String?> companyName = const Value.absent(),
+            Value<String> status = const Value.absent(),
             Value<String?> note = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
@@ -20465,6 +20506,7 @@ class $$ClientsTableTableManager extends RootTableManager<
             phone: phone,
             email: email,
             companyName: companyName,
+            status: status,
             note: note,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -20499,6 +20541,11 @@ class $$ClientsTableFilterComposer
 
   ColumnFilters<String> get companyName => $state.composableBuilder(
       column: $state.table.companyName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -20548,6 +20595,11 @@ class $$ClientsTableOrderingComposer
 
   ColumnOrderings<String> get companyName => $state.composableBuilder(
       column: $state.table.companyName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 

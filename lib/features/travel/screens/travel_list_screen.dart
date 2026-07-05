@@ -6,48 +6,86 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/travel_providers.dart';
 
-class TravelListScreen extends ConsumerWidget {
+class TravelListScreen extends ConsumerStatefulWidget {
   const TravelListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TravelListScreen> createState() => _TravelListScreenState();
+}
+
+class _TravelListScreenState extends ConsumerState<TravelListScreen> {
+  int _selectedIndex = 0;
+  final List<String> _tabs = ['Upcoming', 'Active', 'Completed', 'Cancelled'];
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
 
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        backgroundColor: colors.background,
-        appBar: AppBar(
-          backgroundColor: colors.surface,
-          elevation: 0,
-          title: Text('Travels', style: TextStyle(color: colors.textPrimary)),
-          actions: [
-            IconButton(
-              icon: Icon(FluentIcons.add_24_regular, color: colors.primary),
-              onPressed: () => context.push('/travel/add'),
-            ),
-          ],
-          bottom: TabBar(
-            isScrollable: true,
-            labelColor: colors.primary,
-            unselectedLabelColor: colors.textSecondary,
-            indicatorColor: colors.primary,
-            tabs: const [
-              Tab(text: 'Upcoming'),
-              Tab(text: 'Active'),
-              Tab(text: 'Completed'),
-              Tab(text: 'Cancelled'),
-            ],
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        backgroundColor: colors.surface,
+        elevation: 0,
+        title: Text('Travels', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+        actions: [
+          IconButton(
+            icon: Icon(FluentIcons.add_24_regular, color: colors.primary),
+            onPressed: () => context.push('/travel/add'),
           ),
-        ),
-        body: const TabBarView(
-          children: [
-            _TravelTabContent(provider: 'upcoming'),
-            _TravelTabContent(provider: 'active'),
-            _TravelTabContent(provider: 'completed'),
-            _TravelTabContent(provider: 'cancelled'),
-          ],
-        ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: colors.surface,
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: List.generate(_tabs.length, (index) {
+                  final isSelected = _selectedIndex == index;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () => setState(() => _selectedIndex = index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected ? colors.primary : colors.background,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: isSelected ? colors.primary : colors.border,
+                            width: 1,
+                          ),
+                          boxShadow: isSelected ? [
+                            BoxShadow(
+                              color: colors.primary.withValues(alpha: 0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            )
+                          ] : [],
+                        ),
+                        child: Text(
+                          _tabs[index],
+                          style: TextStyle(
+                            color: isSelected ? Colors.white : colors.textSecondary,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _TravelTabContent(provider: _tabs[_selectedIndex].toLowerCase()),
+          ),
+        ],
       ),
     );
   }

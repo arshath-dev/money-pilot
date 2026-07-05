@@ -1,33 +1,32 @@
 import 'package:flutter/material.dart';
-import '../../../data/models/transaction_model.dart';
-import '../theme/app_colors.dart';
-import '../utils/currency_formatter.dart';
-import '../utils/date_formatter.dart';
+import '../../features/transactions/models/transaction_display_data.dart';
+import '../theme/app_colors_extension.dart';
 
 class TransactionCard extends StatelessWidget {
-  final TransactionModel transaction;
-  final String? categoryName;
-  final String? accountName;
+  final TransactionDisplayData data;
   final VoidCallback? onTap;
+  final bool isPrivacyMode;
 
   const TransactionCard({
     super.key,
-    required this.transaction,
-    this.categoryName,
-    this.accountName,
+    required this.data,
     this.onTap,
+    this.isPrivacyMode = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bool isIncome = transaction.type == 'income';
-    final bool isTransfer = transaction.type == 'transfer';
+    final colors = context.appColors;
     
-    final Color amountColor = isIncome ? AppColors.income : (isTransfer ? AppColors.transfer : AppColors.textPrimary);
-    final String prefix = isIncome ? '+' : (isTransfer ? '' : '-');
-    final Color iconBgColor = isIncome ? AppColors.income.withValues(alpha: 0.1) : (isTransfer ? AppColors.transfer.withValues(alpha: 0.1) : AppColors.expense.withValues(alpha: 0.1));
-    final Color iconColor = isIncome ? AppColors.income : (isTransfer ? AppColors.transfer : AppColors.expense);
-    final IconData iconData = isIncome ? Icons.call_received : (isTransfer ? Icons.swap_horiz : Icons.call_made);
+    final Color iconBgColor = data.isIncome 
+        ? Colors.green.withValues(alpha: 0.1) 
+        : (data.isTransfer ? Colors.blue.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1));
+    final Color iconColor = data.isIncome 
+        ? Colors.green 
+        : (data.isTransfer ? Colors.blue : Colors.red);
+    final IconData iconData = data.isIncome 
+        ? Icons.call_received 
+        : (data.isTransfer ? Icons.swap_horiz : Icons.call_made);
 
     return InkWell(
       onTap: onTap,
@@ -35,9 +34,9 @@ class TransactionCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: colors.border),
         ),
         child: Row(
           children: [
@@ -55,26 +54,41 @@ class TransactionCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    (transaction.title != null && transaction.title!.isNotEmpty) ? transaction.title! : (categoryName ?? 'Transaction'),
+                    data.title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$accountName • ${DateFormatter.formatTransactionDate(transaction.date)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    data.subtitle,
+                    style: TextStyle(color: colors.textSecondary, fontSize: 13),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            Text(
-              '$prefix${CurrencyFormatter.format(transaction.amount)}',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: amountColor,
-              ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  isPrivacyMode ? '****' : data.amountText,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: data.amountColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  data.dateText,
+                  style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                ),
+              ],
             ),
           ],
         ),

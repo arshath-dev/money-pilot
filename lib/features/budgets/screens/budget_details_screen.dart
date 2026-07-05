@@ -9,6 +9,7 @@ import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/budget_details_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
+import '../../transactions/providers/transactions_display_provider.dart';
 
 class BudgetDetailsScreen extends ConsumerWidget {
   final String budgetId;
@@ -81,7 +82,8 @@ class BudgetDetailsScreen extends ConsumerWidget {
           _buildMetricsGrid(context, state.budget, state.totalSpent),
           const SizedBox(height: 32),
           if (state.matchingTransactions.isNotEmpty) ...[
-            _buildTransactionsList(context, state.matchingTransactions),
+            const SizedBox(height: 32),
+            _buildTransactionsList(context, ref, state.matchingTransactions),
           ] else ...[
             Center(
               child: Padding(
@@ -294,7 +296,9 @@ class BudgetDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTransactionsList(BuildContext context, List<TransactionModel> transactions) {
+  Widget _buildTransactionsList(BuildContext context, WidgetRef ref, List<TransactionModel> transactions) {
+    final displayDataAsync = ref.watch(transactionsDisplayProvider(transactions));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -307,19 +311,24 @@ class BudgetDetailsScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: transactions.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            return TransactionCard(
-              transaction: transactions[index],
-              onTap: () {
-                context.push('/transaction/${transactions[index].id}');
-              },
-            );
-          },
+        displayDataAsync.when(
+          data: (displayData) => ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: displayData.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final data = displayData[index];
+              return TransactionCard(
+                data: data,
+                onTap: () {
+                  context.push('/transaction/${data.id}');
+                },
+              );
+            },
+          ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, _) => const Center(child: Text('Error loading transactions')),
         ),
       ],
     );

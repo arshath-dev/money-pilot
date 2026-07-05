@@ -1,0 +1,127 @@
+import 'package:finance_manager/core/utils/currency_formatter.dart';
+import 'package:finance_manager/core/utils/date_formatter.dart';
+import 'package:finance_manager/data/models/transaction_model.dart';
+import 'package:finance_manager/data/models/account_model.dart';
+import 'package:finance_manager/data/models/category_model.dart';
+import 'package:finance_manager/data/models/client_model.dart';
+import 'package:finance_manager/data/models/project_model.dart';
+import 'package:finance_manager/data/models/travel_model.dart';
+import 'package:finance_manager/data/models/bill_model.dart';
+import 'package:finance_manager/data/models/subscription_model.dart';
+import 'package:finance_manager/data/models/wishlist_model.dart';
+import 'package:finance_manager/data/models/investment_model.dart';
+import '../models/transaction_display_data.dart';
+
+class TransactionMapper {
+  static String mapMoneyActionLabel(String? moneyAction) {
+    switch (moneyAction) {
+      case 'normal_income': return 'Income';
+      case 'normal_expense': return 'Expense';
+      case 'purchase': return 'Purchase';
+      case 'client_payment': return 'Client Payment';
+      case 'business_expense': return 'Business Expense';
+      case 'project_expense': return 'Project Expense';
+      case 'bill_payment': return 'Bill Payment';
+      case 'subscription_payment': return 'Subscription Payment';
+      case 'trading_profit': return 'Trading Profit';
+      case 'trading_loss': return 'Trading Loss';
+      case 'trading_charges': return 'Trading Charges';
+      case 'trading_deposit': return 'Trading Deposit';
+      case 'trading_withdrawal': return 'Trading Withdrawal';
+      case 'investment_deposit': return 'Investment Deposit';
+      case 'investment_withdrawal': return 'Investment Withdrawal';
+      case 'investment_return': return 'Investment Return';
+      case 'travel_expense': return 'Travel Expense';
+      case 'travel_booking': return 'Travel Booking';
+      case 'travel_refund': return 'Travel Refund';
+      case 'travel_split_paid': return 'Travel Split Paid';
+      case 'travel_split_received': return 'Travel Split Received';
+      case 'goal_contribution': return 'Goal Contribution';
+      case 'goal_withdrawal': return 'Goal Withdrawal';
+      case 'cash_adjustment_income': return 'Cash Adjustment Income';
+      case 'cash_adjustment_expense': return 'Cash Adjustment Expense';
+      case 'normal_transfer': return 'Transfer';
+      default: return 'Transaction';
+    }
+  }
+
+  static TransactionDisplayData mapToDisplayData({
+    required TransactionModel transaction,
+    AccountModel? account,
+    CategoryModel? category,
+    ClientModel? client,
+    ProjectModel? project,
+    TravelModel? travel,
+    BillModel? bill,
+    SubscriptionModel? subscription,
+    WishlistModel? wishlist,
+    InvestmentModel? investment,
+    AccountModel? toAccount,
+  }) {
+    final bool isIncome = transaction.type == 'income';
+    final bool isExpense = transaction.type == 'expense';
+    final bool isTransfer = transaction.type == 'transfer';
+
+    final String amountPrefix = isIncome ? '+' : (isTransfer ? '' : '-');
+    final String amountText = '$amountPrefix${CurrencyFormatter.format(transaction.amount)}';
+    
+    final String dateText = DateFormatter.formatTransactionDate(transaction.date);
+    
+    final String accountText = account?.name ?? 'Unknown Account';
+    final String? categoryText = category?.name;
+    
+    String? linkedContextText;
+    if (client != null) {
+      linkedContextText = client.name;
+    } else if (project != null) {
+      linkedContextText = project.title;
+    } else if (travel != null) {
+      linkedContextText = travel.destination;
+    } else if (bill != null) {
+      linkedContextText = bill.name;
+    } else if (subscription != null) {
+      linkedContextText = subscription.name;
+    } else if (wishlist != null) {
+      linkedContextText = wishlist.itemName;
+    } else if (investment != null) {
+      linkedContextText = investment.name;
+    } else if (isTransfer && toAccount != null) {
+      linkedContextText = '$accountText → ${toAccount.name}';
+    }
+    
+    final String moneyActionLabel = mapMoneyActionLabel(transaction.moneyAction);
+    
+    String subtitle = moneyActionLabel;
+    
+    if (isTransfer) {
+      if (toAccount != null) {
+        subtitle = 'Transfer • $accountText → ${toAccount.name}';
+      } else {
+        subtitle = 'Transfer • $accountText';
+      }
+    } else {
+      final String contextPart = linkedContextText ?? categoryText ?? 'Uncategorized';
+      subtitle = '$moneyActionLabel • $contextPart • $accountText';
+    }
+
+    String title = transaction.title != null && transaction.title!.trim().isNotEmpty 
+        ? transaction.title! 
+        : (linkedContextText ?? categoryText ?? moneyActionLabel);
+
+    return TransactionDisplayData(
+      id: transaction.id,
+      title: title,
+      subtitle: subtitle,
+      amountText: amountText,
+      dateText: dateText,
+      accountText: accountText,
+      categoryText: categoryText,
+      linkedContextText: linkedContextText,
+      moneyActionLabel: moneyActionLabel,
+      isIncome: isIncome,
+      isExpense: isExpense,
+      isTransfer: isTransfer,
+      notePreview: transaction.note,
+    );
+  }
+}

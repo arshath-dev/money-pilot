@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/clients_provider.dart';
-import 'add_edit_client_dialog.dart';
 
 class ClientsScreen extends ConsumerWidget {
   const ClientsScreen({super.key});
@@ -19,7 +18,7 @@ class ClientsScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () {
-              showAddEditClientDialog(context, ref, null);
+              context.push('/clients/add');
             },
           )
         ],
@@ -47,7 +46,7 @@ class ClientsScreen extends ConsumerWidget {
                   title: Text(c.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   subtitle: Text(c.companyName ?? 'Individual', style: TextStyle(color: context.appColors.textSecondary)),
                   trailing: Icon(Icons.chevron_right, color: context.appColors.textSecondary),
-                  onTap: () => context.push('/business/client/${c.id}'),
+                  onTap: () => context.push('/clients/${c.id}'),
                 ),
               );
             },

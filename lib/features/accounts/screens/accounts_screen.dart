@@ -20,7 +20,7 @@ class AccountsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            onPressed: () {},
+            onPressed: () => context.push('/accounts/add'),
           ),
         ],
       ),

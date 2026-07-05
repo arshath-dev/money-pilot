@@ -8,6 +8,7 @@ import '../../../data/models/goal_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/goal_details_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
+import '../../transactions/providers/transactions_display_provider.dart';
 
 class GoalDetailsScreen extends ConsumerWidget {
   final String goalId;
@@ -186,19 +187,24 @@ class GoalDetailsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: state.transactions.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return TransactionCard(
-                  transaction: state.transactions[index],
-                  onTap: () {
-                    context.push('/transaction/${state.transactions[index].id}');
-                  },
-                );
-              },
+            ref.watch(transactionsDisplayProvider(state.transactions)).when(
+              data: (displayData) => ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: displayData.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final data = displayData[index];
+                  return TransactionCard(
+                    data: data,
+                    onTap: () {
+                      context.push('/transaction/${data.id}');
+                    },
+                  );
+                },
+              ),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => const Center(child: Text('Error loading transactions')),
             ),
           ]
         ],

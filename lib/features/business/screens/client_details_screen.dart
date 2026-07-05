@@ -19,7 +19,7 @@ class ClientDetailsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Client Details', style: TextStyle(fontWeight: FontWeight.w600)),
         actions: [
-          IconButton(icon: const Icon(Icons.edit), onPressed: () {})
+          IconButton(icon: const Icon(Icons.edit), onPressed: () => context.push('/clients/edit/$clientId'))
         ],
       ),
       body: detailsAsync.when(
@@ -111,7 +111,7 @@ class ClientDetailsScreen extends ConsumerWidget {
                           title: Text(p.title),
                           subtitle: Text(p.status),
                           trailing: Text(CurrencyFormatter.format(p.budgetAmount), style: const TextStyle(fontWeight: FontWeight.bold)),
-                          onTap: () => context.push('/business/project/${p.id}'),
+                          onTap: () => context.push('/projects/${p.id}'),
                         ),
                       );
                     },

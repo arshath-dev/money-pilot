@@ -4,6 +4,7 @@ class ClientModel {
   final String? phone;
   final String? email;
   final String? companyName;
+  final String status;
   final String? note;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -15,6 +16,7 @@ class ClientModel {
     this.phone,
     this.email,
     this.companyName,
+    this.status = 'active',
     this.note,
     required this.createdAt,
     required this.updatedAt,
@@ -27,6 +29,7 @@ class ClientModel {
     String? phone,
     String? email,
     String? companyName,
+    String? status,
     String? note,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -38,6 +41,7 @@ class ClientModel {
       phone: phone ?? this.phone,
       email: email ?? this.email,
       companyName: companyName ?? this.companyName,
+      status: status ?? this.status,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

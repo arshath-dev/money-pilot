@@ -4,9 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../providers/projects_provider.dart';
-
-import 'add_edit_project_dialog.dart';
-
 class ProjectsScreen extends ConsumerWidget {
   const ProjectsScreen({super.key});
 
@@ -22,7 +19,7 @@ class ProjectsScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () {
-              showAddEditProjectDialog(context, ref, null);
+              context.push('/projects/add');
             },
           )
         ],
@@ -50,7 +47,7 @@ class ProjectsScreen extends ConsumerWidget {
                   title: Text(p.title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   subtitle: Text('Budget: ${CurrencyFormatter.format(p.budgetAmount)} • ${p.status.toUpperCase()}', style: TextStyle(color: context.appColors.textSecondary)),
                   trailing: Icon(Icons.chevron_right, color: context.appColors.textSecondary),
-                  onTap: () => context.push('/business/project/${p.id}'),
+                  onTap: () => context.push('/projects/${p.id}'),
                 ),
               );
             },

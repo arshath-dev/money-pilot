@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../providers/project_details_provider.dart';
@@ -16,6 +17,9 @@ class ProjectDetailsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Project Details', style: TextStyle(fontWeight: FontWeight.w600)),
+        actions: [
+          IconButton(icon: const Icon(Icons.edit), onPressed: () => context.push('/projects/edit/$projectId'))
+        ],
       ),
       body: detailsAsync.when(
         data: (details) {

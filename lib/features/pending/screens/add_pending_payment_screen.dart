@@ -13,7 +13,8 @@ import '../../../data/repositories/providers.dart';
 
 class AddPendingPaymentScreen extends ConsumerStatefulWidget {
   final String? linkedTravelId;
-  const AddPendingPaymentScreen({super.key, this.linkedTravelId});
+  final String? paymentId;
+  const AddPendingPaymentScreen({super.key, this.linkedTravelId, this.paymentId});
 
   @override
   ConsumerState<AddPendingPaymentScreen> createState() => _AddPendingPaymentScreenState();

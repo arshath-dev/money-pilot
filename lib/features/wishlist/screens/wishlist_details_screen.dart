@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/widgets/transaction_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -9,6 +8,8 @@ import '../../../data/models/wishlist_model.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/wishlist_details_provider.dart';
+import '../../../core/widgets/transaction_card.dart';
+import '../../transactions/providers/transactions_display_provider.dart';
 
 
 class WishlistDetailsScreen extends ConsumerWidget {
@@ -83,7 +84,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
           _buildDetailsList(context, state.wishlist),
           if (state.transactions.isNotEmpty) ...[
             const SizedBox(height: 32),
-            _buildTransactionsList(context, state.transactions),
+            _buildTransactionsList(context, ref, state.transactions),
           ],
         ],
       ),
@@ -274,7 +275,9 @@ class WishlistDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTransactionsList(BuildContext context, List<TransactionModel> transactions) {
+  Widget _buildTransactionsList(BuildContext context, WidgetRef ref, List<TransactionModel> transactions) {
+    final displayDataAsync = ref.watch(transactionsDisplayProvider(transactions));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -287,19 +290,24 @@ class WishlistDetailsScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: transactions.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            return TransactionCard(
-              transaction: transactions[index],
-              onTap: () {
-                context.push('/transaction/${transactions[index].id}');
-              },
-            );
-          },
+        displayDataAsync.when(
+          data: (displayData) => ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: displayData.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final data = displayData[index];
+              return TransactionCard(
+                data: data,
+                onTap: () {
+                  context.push('/transaction/${data.id}');
+                },
+              );
+            },
+          ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, _) => const Center(child: Text('Error loading transactions')),
         ),
       ],
     );

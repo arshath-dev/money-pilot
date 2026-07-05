@@ -33,7 +33,7 @@ class MoreScreen extends StatelessWidget {
             [
               _buildTile(context, 'Bills', Icons.receipt_long_outlined, () => context.push('/bills')),
               _buildTile(context, 'Subscriptions', Icons.autorenew, () => context.push('/subscriptions')),
-              _buildTile(context, 'Pending Money', Icons.hourglass_empty, () => context.push('/pending')),
+              _buildTile(context, 'Pending Money', Icons.hourglass_empty, () => context.push('/pending-payments')),
             ],
           ),
           _buildSection(

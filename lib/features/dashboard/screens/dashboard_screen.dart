@@ -5,11 +5,10 @@ import 'package:intl/intl.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
-import '../../../core/utils/safe_first.dart';
 import '../../../core/widgets/transaction_card.dart';
+import '../../transactions/providers/transactions_display_provider.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/command_center_provider.dart';
-import '../../categories/providers/categories_provider.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -21,7 +20,6 @@ class DashboardScreen extends ConsumerWidget {
     final dailySafeSpendAsync = ref.watch(dailySafeSpendProvider);
     final summaryAsync = ref.watch(currentMonthSummaryProvider);
     final recentTxAsync = ref.watch(recentTransactionsProvider);
-    final accountsAsync = ref.watch(accountsProvider);
     final actionItemsAsync = ref.watch(commandCenterActionItemsProvider);
 
     return Scaffold(
@@ -167,11 +165,11 @@ class DashboardScreen extends ConsumerWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _buildQuickAction(context, 'Expense', Icons.remove_circle_outline, Colors.red, () => context.push('/transactions/add?type=normal_expense')),
-                    const SizedBox(width: 16),
-                    _buildQuickAction(context, 'Income', Icons.add_circle_outline, Colors.green, () => context.push('/transactions/add?type=normal_income')),
-                    const SizedBox(width: 16),
-                    _buildQuickAction(context, 'Transfer', Icons.swap_horiz, Colors.blue, () => context.push('/transactions/add?type=normal_transfer')),
+                    _buildQuickAction(context, 'Expense', Icons.remove_circle_outline, Colors.red, () => context.push('/add-transaction?type=expense&moneyAction=normal_expense')),
+                    const SizedBox(width: 24),
+                    _buildQuickAction(context, 'Income', Icons.add_circle_outline, Colors.green, () => context.push('/add-transaction?type=income&moneyAction=normal_income')),
+                    const SizedBox(width: 24),
+                    _buildQuickAction(context, 'Transfer', Icons.swap_horiz, Colors.blue, () => context.push('/add-transaction?type=transfer&moneyAction=normal_transfer')),
                     const SizedBox(width: 16),
                     _buildQuickAction(context, 'Bill', Icons.receipt_long, Colors.orange, () => context.push('/bills/add')),
                   ],
@@ -278,33 +276,25 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                     );
                   }
-                  return ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: transactions.length > 5 ? 5 : transactions.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final t = transactions[index];
-                      
-                      final accountName = accountsAsync.value != null 
-                          ? safeFirstWhere(accountsAsync.value!, (a) => a.id == t.accountId)?.name ?? 'Unknown Account'
-                          : 'Loading...';
-                      
-                      return Consumer(
-                        builder: (context, ref, child) {
-                          final categoriesAsync = ref.watch(categoriesProvider);
-                          final catName = categoriesAsync.value != null
-                              ? safeFirstWhere(categoriesAsync.value!, (c) => c.id == t.categoryId)?.name ?? 'Unknown Category'
-                              : 'Loading...';
-                          
+                  final displayDataAsync = ref.watch(transactionsDisplayProvider(transactions.take(5).toList()));
+                  return displayDataAsync.when(
+                    data: (displayData) {
+                      return ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: displayData.length,
+                        separatorBuilder: (context, index) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final data = displayData[index];
                           return TransactionCard(
-                            transaction: t,
-                            categoryName: catName,
-                            accountName: accountName,
+                            data: data,
+                            onTap: () => context.push('/transaction/${data.id}'),
                           );
                         },
                       );
                     },
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (err, stack) => Center(child: Text('Error mapping transactions: $err')),
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),

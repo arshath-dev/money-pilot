@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/categories_provider.dart';
 
 class CategoriesScreen extends ConsumerWidget {
@@ -16,7 +17,7 @@ class CategoriesScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            onPressed: () {},
+            onPressed: () => context.push('/categories/add'),
           ),
         ],
       ),

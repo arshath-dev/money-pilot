@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration {
@@ -148,6 +148,9 @@ class AppDatabase extends _$AppDatabase {
         if (from < 5) {
           // --- Phase 3: Money Rules Automation ---
           await m.createTable(moneyRules);
+        }
+        if (from < 6) {
+          await m.addColumn(clients, clients.status);
         }
       },
       beforeOpen: (details) async {

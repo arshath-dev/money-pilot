@@ -4,10 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
-import '../../../core/utils/safe_first.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/transaction_card.dart';
-import '../../categories/providers/categories_provider.dart';
+import '../../transactions/providers/transactions_display_provider.dart';
 import '../providers/account_details_provider.dart';
 // To access _deleteAccount if needed, or implement it here
 import '../../dashboard/providers/dashboard_provider.dart';
@@ -35,7 +34,7 @@ class AccountDetailsScreen extends ConsumerWidget {
           data: (details) => details == null ? [] : [
             IconButton(
               icon: const Icon(Icons.edit),
-              onPressed: () {},
+              onPressed: () => context.push('/accounts/edit/${details.account.id}'),
             ),
             IconButton(
               icon: const Icon(Icons.delete),
@@ -113,32 +112,27 @@ class AccountDetailsScreen extends ConsumerWidget {
                   ),
                 )
               else
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final t = details.transactions[index];
-                        final categoriesAsync = ref.watch(categoriesProvider);
-                        final categoryName = categoriesAsync.value != null 
-                              ? safeFirstWhere(categoriesAsync.value!, (c) => c.id == t.categoryId)?.name 
-                              : null;
-                        
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: GestureDetector(
-                            onTap: () => context.push('/transaction/${t.id}'),
+                ref.watch(transactionsDisplayProvider(details.transactions)).when(
+                  data: (displayData) => SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final data = displayData[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
                             child: TransactionCard(
-                              transaction: t,
-                              categoryName: categoryName ?? 'Uncategorized',
-                              accountName: acc.name,
+                              data: data,
+                              onTap: () => context.push('/transaction/${data.id}'),
                             ),
-                          ),
-                        );
-                      },
-                      childCount: details.transactions.length,
+                          );
+                        },
+                        childCount: displayData.length,
+                      ),
                     ),
                   ),
+                  loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
+                  error: (err, _) => const SliverToBoxAdapter(child: Center(child: Text('Error loading transactions'))),
                 ),
                 
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
