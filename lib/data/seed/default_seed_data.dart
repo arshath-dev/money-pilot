@@ -36,9 +36,9 @@ class DefaultSeedData {
   static List<AccountModel> get defaultAccounts {
     final now = DateTime.now();
     return [
-      AccountModel(id: cashAccountId, name: 'Cash', type: 'cash', openingBalance: 1200, currentBalance: 1200, icon: 'money', color: 0xFF10B981, createdAt: now, updatedAt: now),
-      AccountModel(id: bankAccountId, name: 'Bank', type: 'bank', openingBalance: 15000, currentBalance: 15000, icon: 'bank', color: 0xFF3B82F6, createdAt: now, updatedAt: now),
-      AccountModel(id: upiAccountId, name: 'UPI Wallet', type: 'wallet', openingBalance: 2250, currentBalance: 2250, icon: 'wallet', color: 0xFF8B5CF6, createdAt: now, updatedAt: now),
+      AccountModel(id: cashAccountId, name: 'Cash', type: 'cash', openingBalance: 0, currentBalance: 0, icon: 'money', color: 0xFF10B981, createdAt: now, updatedAt: now),
+      AccountModel(id: bankAccountId, name: 'Bank', type: 'bank', openingBalance: 0, currentBalance: 0, icon: 'bank', color: 0xFF3B82F6, createdAt: now, updatedAt: now),
+      AccountModel(id: upiAccountId, name: 'UPI Wallet', type: 'wallet', openingBalance: 0, currentBalance: 0, icon: 'wallet', color: 0xFF8B5CF6, createdAt: now, updatedAt: now),
     ];
   }
 
