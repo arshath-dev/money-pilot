@@ -21,7 +21,7 @@ class PendingPaymentsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: Icon(Icons.add, color: context.appColors.primary),
-            onPressed: () => context.push('/pending/add'),
+            onPressed: () => context.push('/pending-payments/add'),
           ),
         ],
       ),
@@ -46,7 +46,7 @@ class PendingPaymentsScreen extends ConsumerWidget {
               final icon = isPayable ? Icons.arrow_outward : Icons.arrow_downward;
               
               return InkWell(
-                onTap: () => context.push('/pending/${payment.id}'),
+                onTap: () => context.push('/pending-payments/${payment.id}'),
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
                   padding: const EdgeInsets.all(16),
