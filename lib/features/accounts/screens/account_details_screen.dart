@@ -273,6 +273,7 @@ class AccountDetailsScreen extends ConsumerWidget {
       try {
         final repo = ref.read(accountRepositoryProvider);
         await repo.deleteAccount(details.account.id);
+        ref.invalidate(accountsProvider);
         
         if (context.mounted) {
           AppFeedback.success(context, title: 'Account removed', message: 'The account was removed and balances were recalculated.');

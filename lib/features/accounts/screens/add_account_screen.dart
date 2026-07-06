@@ -8,6 +8,7 @@ import 'package:finance_manager/core/widgets/app_feedback.dart';
 import 'package:finance_manager/data/models/account_model.dart';
 
 import 'package:finance_manager/data/repositories/providers.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
 
 class AddAccountScreen extends ConsumerStatefulWidget {
   final String? accountId;
@@ -123,10 +124,8 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       }
 
       // Invalidate providers
-      // Note: In Riverpod, invalidating a provider clears its cache.
-      // If we don't have the exact provider name, we can skip it if the repo handles Streams.
-      // Actually, we'll let Riverpod Streams handle it if they exist, or just pop.
-      // ref.invalidate(accountsProvider);
+      ref.invalidate(accountsProvider);
+
 
       if (mounted) {
         context.pop();
