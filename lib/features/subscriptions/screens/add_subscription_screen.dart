@@ -12,7 +12,9 @@ import '../providers/subscriptions_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 
 class AddSubscriptionScreen extends ConsumerStatefulWidget {
-  const AddSubscriptionScreen({super.key});
+  final String? subscriptionId;
+
+  const AddSubscriptionScreen({super.key, this.subscriptionId});
 
   @override
   ConsumerState<AddSubscriptionScreen> createState() => _AddSubscriptionScreenState();
@@ -28,8 +30,43 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
   String _billingCycle = 'monthly';
   String? _selectedAccountId;
   bool _isLoading = false;
+  SubscriptionModel? _existingSubscription;
 
   final List<String> _cycles = ['weekly', 'monthly', 'quarterly', 'yearly'];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.subscriptionId != null) {
+      _loadSubscription();
+    }
+  }
+
+  Future<void> _loadSubscription() async {
+    setState(() => _isLoading = true);
+    try {
+      final sub = await ref.read(subscriptionRepositoryProvider).getSubscriptionById(widget.subscriptionId!);
+      if (sub != null && mounted) {
+        setState(() {
+          _existingSubscription = sub;
+          _nameController.text = sub.name;
+          _amountController.text = sub.amount.toString();
+          if (sub.note != null) _noteController.text = sub.note!;
+          _nextRenewalDate = sub.nextRenewalDate;
+          _billingCycle = sub.billingCycle;
+          _selectedAccountId = sub.accountId;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.error(context, title: 'Error', message: 'Failed to load subscription details.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -51,20 +88,25 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
     setState(() => _isLoading = true);
     
     try {
+      final isEditing = _existingSubscription != null;
       final sub = SubscriptionModel(
-        id: const Uuid().v4(),
+        id: isEditing ? _existingSubscription!.id : const Uuid().v4(),
         name: _nameController.text.trim(),
         amount: amount,
         accountId: _selectedAccountId!,
         nextRenewalDate: _nextRenewalDate,
         billingCycle: _billingCycle,
-        status: 'active',
+        status: isEditing ? _existingSubscription!.status : 'active',
         note: _noteController.text.isEmpty ? null : _noteController.text,
-        createdAt: DateTime.now(),
+        createdAt: isEditing ? _existingSubscription!.createdAt : DateTime.now(),
         updatedAt: DateTime.now(),
       );
 
-      await ref.read(subscriptionRepositoryProvider).insertSubscription(sub);
+      if (isEditing) {
+        await ref.read(subscriptionRepositoryProvider).updateSubscription(sub);
+      } else {
+        await ref.read(subscriptionRepositoryProvider).insertSubscription(sub);
+      }
       ref.invalidate(subscriptionsProvider);
       
       if (mounted) {
@@ -99,7 +141,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Subscription', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(widget.subscriptionId != null ? 'Edit Subscription' : 'Add Subscription', style: const TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -198,7 +240,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
                   ),
                   child: _isLoading 
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Save Subscription', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : Text(widget.subscriptionId != null ? 'Update Subscription' : 'Save Subscription', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

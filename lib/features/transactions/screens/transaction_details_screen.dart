@@ -234,9 +234,12 @@ class TransactionDetailsScreen extends ConsumerWidget {
                         _buildRow(context, FluentIcons.arrow_right_24_regular, 'To Account', data.toAccountName ?? 'Unknown Account'),
                       ],
                       
-                      if (data.lifeAreaName != null || t.lifeArea != null) ...[
+                      if (data.lifeAreaName != null) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(data.lifeAreaName ?? t.lifeArea!)),
+                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(data.lifeAreaName!)),
+                      ] else if (t.lifeArea != null && !t.lifeArea!.contains('-')) ...[
+                        _buildDivider(context),
+                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(t.lifeArea!)),
                       ],
                       if (t.needWantType != null) ...[
                         _buildDivider(context),

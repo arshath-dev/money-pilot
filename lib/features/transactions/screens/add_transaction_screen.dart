@@ -32,11 +32,14 @@ import '../../pending/providers/pending_payments_provider.dart';
 import '../../wishlist/providers/wishlist_provider.dart';
 import '../../goals/providers/goals_provider.dart';
 import '../../investments/providers/investments_provider.dart';
-import '../../travel/providers/travel_providers.dart';
 import '../../business/providers/clients_provider.dart';
 import '../../business/providers/projects_provider.dart';
 import '../../cash_audit/providers/cash_audits_provider.dart';
 
+import '../../calendar/providers/spending_calendar_provider.dart';
+import '../../forecast/providers/forecast_provider.dart';
+import '../../analytics/providers/analytics_provider.dart';
+import '../../business/providers/business_analytics_provider.dart';
 import '../models/money_action_config.dart';
 import '../widgets/action_picker_bottom_sheet.dart';
 import 'smart_add_dialog.dart';
@@ -248,6 +251,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _showError('Please select a destination account');
       return;
     }
+    if (_selectedAction.id == 'trading_deposit' && _toAccountId == null) {
+      _showError('Please select a trading account');
+      return;
+    }
+    if (_selectedAction.id == 'trading_withdrawal' && _toAccountId == null) {
+      _showError('Please select a destination account');
+      return;
+    }
     if (_accountId == _toAccountId) {
       _showError('Source and destination accounts cannot be the same');
       return;
@@ -295,7 +306,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         moneyAction: _selectedAction.id,
         amount: amount,
         accountId: _accountId!,
-        toAccountId: _selectedAction.requiresToAccount ? _toAccountId : null,
+        toAccountId: (_selectedAction.requiresToAccount || _selectedAction.id == 'trading_deposit' || _selectedAction.id == 'trading_withdrawal') ? _toAccountId : null,
         categoryId: _categoryId,
         title: _titleController.text.isNotEmpty ? _titleController.text : _selectedAction.title,
         note: _noteController.text.isNotEmpty ? _noteController.text : null,
@@ -370,7 +381,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     ref.invalidate(wishlistProvider);
     ref.invalidate(goalsProvider);
     ref.invalidate(investmentsProvider);
-    ref.invalidate(travelsStreamProvider);
+    ref.invalidate(spendingCalendarProvider);
+    ref.invalidate(forecastProvider);
+    ref.invalidate(analyticsProvider);
+    ref.invalidate(businessAnalyticsProvider);
     ref.invalidate(clientsProvider);
     ref.invalidate(projectsProvider);
     ref.invalidate(cashAuditsProvider);
@@ -494,20 +508,54 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               const SizedBox(height: 16),
             ],
             
-            AccountPickerField(
-              label: _selectedAction.requiresToAccount ? 'From Account' : 'Account',
-              selectedAccountId: _accountId,
-              onChanged: (val) => setState(() => _accountId = val),
-            ),
-            const SizedBox(height: 16),
-            
-            if (_selectedAction.requiresToAccount) ...[
+            if (_selectedAction.id == 'trading_deposit') ...[
+              AccountPickerField(
+                label: 'From Account',
+                selectedAccountId: _accountId,
+                onChanged: (val) => setState(() => _accountId = val),
+                excludeType: 'trading',
+              ),
+              const SizedBox(height: 16),
+              AccountPickerField(
+                label: 'Trading Account',
+                selectedAccountId: _toAccountId,
+                onChanged: (val) => setState(() => _toAccountId = val),
+                filterByType: 'trading',
+              ),
+              const SizedBox(height: 16),
+            ] else if (_selectedAction.id == 'trading_withdrawal') ...[
+              AccountPickerField(
+                label: 'Trading Account',
+                selectedAccountId: _accountId,
+                onChanged: (val) => setState(() => _accountId = val),
+                filterByType: 'trading',
+              ),
+              const SizedBox(height: 16),
               AccountPickerField(
                 label: 'To Account',
                 selectedAccountId: _toAccountId,
                 onChanged: (val) => setState(() => _toAccountId = val),
+                excludeType: 'trading',
               ),
               const SizedBox(height: 16),
+            ] else ...[
+              AccountPickerField(
+                label: _selectedAction.requiresToAccount ? 'From Account' : 'Account',
+                selectedAccountId: _accountId,
+                onChanged: (val) => setState(() => _accountId = val),
+                excludeType: 'trading',
+              ),
+              const SizedBox(height: 16),
+              
+              if (_selectedAction.requiresToAccount) ...[
+                AccountPickerField(
+                  label: 'To Account',
+                  selectedAccountId: _toAccountId,
+                  onChanged: (val) => setState(() => _toAccountId = val),
+                  excludeType: 'trading',
+                ),
+                const SizedBox(height: 16),
+              ],
             ],
 
             if (_selectedAction.requiresCategory || _selectedAction.id == 'purchase') ...[

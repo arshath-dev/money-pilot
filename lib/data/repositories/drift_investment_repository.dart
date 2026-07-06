@@ -35,7 +35,8 @@ class DriftInvestmentRepository implements InvestmentRepository {
 
   @override
   Future<void> deleteInvestment(String id) async {
-    await (_db.delete(_db.investments)..where((tbl) => tbl.id.equals(id))).go();
+    await (_db.update(_db.investments)..where((tbl) => tbl.id.equals(id)))
+        .write(InvestmentsCompanion(deletedAt: Value(DateTime.now())));
   }
 
   InvestmentModel _mapToModel(Investment inv) {

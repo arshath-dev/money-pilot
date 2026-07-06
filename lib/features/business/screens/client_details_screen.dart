@@ -6,6 +6,8 @@ import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../providers/client_details_provider.dart';
+import '../providers/clients_provider.dart';
+import '../../../data/repositories/providers.dart';
 
 class ClientDetailsScreen extends ConsumerWidget {
   final String clientId;
@@ -19,7 +21,12 @@ class ClientDetailsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Client Details', style: TextStyle(fontWeight: FontWeight.w600)),
         actions: [
-          IconButton(icon: const Icon(Icons.edit), onPressed: () => context.push('/clients/edit/$clientId'))
+          IconButton(icon: const Icon(Icons.edit), onPressed: () => context.push('/clients/edit/$clientId')),
+          IconButton(
+            icon: const Icon(Icons.delete_outline), 
+            color: context.appColors.expense,
+            onPressed: () => _confirmDelete(context, ref),
+          ),
         ],
       ),
       body: detailsAsync.when(
@@ -145,5 +152,31 @@ class ClientDetailsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Archive Client'),
+        content: const Text('Are you sure you want to archive this client? Its financial history will be preserved.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: context.appColors.expense),
+            child: const Text('Archive'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await ref.read(clientRepositoryProvider).deleteClient(clientId);
+      ref.invalidate(clientsProvider);
+      if (context.mounted) {
+        context.pop();
+      }
+    }
   }
 }

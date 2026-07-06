@@ -7,6 +7,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../data/models/goal_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/goal_details_provider.dart';
+import '../providers/goals_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
 
@@ -31,11 +32,22 @@ class GoalDetailsScreen extends ConsumerWidget {
         iconTheme: IconThemeData(color: context.appColors.textPrimary),
         actions: [
           stateAsync.whenOrNull(
-            data: (state) => IconButton(
-              icon: Icon(Icons.delete_outline, color: context.appColors.expense),
-              onPressed: () {
-                _confirmDelete(context, ref, state.goal);
-              },
+            data: (state) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: Icon(Icons.edit_outlined, color: context.appColors.primary),
+                  onPressed: () {
+                    context.push('/goals/edit/${state.goal.id}');
+                  },
+                ),
+                IconButton(
+                  icon: Icon(Icons.delete_outline, color: context.appColors.expense),
+                  onPressed: () {
+                    _confirmDelete(context, ref, state.goal);
+                  },
+                ),
+              ],
             ),
           ) ?? const SizedBox.shrink(),
         ],
@@ -244,6 +256,7 @@ class GoalDetailsScreen extends ConsumerWidget {
             onPressed: () async {
               final repo = ref.read(goalRepositoryProvider);
               await repo.deleteGoal(goal.id);
+              ref.invalidate(goalsProvider);
               if (context.mounted) {
                 context.pop(); // close dialog
                 context.pop(); // go back

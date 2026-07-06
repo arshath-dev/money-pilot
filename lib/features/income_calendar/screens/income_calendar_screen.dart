@@ -334,7 +334,10 @@ class _IncomeCalendarScreenState extends ConsumerState<IncomeCalendarScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(entry.title, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
+                  Text(
+                    entry.receivedFromName != null ? '${entry.title} (${entry.receivedFromName})' : entry.title, 
+                    style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)
+                  ),
                   const SizedBox(height: 4),
                   Row(
                     children: [

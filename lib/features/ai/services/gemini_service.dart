@@ -94,7 +94,7 @@ class GeminiService {
     try {
       json = jsonDecode(response.body);
     } catch (e) {
-      throw FormatException('Gemini returned invalid JSON');
+      throw const FormatException('Gemini returned invalid JSON');
     }
 
     final candidates = json['candidates'];

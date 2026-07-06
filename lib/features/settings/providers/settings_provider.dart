@@ -3,6 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 import '../../../data/local/app_database.dart';
 import '../../../data/repositories/providers.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
+import '../../transactions/providers/transactions_provider.dart';
+import '../../analytics/providers/analytics_provider.dart';
+import '../../bills/providers/bills_provider.dart';
+import '../../budgets/providers/budgets_provider.dart';
+import '../../investments/providers/investments_provider.dart';
+import '../../goals/providers/goals_provider.dart';
+import '../../wishlist/providers/wishlist_provider.dart';
+import '../../travel/providers/travel_providers.dart';
 
 final appSettingsProvider = AsyncNotifierProvider<AppSettingsNotifier, AppSettingsTableData>(() {
   return AppSettingsNotifier();
@@ -23,6 +33,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsTableData> {
       settings = await (db.select(db.appSettingsTable)..where((s) => s.id.equals(_defaultId))).getSingle();
     }
     
+    CurrencyFormatter.isPrivacyModeEnabled = settings.privacyModeEnabled;
     return settings;
   }
 
@@ -40,7 +51,21 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsTableData> {
       ),
     );
     
+    CurrencyFormatter.isPrivacyModeEnabled = newValue;
     state = AsyncData(current.copyWith(privacyModeEnabled: newValue));
+    
+    // Invalidate UI providers to reflect the new privacy state
+    ref.invalidate(transactionsProvider);
+    ref.invalidate(accountsProvider);
+    ref.invalidate(totalBalanceProvider);
+    ref.invalidate(availableBalanceProvider);
+    ref.invalidate(analyticsProvider);
+    ref.invalidate(billsProvider);
+    ref.invalidate(budgetsProvider);
+    ref.invalidate(investmentsProvider);
+    ref.invalidate(goalsProvider);
+    ref.invalidate(wishlistProvider);
+    ref.invalidate(travelsStreamProvider);
   }
 
   Future<void> updatePin(String? hash, String? salt) async {

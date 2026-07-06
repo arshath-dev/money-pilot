@@ -8,6 +8,7 @@ import '../../../data/models/bill_model.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/bill_details_provider.dart';
+import '../providers/bills_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
 
@@ -35,7 +36,7 @@ class BillDetailsScreen extends ConsumerWidget {
             data: (state) => IconButton(
               icon: Icon(Icons.edit, color: context.appColors.primary),
               onPressed: () {
-                _showEditBillDialog(context, state.bill);
+                context.push('/bills/edit/${state.bill.id}');
               },
             ),
           ) ?? const SizedBox.shrink(),
@@ -294,20 +295,6 @@ class BillDetailsScreen extends ConsumerWidget {
     );
   }
 
-  void _showEditBillDialog(BuildContext context, BillModel bill) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: const Text('Add/Edit Bill not available'),
-      ),
-    );
-  }
-
   void _confirmDelete(BuildContext context, WidgetRef ref, BillModel bill, bool hasTransactions) {
     showDialog(
       context: context,
@@ -341,6 +328,8 @@ class BillDetailsScreen extends ConsumerWidget {
                 // Delete
                 await repo.deleteBill(bill.id);
               }
+              
+              ref.invalidate(billsProvider);
               
               if (context.mounted) {
                 context.pop(); // close dialog

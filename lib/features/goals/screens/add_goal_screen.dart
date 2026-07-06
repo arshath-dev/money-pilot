@@ -11,7 +11,9 @@ import '../providers/goals_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 
 class AddGoalScreen extends ConsumerStatefulWidget {
-  const AddGoalScreen({super.key});
+  final String? goalId;
+
+  const AddGoalScreen({super.key, this.goalId});
 
   @override
   ConsumerState<AddGoalScreen> createState() => _AddGoalScreenState();
@@ -25,6 +27,28 @@ class _AddGoalScreenState extends ConsumerState<AddGoalScreen> {
   
   DateTime _targetDate = DateTime.now().add(const Duration(days: 365));
   bool _isLoading = false;
+  GoalModel? _existingGoal;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.goalId != null) {
+      _loadGoal();
+    }
+  }
+
+  Future<void> _loadGoal() async {
+    setState(() => _isLoading = true);
+    final goal = await ref.read(goalRepositoryProvider).getGoalById(widget.goalId!);
+    if (goal != null) {
+      _existingGoal = goal;
+      _nameController.text = goal.name;
+      _targetAmountController.text = goal.targetAmount.toString();
+      _currentAmountController.text = goal.currentAmount.toString();
+      _targetDate = goal.targetDate;
+    }
+    setState(() => _isLoading = false);
+  }
 
   @override
   void dispose() {
@@ -49,17 +73,21 @@ class _AddGoalScreenState extends ConsumerState<AddGoalScreen> {
     
     try {
       final goal = GoalModel(
-        id: const Uuid().v4(),
+        id: _existingGoal?.id ?? const Uuid().v4(),
         name: _nameController.text.trim(),
         targetAmount: targetAmount,
         currentAmount: currentAmount,
         targetDate: _targetDate,
         status: currentAmount >= targetAmount ? 'completed' : 'in_progress',
-        createdAt: DateTime.now(),
+        createdAt: _existingGoal?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       );
 
-      await ref.read(goalRepositoryProvider).insertGoal(goal);
+      if (widget.goalId != null) {
+        await ref.read(goalRepositoryProvider).updateGoal(goal);
+      } else {
+        await ref.read(goalRepositoryProvider).insertGoal(goal);
+      }
       ref.invalidate(goalsProvider);
       
       if (mounted) {
@@ -92,7 +120,7 @@ class _AddGoalScreenState extends ConsumerState<AddGoalScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Goal', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(widget.goalId != null ? 'Edit Goal' : 'Add Goal', style: const TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(

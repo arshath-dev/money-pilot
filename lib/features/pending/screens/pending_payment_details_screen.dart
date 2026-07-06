@@ -7,7 +7,19 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../data/models/pending_payment_model.dart';
 import '../../../data/models/transaction_model.dart';
+
+import '../../transactions/providers/transactions_provider.dart';
+import '../../calendar/providers/spending_calendar_provider.dart';
+import '../../forecast/providers/forecast_provider.dart';
+import '../../people_money/providers/people_money_provider.dart';
+import '../../business/providers/business_analytics_provider.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
+import '../../analytics/providers/analytics_provider.dart';
+import '../widgets/log_payment_dialog.dart';
+import 'package:uuid/uuid.dart';
 import '../providers/pending_payment_details_provider.dart';
+import '../providers/pending_payments_provider.dart';
+import '../../../core/widgets/app_feedback.dart';
 
 class PendingPaymentDetailsScreen extends ConsumerWidget {
   final String paymentId;
@@ -59,7 +71,69 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
           final p = state.pendingPayment;
           if (p.deletedAt != null || p.status == 'paid') return null;
           return FloatingActionButton.extended(
-            onPressed: () {}, // showPaymentDialog
+            onPressed: () async {
+              final result = await showDialog<LogPaymentResult>(
+                context: context,
+                builder: (context) => LogPaymentDialog(pendingPayment: p),
+              );
+
+              if (result != null && context.mounted) {
+                try {
+                  final isReceivable = p.type == 'receivable';
+                  final isBusiness = p.linkedClientId != null || p.linkedProjectId != null;
+                  
+                  final moneyAction = isReceivable 
+                      ? (isBusiness ? 'client_payment' : 'normal_income')
+                      : (isBusiness ? 'business_expense' : 'normal_expense');
+
+                  final type = isReceivable ? 'income' : 'expense';
+
+                  final txn = TransactionModel(
+                    id: const Uuid().v4(),
+                    title: isReceivable ? 'Received from ${p.personOrClient}' : 'Paid to ${p.personOrClient}',
+                    type: type,
+                    amount: result.amount,
+                    accountId: result.accountId,
+                    date: result.date,
+                    moneyAction: moneyAction,
+                    lifeArea: isBusiness ? 'Business' : null,
+                    linkedClientId: p.linkedClientId,
+                    linkedProjectId: p.linkedProjectId,
+                    linkedPendingPaymentId: p.id,
+                    createdAt: DateTime.now(),
+                    updatedAt: DateTime.now(),
+                  );
+
+                  final repo = ref.read(transactionRepositoryProvider);
+                  await repo.settlePendingPayment(p.id, txn);
+                  
+                  ref.invalidate(pendingPaymentsProvider);
+                  ref.invalidate(pendingPaymentDetailsProvider(p.id));
+                  ref.invalidate(transactionsProvider);
+                  ref.invalidate(accountsProvider);
+                  ref.invalidate(analyticsProvider);
+                  ref.invalidate(businessAnalyticsProvider);
+                  ref.invalidate(spendingCalendarProvider);
+                  ref.invalidate(forecastProvider);
+                  ref.invalidate(peopleMoneyProvider);
+                  ref.invalidate(peopleMoneySummaryProvider);
+                  
+                  ref.invalidate(totalBalanceProvider);
+                  ref.invalidate(availableBalanceProvider);
+                  ref.invalidate(currentMonthSummaryProvider);
+                  ref.invalidate(recentTransactionsProvider);
+                  ref.invalidate(todaysSpendingProvider);
+
+                  if (context.mounted) {
+                    AppFeedback.success(context, title: 'Payment Logged', message: 'The pending amount was updated successfully.');
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    AppFeedback.error(context, title: 'Could not log payment', message: 'Please check the amount and account, then try again.');
+                  }
+                }
+              }
+            },
             backgroundColor: colors.primary,
             foregroundColor: Colors.white,
             icon: const Icon(FluentIcons.money_24_regular),

@@ -17,7 +17,7 @@ class DriftGoalRepository implements GoalRepository {
 
   @override
   Future<GoalModel?> getGoalById(String id) async {
-    final query = _db.select(_db.goals)..where((tbl) => tbl.id.equals(id));
+    final query = _db.select(_db.goals)..where((tbl) => tbl.id.equals(id) & tbl.deletedAt.isNull());
     final row = await query.getSingleOrNull();
     if (row == null) return null;
     return _mapToModel(row);
@@ -35,7 +35,8 @@ class DriftGoalRepository implements GoalRepository {
 
   @override
   Future<void> deleteGoal(String id) async {
-    await (_db.delete(_db.goals)..where((tbl) => tbl.id.equals(id))).go();
+    await (_db.update(_db.goals)..where((tbl) => tbl.id.equals(id)))
+        .write(GoalsCompanion(deletedAt: Value(DateTime.now())));
   }
 
   GoalModel _mapToModel(Goal g) {
@@ -52,17 +53,17 @@ class DriftGoalRepository implements GoalRepository {
     );
   }
 
-  GoalsCompanion _mapToCompanion(GoalModel g) {
+  GoalsCompanion _mapToCompanion(GoalModel model) {
     return GoalsCompanion(
-      id: Value(g.id),
-      name: Value(g.name),
-      targetAmount: Value(g.targetAmount),
-      savedAmount: Value(g.currentAmount),
-      deadline: Value(g.targetDate),
-      status: Value(g.status),
-      createdAt: Value(g.createdAt),
-      updatedAt: Value(g.updatedAt ?? DateTime.now()),
-      deletedAt: Value(g.deletedAt),
+      id: Value(model.id),
+      name: Value(model.name),
+      targetAmount: Value(model.targetAmount),
+      savedAmount: Value(model.currentAmount),
+      deadline: Value(model.targetDate),
+      status: Value(model.status),
+      createdAt: Value(model.createdAt),
+      updatedAt: Value(model.updatedAt ?? DateTime.now()),
+      deletedAt: Value(model.deletedAt),
       remoteId: const Value.absent(), // Or map if added to model
       deviceId: const Value.absent(),
     );

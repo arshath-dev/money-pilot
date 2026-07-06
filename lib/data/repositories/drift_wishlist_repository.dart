@@ -17,7 +17,7 @@ class DriftWishlistRepository implements WishlistRepository {
 
   @override
   Future<WishlistModel?> getWishlistById(String id) async {
-    final query = _db.select(_db.wishlist)..where((tbl) => tbl.id.equals(id));
+    final query = _db.select(_db.wishlist)..where((tbl) => tbl.id.equals(id) & tbl.deletedAt.isNull());
     final row = await query.getSingleOrNull();
     if (row == null) return null;
     return _mapToModel(row);
@@ -35,7 +35,8 @@ class DriftWishlistRepository implements WishlistRepository {
 
   @override
   Future<void> deleteWishlist(String id) async {
-    await (_db.delete(_db.wishlist)..where((tbl) => tbl.id.equals(id))).go();
+    await (_db.update(_db.wishlist)..where((tbl) => tbl.id.equals(id)))
+        .write(WishlistCompanion(deletedAt: Value(DateTime.now())));
   }
 
   WishlistModel _mapToModel(WishlistData data) {

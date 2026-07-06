@@ -65,7 +65,7 @@ class _AddTravelScreenState extends ConsumerState<AddTravelScreen> {
         endDate: _endDate,
         budgetAmount: budgetAmount,
         peopleCount: peopleCount,
-        status: 'planned',
+        status: 'upcoming',
         note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
@@ -80,7 +80,7 @@ class _AddTravelScreenState extends ConsumerState<AddTravelScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: const Text('Travel saved successfully'), backgroundColor: context.appColors.income),
         );
-        context.pop();
+        context.go('/travel');
       }
     } catch (e) {
       if (mounted) {

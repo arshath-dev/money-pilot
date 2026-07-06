@@ -142,6 +142,30 @@ class DriftTransactionRepository implements TransactionRepository {
     await _db.transaction(() async {
       await _db.into(_db.transactions).insert(_mapToCompanion(txn));
       await _applyBalanceEffect(txn.type, txn.amount, txn.accountId, txn.toAccountId);
+
+      final query = _db.select(_db.subscriptions)..where((tbl) => tbl.id.equals(subscriptionId));
+      final sub = await query.getSingleOrNull();
+      if (sub != null) {
+        DateTime nextDate = sub.nextRenewalDate;
+        switch (sub.billingCycle) {
+          case 'weekly':
+            nextDate = nextDate.add(const Duration(days: 7));
+            break;
+          case 'monthly':
+            nextDate = DateTime(nextDate.year, nextDate.month + 1, nextDate.day);
+            break;
+          case 'quarterly':
+            nextDate = DateTime(nextDate.year, nextDate.month + 3, nextDate.day);
+            break;
+          case 'yearly':
+            nextDate = DateTime(nextDate.year + 1, nextDate.month, nextDate.day);
+            break;
+          default:
+            nextDate = nextDate.add(const Duration(days: 30));
+        }
+        await (_db.update(_db.subscriptions)..where((tbl) => tbl.id.equals(subscriptionId)))
+            .write(SubscriptionsCompanion(nextRenewalDate: Value(nextDate)));
+      }
     });
   }
 
@@ -158,11 +182,25 @@ class DriftTransactionRepository implements TransactionRepository {
   @override
   Future<void> settlePendingPayment(String pendingPaymentId, TransactionModel txn) async {
     await _db.transaction(() async {
-      await _db.into(_db.transactions).insert(_mapToCompanion(txn));
-      await _applyBalanceEffect(txn.type, txn.amount, txn.accountId, txn.toAccountId);
+      final query = _db.select(_db.pendingPayments)..where((tbl) => tbl.id.equals(pendingPaymentId));
+      final pendingPayment = await query.getSingleOrNull();
+      if (pendingPayment == null) return;
+
+      // Calculate remaining amount
+      final currentRemaining = pendingPayment.remainingAmount ?? pendingPayment.amount;
+      final newRemaining = (currentRemaining - txn.amount).clamp(0.0, double.infinity);
+      final newStatus = newRemaining == 0 ? 'paid' : 'partial';
+
+      // Insert transaction with linked pending payment ID
+      final updatedTxn = txn.copyWith(linkedPendingPaymentId: pendingPaymentId);
+      await _db.into(_db.transactions).insert(_mapToCompanion(updatedTxn));
+      await _applyBalanceEffect(updatedTxn.type, updatedTxn.amount, updatedTxn.accountId, updatedTxn.toAccountId);
       
       await (_db.update(_db.pendingPayments)..where((tbl) => tbl.id.equals(pendingPaymentId)))
-          .write(const PendingPaymentsCompanion(status: Value('paid')));
+          .write(PendingPaymentsCompanion(
+            status: Value(newStatus),
+            remainingAmount: Value(newRemaining),
+          ));
     });
   }
 
@@ -244,6 +282,8 @@ class DriftTransactionRepository implements TransactionRepository {
       note: t.note,
       linkedClientId: t.linkedClientId,
       linkedProjectId: t.linkedProjectId,
+      receivedFromName: t.receivedFromName,
+      receivedFromType: t.receivedFromType,
       spendingNature: t.spendingNature,
       linkedTravelBookingId: t.linkedTravelBookingId,
       createdAt: t.createdAt,
@@ -286,6 +326,8 @@ class DriftTransactionRepository implements TransactionRepository {
       note: Value(txn.note),
       linkedClientId: Value(txn.linkedClientId),
       linkedProjectId: Value(txn.linkedProjectId),
+      receivedFromName: Value(txn.receivedFromName),
+      receivedFromType: Value(txn.receivedFromType),
       spendingNature: Value(txn.spendingNature),
       linkedTravelBookingId: Value(txn.linkedTravelBookingId),
       createdAt: Value(txn.createdAt),

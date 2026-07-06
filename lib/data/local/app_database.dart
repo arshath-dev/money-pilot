@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration {
@@ -151,6 +151,21 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 6) {
           await m.addColumn(clients, clients.status);
+        }
+        if (from < 7) {
+          await m.addColumn(pendingPayments, pendingPayments.remainingAmount);
+        }
+        if (from < 7) {
+          // --- Removed personOrClient from transactions ---
+          // Since drift doesn't support dropping columns in addColumn/createTable easily without data loss,
+          // we just ignore the column in the model.
+          // The old data is there but no longer mapped to TransactionModel.
+        }
+
+        if (from < 8) {
+          // --- People Money fields in Transactions ---
+          await m.addColumn(transactions, transactions.receivedFromName);
+          await m.addColumn(transactions, transactions.receivedFromType);
         }
       },
       beforeOpen: (details) async {

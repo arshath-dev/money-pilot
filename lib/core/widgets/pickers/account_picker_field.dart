@@ -9,12 +9,16 @@ class AccountPickerField extends ConsumerWidget {
   final String? selectedAccountId;
   final ValueChanged<String?> onChanged;
   final String label;
+  final String? filterByType;
+  final String? excludeType;
 
   const AccountPickerField({
     super.key,
     this.selectedAccountId,
     required this.onChanged,
     this.label = 'Account',
+    this.filterByType,
+    this.excludeType,
   });
 
   @override
@@ -24,11 +28,19 @@ class AccountPickerField extends ConsumerWidget {
 
     return accountsAsync.when(
       data: (accounts) {
+        var filteredAccounts = accounts;
+        if (filterByType != null) {
+          filteredAccounts = filteredAccounts.where((a) => a.type.toLowerCase() == filterByType!.toLowerCase()).toList();
+        }
+        if (excludeType != null) {
+          filteredAccounts = filteredAccounts.where((a) => a.type.toLowerCase() != excludeType!.toLowerCase()).toList();
+        }
+
         final selectedAccount = accounts.where((a) => a.id == selectedAccountId).firstOrNull;
 
         return InkWell(
           onTap: () async {
-            final items = accounts.map((a) => SearchablePickerItem<String>(
+            final items = filteredAccounts.map((a) => SearchablePickerItem<String>(
               value: a.id,
               label: a.name,
               subtitle: a.type,

@@ -8,6 +8,7 @@ import '../../../data/models/wishlist_model.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/wishlist_details_provider.dart';
+import '../providers/wishlist_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
 
@@ -314,17 +315,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
   }
 
   void _showEditDialog(BuildContext context, WishlistModel wishlist) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: const Text('Add/Edit Wishlist not available'),
-      ),
-    );
+    context.push('/wishlist/edit/${wishlist.id}');
   }
 
   void _confirmDelete(BuildContext context, WidgetRef ref, WishlistModel wishlist, bool hasTransactions) {
@@ -360,6 +351,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
                 // Delete
                 await repo.deleteWishlist(wishlist.id);
               }
+              ref.invalidate(wishlistProvider);
               
               if (context.mounted) {
                 context.pop(); // close dialog

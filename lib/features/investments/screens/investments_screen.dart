@@ -111,7 +111,7 @@ class InvestmentsScreen extends ConsumerWidget {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: GestureDetector(
-                          onTap: () => context.push('/investment/${inv.id}'),
+                          onTap: () => context.push('/investments/${inv.id}'),
                           child: Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(

@@ -8,6 +8,7 @@ import '../../../data/models/budget_model.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/budget_details_provider.dart';
+import '../providers/budgets_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
 
@@ -335,17 +336,7 @@ class BudgetDetailsScreen extends ConsumerWidget {
   }
 
   void _showEditDialog(BuildContext context, BudgetModel budget) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: const Text('Add/Edit Budget not available'),
-      ),
-    );
+    context.push('/budgets/edit/${budget.id}');
   }
 
   void _confirmRestore(BuildContext context, WidgetRef ref, BudgetModel budget) {
@@ -373,6 +364,7 @@ class BudgetDetailsScreen extends ConsumerWidget {
                 clearDeletedAt: true,
                 updatedAt: DateTime.now(),
               ));
+              ref.invalidate(budgetsProvider);
               if (context.mounted) {
                 context.pop();
               }
@@ -417,6 +409,8 @@ class BudgetDetailsScreen extends ConsumerWidget {
                 // Delete
                 await repo.deleteBudget(budget.id);
               }
+              
+              ref.invalidate(budgetsProvider);
               
               if (context.mounted) {
                 context.pop(); // close dialog

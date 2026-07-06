@@ -56,6 +56,7 @@ class MoreScreen extends StatelessWidget {
               _buildTile(context, 'Travel', FluentIcons.airplane_take_off_24_regular, () => context.push('/travel')),
               _buildTile(context, 'Spending Calendar', FluentIcons.calendar_ltr_24_regular, () => context.push('/calendar')),
               _buildTile(context, 'Income Calendar', FluentIcons.calendar_month_24_regular, () => context.push('/income-calendar')),
+              _buildTile(context, 'People Money', FluentIcons.people_24_regular, () => context.push('/people-money')),
               _buildTile(context, 'Cash Audit', FluentIcons.calculator_24_regular, () => context.push('/cash-audit')),
             ],
           ),

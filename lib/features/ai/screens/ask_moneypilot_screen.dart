@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../../core/theme/app_colors_extension.dart';
 
 import 'dart:convert';
@@ -240,12 +241,30 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
                           ),
                           border: isUser ? null : Border.all(color: isError ? colors.expense : colors.border),
                         ),
-                        child: Text(
-                          msg['text'] ?? '',
-                          style: TextStyle(
-                            color: isUser ? Colors.white : (isError ? colors.expense : colors.textPrimary),
-                          ),
-                        ),
+                        child: !isUser && !isError
+                            ? MarkdownBody(
+                                data: msg['text'] ?? '',
+                                styleSheet: MarkdownStyleSheet(
+                                  p: TextStyle(color: colors.textPrimary),
+                                  h1: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                                  h2: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                                  h3: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                                  h4: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                                  h5: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                                  h6: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                                  em: TextStyle(color: colors.textPrimary, fontStyle: FontStyle.italic),
+                                  strong: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                                  blockquote: TextStyle(color: colors.textSecondary, fontStyle: FontStyle.italic),
+                                  code: TextStyle(color: colors.primary, backgroundColor: colors.background, fontFamily: 'monospace'),
+                                  listBullet: TextStyle(color: colors.textPrimary),
+                                ),
+                              )
+                            : Text(
+                                msg['text'] ?? '',
+                                style: TextStyle(
+                                  color: isUser ? Colors.white : (isError ? colors.expense : colors.textPrimary),
+                                ),
+                              ),
                       ),
                     );
                   },

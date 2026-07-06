@@ -29,6 +29,7 @@ class IncomeCalendarEntry {
   final String? projectId;
   final String? pendingPaymentId;
   final String? transactionId;
+  final String? receivedFromName;
 
   IncomeCalendarEntry({
     required this.id,
@@ -43,6 +44,7 @@ class IncomeCalendarEntry {
     this.projectId,
     this.pendingPaymentId,
     this.transactionId,
+    this.receivedFromName,
   });
 }
 
@@ -80,6 +82,7 @@ final incomeCalendarProvider = FutureProvider<Map<DateTime, List<IncomeCalendarE
         clientId: t.linkedClientId,
         projectId: t.linkedProjectId,
         transactionId: t.id,
+        receivedFromName: t.receivedFromName,
       ));
     }
   }

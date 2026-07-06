@@ -119,7 +119,7 @@ class AccountsScreen extends ConsumerWidget {
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: GestureDetector(
-                                onTap: () => context.push('/account/${acc.id}'),
+                                onTap: () => context.push('/accounts/${acc.id}'),
                                 child: Container(
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(

@@ -10,6 +10,7 @@ import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/subscription_details_provider.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
+import '../providers/subscriptions_provider.dart';
 
 
 class SubscriptionDetailsScreen extends ConsumerWidget {
@@ -36,7 +37,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
             data: (state) => IconButton(
               icon: Icon(Icons.edit, color: context.appColors.primary),
               onPressed: () {
-                _showEditDialog(context, state.subscription);
+                context.push('/subscriptions/edit/${state.subscription.id}');
               },
             ),
           ) ?? const SizedBox.shrink(),
@@ -49,6 +50,21 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
             ),
           ) ?? const SizedBox.shrink(),
         ],
+      ),
+      floatingActionButton: stateAsync.whenOrNull(
+        data: (state) {
+          final sub = state.subscription;
+          if (sub.status != 'active') return null;
+          return FloatingActionButton.extended(
+            onPressed: () {
+              context.push('/add-transaction?type=expense&moneyAction=subscription_payment&linkedSubscriptionId=${sub.id}');
+            },
+            backgroundColor: context.appColors.primary,
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.autorenew),
+            label: const Text('Renew / Mark Paid', style: TextStyle(fontWeight: FontWeight.bold)),
+          );
+        },
       ),
       body: stateAsync.when(
         loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
@@ -297,19 +313,6 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
     );
   }
 
-  void _showEditDialog(BuildContext context, SubscriptionModel sub) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: const Text('Add/Edit Subscription not available'),
-      ),
-    );
-  }
 
   void _confirmDelete(BuildContext context, WidgetRef ref, SubscriptionModel sub, bool hasTransactions) {
     showDialog(
@@ -344,6 +347,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
                 // Delete
                 await repo.deleteSubscription(sub.id);
               }
+              ref.invalidate(subscriptionsProvider);
               
               if (context.mounted) {
                 context.pop(); // close dialog

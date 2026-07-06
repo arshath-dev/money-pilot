@@ -3,6 +3,7 @@ class PendingPaymentModel {
   final String type; // 'receivable', 'payable'
   final String personOrClient;
   final double amount;
+  final double? remainingAmount; // Null means same as amount
   final DateTime dueDate;
   final String status; // 'pending', 'paid', 'overdue'
   final String? linkedTransactionId;
@@ -23,6 +24,7 @@ class PendingPaymentModel {
     required this.type,
     required this.personOrClient,
     required this.amount,
+    this.remainingAmount,
     required this.dueDate,
     required this.status,
     this.linkedTransactionId,
@@ -44,6 +46,7 @@ class PendingPaymentModel {
     String? type,
     String? personOrClient,
     double? amount,
+    double? remainingAmount,
     DateTime? dueDate,
     String? status,
     String? linkedTransactionId,
@@ -64,6 +67,7 @@ class PendingPaymentModel {
       type: type ?? this.type,
       personOrClient: personOrClient ?? this.personOrClient,
       amount: amount ?? this.amount,
+      remainingAmount: remainingAmount ?? this.remainingAmount,
       dueDate: dueDate ?? this.dueDate,
       status: status ?? this.status,
       linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,

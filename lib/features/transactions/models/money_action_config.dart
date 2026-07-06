@@ -68,12 +68,6 @@ class MoneyActionConfig {
 
   bool get requiresToAccount => [
     'normal_transfer',
-    'trading_deposit',
-    'trading_withdrawal',
-    'investment_deposit',
-    'investment_withdrawal',
-    'goal_contribution',
-    'goal_withdrawal',
   ].contains(id);
 
   bool get requiresTradingAccount => [

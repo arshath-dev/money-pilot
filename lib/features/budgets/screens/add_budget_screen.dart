@@ -12,7 +12,8 @@ import '../../categories/providers/categories_provider.dart';
 import '../providers/budgets_provider.dart';
 
 class AddBudgetScreen extends ConsumerStatefulWidget {
-  const AddBudgetScreen({super.key});
+  final String? budgetId;
+  const AddBudgetScreen({super.key, this.budgetId});
 
   @override
   ConsumerState<AddBudgetScreen> createState() => _AddBudgetScreenState();
@@ -26,8 +27,40 @@ class _AddBudgetScreenState extends ConsumerState<AddBudgetScreen> {
   String? _selectedCategoryId;
   String? _selectedLifeArea;
   bool _isLoading = false;
+  bool _isInitLoading = false;
+  BudgetModel? _existingBudget;
 
   final List<String> _lifeAreas = ['Health', 'Wealth', 'Relationships', 'Growth']; // Example areas
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.budgetId != null) {
+      _loadBudget();
+    }
+  }
+
+  Future<void> _loadBudget() async {
+    setState(() => _isInitLoading = true);
+    try {
+      final budget = await ref.read(budgetRepositoryProvider).getBudgetById(widget.budgetId!);
+      if (budget != null) {
+        _existingBudget = budget;
+        _limitController.text = budget.limitAmount.toString();
+        _monthYear = DateTime(budget.year, budget.month);
+        _selectedCategoryId = budget.categoryId;
+        _selectedLifeArea = budget.lifeArea;
+      }
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.error(context, title: 'Error', message: 'Failed to load budget');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isInitLoading = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -47,22 +80,42 @@ class _AddBudgetScreenState extends ConsumerState<AddBudgetScreen> {
     setState(() => _isLoading = true);
     
     try {
-      final budget = BudgetModel(
-        id: const Uuid().v4(),
-        month: _monthYear.month,
-        year: _monthYear.year,
-        categoryId: _selectedCategoryId,
-        lifeArea: _selectedLifeArea,
-        limitAmount: limitAmount,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
+      final repo = ref.read(budgetRepositoryProvider);
+      if (_existingBudget != null) {
+        final updatedBudget = BudgetModel(
+          id: _existingBudget!.id,
+          month: _monthYear.month,
+          year: _monthYear.year,
+          categoryId: _selectedCategoryId,
+          lifeArea: _selectedLifeArea,
+          limitAmount: limitAmount,
+          createdAt: _existingBudget!.createdAt,
+          updatedAt: DateTime.now(),
+          remoteId: _existingBudget!.remoteId,
+          syncStatus: _existingBudget!.syncStatus,
+          lastSyncedAt: _existingBudget!.lastSyncedAt,
+          deletedAt: _existingBudget!.deletedAt,
+          deviceId: _existingBudget!.deviceId,
+        );
+        await repo.updateBudget(updatedBudget);
+      } else {
+        final budget = BudgetModel(
+          id: const Uuid().v4(),
+          month: _monthYear.month,
+          year: _monthYear.year,
+          categoryId: _selectedCategoryId,
+          lifeArea: _selectedLifeArea,
+          limitAmount: limitAmount,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        await repo.insertBudget(budget);
+      }
 
-      await ref.read(budgetRepositoryProvider).insertBudget(budget);
       ref.invalidate(budgetsProvider);
       
       if (mounted) {
-        AppFeedback.success(context, title: 'Budget added', message: 'Your budget tracking has been setup.');
+        AppFeedback.success(context, title: _existingBudget != null ? 'Budget updated' : 'Budget added', message: _existingBudget != null ? 'Your budget has been updated.' : 'Your budget tracking has been setup.');
         context.pop();
       }
     } catch (e) {
@@ -95,10 +148,12 @@ class _AddBudgetScreenState extends ConsumerState<AddBudgetScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Budget', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(_existingBudget != null ? 'Edit Budget' : 'Add Budget', style: const TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
+      body: _isInitLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
           key: _formKey,

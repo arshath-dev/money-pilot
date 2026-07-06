@@ -5,6 +5,8 @@ import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../providers/project_details_provider.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../providers/projects_provider.dart';
+import '../../../data/repositories/providers.dart';
 
 class ProjectDetailsScreen extends ConsumerWidget {
   final String projectId;
@@ -18,7 +20,12 @@ class ProjectDetailsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Project Details', style: TextStyle(fontWeight: FontWeight.w600)),
         actions: [
-          IconButton(icon: const Icon(Icons.edit), onPressed: () => context.push('/projects/edit/$projectId'))
+          IconButton(icon: const Icon(Icons.edit), onPressed: () => context.push('/projects/edit/$projectId')),
+          IconButton(
+            icon: const Icon(Icons.delete_outline), 
+            color: context.appColors.expense,
+            onPressed: () => _confirmDelete(context, ref),
+          ),
         ],
       ),
       body: detailsAsync.when(
@@ -182,5 +189,31 @@ class ProjectDetailsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Archive Project'),
+        content: const Text('Are you sure you want to archive this project? Its financial history will be preserved.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: context.appColors.expense),
+            child: const Text('Archive'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await ref.read(projectRepositoryProvider).deleteProject(projectId);
+      ref.invalidate(projectsProvider);
+      if (context.mounted) {
+        context.pop();
+      }
+    }
   }
 }

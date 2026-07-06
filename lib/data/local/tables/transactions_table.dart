@@ -30,6 +30,8 @@ class Transactions extends Table {
   TextColumn get linkedTravelBookingId => text().nullable()();
   TextColumn get linkedClientId => text().nullable()();
   TextColumn get linkedProjectId => text().nullable()();
+  TextColumn get receivedFromName => text().nullable()();
+  TextColumn get receivedFromType => text().nullable()(); // friend, family, client, etc.
   TextColumn get spendingNature => text().nullable()(); // fixed, flexible, waste, growth
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();

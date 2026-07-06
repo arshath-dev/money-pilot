@@ -5,6 +5,7 @@ class PendingPayments extends Table {
   TextColumn get type => text()(); // 'receivable', 'payable'
   TextColumn get personOrClient => text()();
   RealColumn get amount => real()();
+  RealColumn get remainingAmount => real().nullable()();
   DateTimeColumn get dueDate => dateTime()();
   TextColumn get status => text()(); // 'pending', 'paid', 'overdue'
   TextColumn get linkedTransactionId => text().nullable()();

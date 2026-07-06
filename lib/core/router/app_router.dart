@@ -39,6 +39,8 @@ import 'package:finance_manager/features/travel/screens/add_travel_screen.dart';
 import 'package:finance_manager/features/travel/screens/add_travel_booking_screen.dart';
 import 'package:finance_manager/features/calendar/screens/spending_calendar_screen.dart';
 import 'package:finance_manager/features/cash_audit/screens/cash_audit_screen.dart';
+import '../../features/people_money/screens/people_money_screen.dart';
+import '../../features/people_money/screens/add_received_money_screen.dart';
 import 'package:finance_manager/features/business/screens/business_dashboard_screen.dart';
 import 'package:finance_manager/features/business/screens/clients_screen.dart';
 import 'package:finance_manager/features/business/screens/client_details_screen.dart';
@@ -138,11 +140,13 @@ final goRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
         final linkedTravelId = state.uri.queryParameters['linkedTravelId'];
+        final linkedSubscriptionId = state.uri.queryParameters['linkedSubscriptionId'];
         final type = state.uri.queryParameters['type'];
         final moneyAction = state.uri.queryParameters['moneyAction'];
         
         return AddTransactionScreen(
           linkedTravelId: linkedTravelId,
+          linkedSubscriptionId: linkedSubscriptionId,
           initialType: type,
           initialMoneyAction: moneyAction,
         );
@@ -198,7 +202,7 @@ final goRouter = GoRouter(
       builder: (context, state) => AddAccountScreen(accountId: state.pathParameters['id']),
     ),
     GoRoute(
-      path: '/account/:id',
+      path: '/accounts/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => AccountDetailsScreen(accountId: state.pathParameters['id']!),
     ),
@@ -215,9 +219,26 @@ final goRouter = GoRouter(
       builder: (context, state) => const AddGoalScreen(),
     ),
     GoRoute(
+      path: '/goals/edit/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => AddGoalScreen(goalId: state.pathParameters['id']),
+    ),
+    GoRoute(
       path: '/goals/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => GoalDetailsScreen(goalId: state.pathParameters['id']!),
+    ),
+
+    // ── People Money ──
+    GoRoute(
+      path: '/people-money',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const PeopleMoneyScreen(),
+    ),
+    GoRoute(
+      path: '/people-money/add',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const AddReceivedMoneyScreen(),
     ),
 
     // ── Budgets ──
@@ -230,6 +251,11 @@ final goRouter = GoRouter(
       path: '/budgets/add',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AddBudgetScreen(),
+    ),
+    GoRoute(
+      path: '/budgets/edit/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => AddBudgetScreen(budgetId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/budgets/:id',
@@ -249,7 +275,7 @@ final goRouter = GoRouter(
       builder: (context, state) => const AddInvestmentScreen(),
     ),
     GoRoute(
-      path: '/investment/:id',
+      path: '/investments/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => InvestmentDetailsScreen(investmentId: state.pathParameters['id']!),
     ),
@@ -264,6 +290,11 @@ final goRouter = GoRouter(
       path: '/wishlist/add',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AddWishlistScreen(),
+    ),
+    GoRoute(
+      path: '/wishlist/edit/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => AddWishlistScreen(wishlistId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/wishlist/:id',
@@ -283,6 +314,11 @@ final goRouter = GoRouter(
       builder: (context, state) => const AddTravelScreen(),
     ),
     GoRoute(
+      path: '/travel/booking/add/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => AddTravelBookingScreen(travelId: state.pathParameters['id']!),
+    ),
+    GoRoute(
       path: '/travel/details/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => TravelDetailsScreen(travelId: state.pathParameters['id']!),
@@ -291,11 +327,6 @@ final goRouter = GoRouter(
       path: '/travel/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => TravelDetailsScreen(travelId: state.pathParameters['id']!),
-    ),
-    GoRoute(
-      path: '/travel/booking/add/:id',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => AddTravelBookingScreen(travelId: state.pathParameters['id']!),
     ),
 
     // ── Calendar ──
@@ -399,6 +430,11 @@ final goRouter = GoRouter(
       builder: (context, state) => const AddBillScreen(),
     ),
     GoRoute(
+      path: '/bills/edit/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => AddBillScreen(billId: state.pathParameters['id']),
+    ),
+    GoRoute(
       path: '/bills/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => BillDetailsScreen(billId: state.pathParameters['id']!),
@@ -414,6 +450,11 @@ final goRouter = GoRouter(
       path: '/subscriptions/add',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AddSubscriptionScreen(),
+    ),
+    GoRoute(
+      path: '/subscriptions/edit/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => AddSubscriptionScreen(subscriptionId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/subscriptions/:id',
@@ -436,14 +477,14 @@ final goRouter = GoRouter(
       },
     ),
     GoRoute(
-      path: '/pending-payments/:id',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => PendingPaymentDetailsScreen(paymentId: state.pathParameters['id']!),
-    ),
-    GoRoute(
       path: '/pending-payments/edit/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => AddPendingPaymentScreen(paymentId: state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: '/pending-payments/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => PendingPaymentDetailsScreen(paymentId: state.pathParameters['id']!),
     ),
 
     // ── Add Pending (alias for travel-linked) ──

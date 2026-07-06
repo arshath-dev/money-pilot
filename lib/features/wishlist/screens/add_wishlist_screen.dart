@@ -11,7 +11,9 @@ import '../providers/wishlist_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 
 class AddWishlistScreen extends ConsumerStatefulWidget {
-  const AddWishlistScreen({super.key});
+  final String? wishlistId;
+
+  const AddWishlistScreen({super.key, this.wishlistId});
 
   @override
   ConsumerState<AddWishlistScreen> createState() => _AddWishlistScreenState();
@@ -28,6 +30,43 @@ class _AddWishlistScreenState extends ConsumerState<AddWishlistScreen> {
   bool _isLoading = false;
 
   final List<String> _priorities = ['low', 'medium', 'high'];
+  WishlistModel? _existingItem;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.wishlistId != null) {
+      _loadExistingWishlist();
+    }
+  }
+
+  Future<void> _loadExistingWishlist() async {
+    setState(() => _isLoading = true);
+    try {
+      final repo = ref.read(wishlistRepositoryProvider);
+      final item = await repo.getWishlistById(widget.wishlistId!);
+      if (item != null && mounted) {
+        setState(() {
+          _existingItem = item;
+          _nameController.text = item.itemName;
+          _costController.text = item.estimatedCost.toString();
+          if (item.savedAmount > 0) {
+            _savedAmountController.text = item.savedAmount.toString();
+          }
+          _targetDate = item.targetDate;
+          _priority = item.priority;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.error(context, title: 'Error', message: 'Failed to load wishlist item: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -52,18 +91,23 @@ class _AddWishlistScreenState extends ConsumerState<AddWishlistScreen> {
     
     try {
       final item = WishlistModel(
-        id: const Uuid().v4(),
+        id: widget.wishlistId ?? const Uuid().v4(),
         itemName: _nameController.text.trim(),
         estimatedCost: cost,
         savedAmount: saved,
         targetDate: _targetDate,
         status: saved >= cost ? 'purchased' : 'planning',
         priority: _priority,
-        createdAt: DateTime.now(),
+        createdAt: _existingItem?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       );
 
-      await ref.read(wishlistRepositoryProvider).insertWishlist(item);
+      final repo = ref.read(wishlistRepositoryProvider);
+      if (widget.wishlistId != null) {
+        await repo.updateWishlist(item);
+      } else {
+        await repo.insertWishlist(item);
+      }
       ref.invalidate(wishlistProvider);
       
       if (mounted) {
@@ -96,7 +140,7 @@ class _AddWishlistScreenState extends ConsumerState<AddWishlistScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add to Wishlist', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(widget.wishlistId != null ? 'Edit Wishlist' : 'Add to Wishlist', style: const TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -179,7 +223,7 @@ class _AddWishlistScreenState extends ConsumerState<AddWishlistScreen> {
                   ),
                   child: _isLoading 
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Save to Wishlist', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : Text(widget.wishlistId != null ? 'Update Wishlist' : 'Save to Wishlist', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

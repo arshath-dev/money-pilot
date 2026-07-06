@@ -12,7 +12,8 @@ import '../../dashboard/providers/dashboard_provider.dart';
 import '../providers/bills_provider.dart';
 
 class AddBillScreen extends ConsumerStatefulWidget {
-  const AddBillScreen({super.key});
+  final String? billId;
+  const AddBillScreen({super.key, this.billId});
 
   @override
   ConsumerState<AddBillScreen> createState() => _AddBillScreenState();
@@ -28,8 +29,45 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
   bool _reminderEnabled = false;
   String? _selectedAccountId;
   bool _isLoading = false;
+  DateTime? _originalCreatedAt;
+  String _status = 'pending';
 
   final List<String> _frequencies = ['weekly', 'monthly', 'quarterly', 'yearly'];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.billId != null) {
+      _loadBill();
+    }
+  }
+
+  Future<void> _loadBill() async {
+    setState(() => _isLoading = true);
+    try {
+      final bill = await ref.read(billRepositoryProvider).getBillById(widget.billId!);
+      if (bill != null && mounted) {
+        setState(() {
+          _nameController.text = bill.name;
+          _amountController.text = bill.amount.toString();
+          _dueDate = bill.dueDate;
+          _frequency = bill.frequency;
+          _reminderEnabled = bill.reminderEnabled;
+          _selectedAccountId = bill.accountId;
+          _originalCreatedAt = bill.createdAt;
+          _status = bill.status;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.error(context, title: 'Error', message: 'Failed to load bill details.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -51,23 +89,31 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
     
     try {
       final bill = BillModel(
-        id: const Uuid().v4(),
+        id: widget.billId ?? const Uuid().v4(),
         name: _nameController.text.trim(),
         amount: amount,
         accountId: _selectedAccountId!,
         dueDate: _dueDate,
         frequency: _frequency,
         reminderEnabled: _reminderEnabled,
-        status: 'pending',
-        createdAt: DateTime.now(),
+        status: _status,
+        createdAt: _originalCreatedAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       );
 
-      await ref.read(billRepositoryProvider).insertBill(bill);
+      if (widget.billId != null) {
+        await ref.read(billRepositoryProvider).updateBill(bill);
+      } else {
+        await ref.read(billRepositoryProvider).insertBill(bill);
+      }
       ref.invalidate(billsProvider);
       
       if (mounted) {
-        AppFeedback.success(context, title: 'Bill added', message: 'Your bill reminder has been created.');
+        AppFeedback.success(
+          context, 
+          title: widget.billId != null ? 'Bill updated' : 'Bill added', 
+          message: widget.billId != null ? 'Your bill reminder has been updated.' : 'Your bill reminder has been created.',
+        );
         context.pop();
       }
     } catch (e) {
@@ -99,7 +145,7 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Bill', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(widget.billId != null ? 'Edit Bill' : 'Add Bill', style: const TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -195,7 +241,7 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
                   ),
                   child: _isLoading 
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Save Bill', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : Text(widget.billId != null ? 'Update Bill' : 'Save Bill', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

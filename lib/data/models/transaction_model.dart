@@ -28,6 +28,8 @@ class TransactionModel {
   final String? linkedTravelBookingId;
   final String? linkedClientId;
   final String? linkedProjectId;
+  final String? receivedFromName;
+  final String? receivedFromType;
   final String? spendingNature;
   // Attachment fields
   final String? attachmentPath;
@@ -69,6 +71,8 @@ class TransactionModel {
     this.linkedTravelBookingId,
     this.linkedClientId,
     this.linkedProjectId,
+    this.receivedFromName,
+    this.receivedFromType,
     this.spendingNature,
     this.attachmentPath,
     this.localAttachmentPath,
@@ -109,6 +113,8 @@ class TransactionModel {
     String? linkedTravelBookingId,
     String? linkedClientId,
     String? linkedProjectId,
+    String? receivedFromName,
+    String? receivedFromType,
     String? spendingNature,
     String? attachmentPath,
     String? localAttachmentPath,
@@ -143,6 +149,8 @@ class TransactionModel {
       linkedTravelBookingId: linkedTravelBookingId ?? this.linkedTravelBookingId,
       linkedClientId: linkedClientId ?? this.linkedClientId,
       linkedProjectId: linkedProjectId ?? this.linkedProjectId,
+      receivedFromName: receivedFromName ?? this.receivedFromName,
+      receivedFromType: receivedFromType ?? this.receivedFromType,
       spendingNature: spendingNature ?? this.spendingNature,
       attachmentPath: attachmentPath ?? this.attachmentPath,
       localAttachmentPath: localAttachmentPath ?? this.localAttachmentPath,
