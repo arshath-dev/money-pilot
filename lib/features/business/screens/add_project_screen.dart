@@ -9,6 +9,8 @@ import 'package:finance_manager/core/widgets/app_feedback.dart';
 import 'package:finance_manager/data/models/project_model.dart';
 import 'package:finance_manager/features/business/providers/clients_provider.dart';
 import 'package:finance_manager/data/repositories/providers.dart';
+import 'package:finance_manager/features/business/providers/projects_provider.dart';
+import 'package:finance_manager/features/business/providers/business_analytics_provider.dart';
 
 class AddProjectScreen extends ConsumerStatefulWidget {
   final String? projectId;
@@ -160,10 +162,13 @@ class _AddProjectScreenState extends ConsumerState<AddProjectScreen> {
           );
           await repo.updateProject(updatedProject);
           if (mounted) {
-            AppFeedback.success(context, title: 'Project updated', message: 'Project details were saved.');
+            AppFeedback.success(context, title: 'Project updated', message: 'Project details were saved successfully.');
           }
         }
       }
+
+      ref.invalidate(projectsProvider);
+      ref.invalidate(businessAnalyticsProvider);
 
       if (mounted) {
         context.pop();

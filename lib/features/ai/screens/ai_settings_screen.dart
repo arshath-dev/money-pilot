@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/ai_settings_provider.dart';
+import '../services/gemini_service.dart';
 
 class AiSettingsScreen extends ConsumerStatefulWidget {
   const AiSettingsScreen({super.key});
@@ -13,11 +14,33 @@ class AiSettingsScreen extends ConsumerStatefulWidget {
 
 class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   final _keyController = TextEditingController();
+  final _modelController = TextEditingController();
+  bool _isTestingConnection = false;
 
   @override
   void dispose() {
     _keyController.dispose();
+    _modelController.dispose();
     super.dispose();
+  }
+
+  Future<void> _testConnection(String apiKey, String modelId) async {
+    setState(() => _isTestingConnection = true);
+    try {
+      final service = ref.read(geminiServiceProvider);
+      await service.testConnection(apiKey, modelId);
+      if (mounted) {
+        AppFeedback.success(context, title: 'Gemini connected', message: 'MoneyPilot can reach Gemini using your API key.');
+      }
+    } catch (e) {
+      if (mounted) {
+        AppFeedback.error(context, title: 'Connection Failed', message: e.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isTestingConnection = false);
+      }
+    }
   }
 
   @override
@@ -149,7 +172,20 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   children: [
                     Icon(Icons.check_circle, color: colors.income),
                     const SizedBox(width: 12),
-                    Expanded(child: Text('API Key is configured', style: TextStyle(color: colors.textPrimary))),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('API Key is configured', style: TextStyle(color: colors.textPrimary)),
+                          Text(
+                            settings.apiKey != null && settings.apiKey!.length > 4 
+                                ? 'AIza...${settings.apiKey!.substring(settings.apiKey!.length - 4)}'
+                                : '***',
+                            style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
                     TextButton(
                       onPressed: () {
                         ref.read(aiSettingsProvider.notifier).clearApiKey();
@@ -197,13 +233,38 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
               
             const SizedBox(height: 24),
+            Text('Model ID', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _modelController..text = settings.modelId,
+                    style: TextStyle(color: colors.textPrimary),
+                    decoration: InputDecoration(
+                      hintText: 'e.g. gemini-2.5-flash',
+                      hintStyle: TextStyle(color: colors.textSecondary),
+                      filled: true,
+                      fillColor: colors.surface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
+                    ),
+                    onChanged: (val) {
+                      ref.read(aiSettingsProvider.notifier).setModelId(val.trim().isNotEmpty ? val.trim() : 'gemini-2.5-flash');
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
             OutlinedButton.icon(
-              onPressed: settings.apiKey != null ? () {
-                // Future: test connection logic
-                AppFeedback.info(context, title: 'AI Test Connection', message: 'Test connection logic will be triggered here.');
+              onPressed: (settings.apiKey != null && !_isTestingConnection) ? () {
+                _testConnection(settings.apiKey!, settings.modelId);
               } : null,
-              icon: const Icon(Icons.electrical_services),
-              label: const Text('Test Connection'),
+              icon: _isTestingConnection
+                  ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary))
+                  : const Icon(Icons.electrical_services),
+              label: Text(_isTestingConnection ? 'Testing...' : 'Test Connection'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: colors.primary,
                 padding: const EdgeInsets.symmetric(vertical: 16),

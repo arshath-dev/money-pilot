@@ -7,6 +7,8 @@ import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import 'package:finance_manager/data/models/client_model.dart';
 import 'package:finance_manager/data/repositories/providers.dart';
+import 'package:finance_manager/features/business/providers/clients_provider.dart';
+import 'package:finance_manager/features/business/providers/business_analytics_provider.dart';
 
 class AddClientScreen extends ConsumerStatefulWidget {
   final String? clientId;
@@ -113,10 +115,13 @@ class _AddClientScreenState extends ConsumerState<AddClientScreen> {
           );
           await repo.updateClient(updatedClient);
           if (mounted) {
-            AppFeedback.success(context, title: 'Client updated', message: 'Client details were saved.');
+            AppFeedback.success(context, title: 'Client updated', message: 'Client details were saved successfully.');
           }
         }
       }
+
+      ref.invalidate(clientsProvider);
+      ref.invalidate(businessAnalyticsProvider);
 
       if (mounted) {
         context.pop();

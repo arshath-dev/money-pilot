@@ -305,22 +305,6 @@ final goRouter = GoRouter(
       builder: (context, state) => const ClientsScreen(),
     ),
     GoRoute(
-      path: '/clients/:id',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => ClientDetailsScreen(clientId: state.pathParameters['id']!),
-    ),
-    GoRoute(
-      path: '/projects',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const ProjectsScreen(),
-    ),
-    GoRoute(
-      path: '/projects/:id',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => ProjectDetailsScreen(projectId: state.pathParameters['id']!),
-    ),
-
-    GoRoute(
       path: '/clients/add',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AddClientScreen(),
@@ -331,6 +315,17 @@ final goRouter = GoRouter(
       builder: (context, state) => AddClientScreen(clientId: state.pathParameters['id']),
     ),
     GoRoute(
+      path: '/clients/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => ClientDetailsScreen(clientId: state.pathParameters['id']!),
+    ),
+    
+    GoRoute(
+      path: '/projects',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const ProjectsScreen(),
+    ),
+    GoRoute(
       path: '/projects/add',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AddProjectScreen(),
@@ -339,6 +334,11 @@ final goRouter = GoRouter(
       path: '/projects/edit/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => AddProjectScreen(projectId: state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: '/projects/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => ProjectDetailsScreen(projectId: state.pathParameters['id']!),
     ),
 
     // ── Categories ──

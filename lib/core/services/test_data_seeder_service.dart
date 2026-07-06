@@ -242,27 +242,27 @@ class TestDataSeederService {
 
   Future<void> clearSeedData() async {
     await _db.transaction(() async {
-      await _deleteFromTable(_db.backupLogsTable, (t) => _isSeeded(t.id, t.notes));
-      await _deleteFromTable(_db.moneyRules, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.cashAudits, (t) => _isSeeded(t.id, t.note));
-      await _deleteFromTable(_db.travelBookings, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.travels, (t) => _isSeeded(t.id, t.destination));
-      await _deleteFromTable(_db.goalMovements, (t) => _isSeeded(t.id, t.notes));
-      await _deleteFromTable(_db.goals, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.investmentValueHistory, (t) => _isSeeded(t.id, null));
-      await _deleteFromTable(_db.investments, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.wishlist, (t) => _isSeeded(t.id, t.itemName));
-      await _deleteFromTable(_db.budgets, (t) => _isSeeded(t.id, null)); // budgets have no name or text field to tag
-      await _deleteFromTable(_db.pendingPayments, (t) => _isSeeded(t.id, t.title));
-      await _deleteFromTable(_db.projects, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.clients, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.subscriptions, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.bills, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.transactions, (t) => _isSeeded(t.id, t.title));
-      await _deleteFromTable(_db.accounts, (t) => _isSeeded(t.id, t.name));
+      await (_db.delete(_db.backupLogsTable)..where((t) => t.id.like('seed_%'))).go();
+      await (_db.delete(_db.moneyRules)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
+      await (_db.delete(_db.cashAudits)..where((t) => t.id.like('seed_%') | t.note.like('%[SEED]%'))).go();
+      await (_db.delete(_db.travelBookings)..where((t) => t.id.like('seed_%'))).go();
+      await (_db.delete(_db.travels)..where((t) => t.id.like('seed_%') | t.destination.like('%[SEED]%'))).go();
+      await (_db.delete(_db.goalMovements)..where((t) => t.id.like('seed_%'))).go();
+      await (_db.delete(_db.goals)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
+      await (_db.delete(_db.investmentValueHistory)..where((t) => t.id.like('seed_%'))).go();
+      await (_db.delete(_db.investments)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
+      await (_db.delete(_db.wishlist)..where((t) => t.id.like('seed_%') | t.itemName.like('%[SEED]%'))).go();
+      await (_db.delete(_db.budgets)..where((t) => t.id.like('seed_%'))).go(); // budgets have no name or text field to tag
+      await (_db.delete(_db.pendingPayments)..where((t) => t.id.like('seed_%'))).go();
+      await (_db.delete(_db.projects)..where((t) => t.id.like('seed_%') | t.title.like('%[SEED]%'))).go();
+      await (_db.delete(_db.clients)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
+      await (_db.delete(_db.subscriptions)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
+      await (_db.delete(_db.bills)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
+      await (_db.delete(_db.transactions)..where((t) => t.id.like('seed_%') | t.title.like('%[SEED]%'))).go();
+      await (_db.delete(_db.accounts)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
       // Delete seed categories/life areas only
-      await _deleteFromTable(_db.categories, (t) => _isSeeded(t.id, t.name));
-      await _deleteFromTable(_db.lifeAreas, (t) => _isSeeded(t.id, t.name));
+      await (_db.delete(_db.categories)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
+      await (_db.delete(_db.lifeAreas)..where((t) => t.id.like('seed_%') | t.name.like('%[SEED]%'))).go();
     });
 
     await _ref.read(dataManagementProvider).recalculateAllBalances();
@@ -276,17 +276,6 @@ class TestDataSeederService {
       }
     });
     return await seedFullData();
-  }
-
-  Expression<bool> _isSeeded(Column<String> idCol, Column<String>? textCol) {
-    if (textCol != null) {
-      return idCol.like('seed_%') | textCol.like('%[SEED]%');
-    }
-    return idCol.like('seed_%');
-  }
-
-  Future<int> _deleteFromTable(TableInfo table, Expression<bool> Function(dynamic) filter) async {
-    return await (_db.delete(table)..where(filter)).go();
   }
 
   void _invalidateAllProviders() {
