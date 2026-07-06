@@ -7,6 +7,7 @@ import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import 'package:finance_manager/data/models/category_model.dart';
 import 'package:finance_manager/data/repositories/providers.dart';
+import '../providers/categories_provider.dart';
 
 class AddCategoryScreen extends ConsumerStatefulWidget {
   final String? categoryId;
@@ -118,9 +119,7 @@ class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
       }
 
       // Invalidate providers
-      // Note: If the repository returns a Stream, Riverpod will automatically update.
-      // Otherwise, we can pop.
-      // ref.invalidate(categoriesProvider);
+      ref.invalidate(categoriesProvider);
 
       if (mounted) {
         context.pop();

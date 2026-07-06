@@ -18,6 +18,7 @@ import '../../bills/providers/bills_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../wishlist/providers/wishlist_provider.dart';
 import '../../investments/providers/investments_provider.dart';
+import '../../life_areas/providers/life_areas_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../utils/transaction_mapper.dart';
 import '../../../data/models/category_model.dart';
@@ -28,6 +29,7 @@ import '../../../data/models/bill_model.dart';
 import '../../../data/models/subscription_model.dart';
 import '../../../data/models/wishlist_model.dart';
 import '../../../data/models/investment_model.dart';
+import '../../../data/models/life_area_model.dart';
 
 class TransactionDetailsViewModel {
   final TransactionModel transaction;
@@ -41,6 +43,7 @@ class TransactionDetailsViewModel {
   final String? subscriptionName;
   final String? wishlistName;
   final String? investmentName;
+  final String? lifeAreaName;
 
   TransactionDetailsViewModel({
     required this.transaction,
@@ -54,6 +57,7 @@ class TransactionDetailsViewModel {
     this.subscriptionName,
     this.wishlistName,
     this.investmentName,
+    this.lifeAreaName,
   });
 }
 
@@ -110,6 +114,12 @@ final transactionDetailsProvider = FutureProvider.family<TransactionDetailsViewM
     investmentName = safeFirstWhere(invs, (i) => i.id == transaction.linkedInvestmentId)?.name;
   }
 
+  String? lifeAreaName;
+  if (transaction.lifeArea != null) {
+    final areas = await ref.watch(lifeAreasProvider.future).catchError((_) => <LifeAreaModel>[]);
+    lifeAreaName = safeFirstWhere(areas, (a) => a.id == transaction.lifeArea)?.name;
+  }
+
   return TransactionDetailsViewModel(
     transaction: transaction,
     accountName: account?.name ?? 'Unknown Account',
@@ -122,6 +132,7 @@ final transactionDetailsProvider = FutureProvider.family<TransactionDetailsViewM
     subscriptionName: subscriptionName,
     wishlistName: wishlistName,
     investmentName: investmentName,
+    lifeAreaName: lifeAreaName,
   );
 });
 
@@ -223,9 +234,9 @@ class TransactionDetailsScreen extends ConsumerWidget {
                         _buildRow(context, FluentIcons.arrow_right_24_regular, 'To Account', data.toAccountName ?? 'Unknown Account'),
                       ],
                       
-                      if (t.lifeArea != null) ...[
+                      if (data.lifeAreaName != null || t.lifeArea != null) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(t.lifeArea!)),
+                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(data.lifeAreaName ?? t.lifeArea!)),
                       ],
                       if (t.needWantType != null) ...[
                         _buildDivider(context),
