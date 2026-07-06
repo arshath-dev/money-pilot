@@ -188,9 +188,9 @@ class AiContextBuilder {
         'id': s.id,
         'name': s.name,
         'amount': s.amount,
-        'dueDate': s.dueDate.toIso8601String(),
+        'nextRenewalDate': s.nextRenewalDate.toIso8601String(),
         'status': s.status,
-        'frequency': s.frequency,
+        'billingCycle': s.billingCycle,
       }).toList();
     }
 
@@ -198,7 +198,7 @@ class AiContextBuilder {
     if (pending != null) {
       context['pendingPayments'] = (pending as List).map((p) => {
         'id': p.id,
-        'title': p.title,
+        'personOrClient': p.personOrClient,
         'amount': p.amount,
         'type': p.type,
         'dueDate': p.dueDate.toIso8601String(),
@@ -218,7 +218,7 @@ class AiContextBuilder {
         if (includeContacts) {
           map['email'] = c.email;
           map['phone'] = c.phone;
-          map['notes'] = c.notes;
+          map['note'] = c.note;
         }
         return map;
       }).toList();
@@ -229,13 +229,13 @@ class AiContextBuilder {
       context['projects'] = (projects as List).map((p) {
         final map = {
           'id': p.id,
-          'name': p.name,
+          'title': p.title,
           'clientId': p.clientId,
-          'budget': p.budget,
+          'budgetAmount': p.budgetAmount,
           'status': p.status,
         };
         if (includeContacts) {
-          map['notes'] = p.notes;
+          map['note'] = p.note;
         }
         return map;
       }).toList();
@@ -247,8 +247,8 @@ class AiContextBuilder {
         'id': g.id,
         'name': g.name,
         'targetAmount': g.targetAmount,
-        'savedAmount': g.savedAmount,
-        'deadline': g.deadline?.toIso8601String(),
+        'currentAmount': g.currentAmount,
+        'targetDate': g.targetDate.toIso8601String(),
       }).toList();
     }
 

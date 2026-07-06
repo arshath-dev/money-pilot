@@ -81,7 +81,11 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
           rethrow;
         }
       }
-    } catch (e) {
+    } catch (e, st) {
+      print('=== GEMINI ERROR ===');
+      print(e);
+      print(st);
+      print('====================');
       String errorMessage = 'Failed to get response. Please try again.';
       final eStr = e.toString();
       
