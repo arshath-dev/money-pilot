@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../../core/theme/app_colors_extension.dart';
+import 'package:flutter/foundation.dart';
 import '../providers/ai_settings_provider.dart';
+import '../providers/ai_diagnostics_provider.dart';
 import '../services/gemini_service.dart';
+import '../services/ai_error_mapper.dart';
 
 class AiSettingsScreen extends ConsumerStatefulWidget {
   const AiSettingsScreen({super.key});
@@ -68,7 +71,12 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        AppFeedback.error(context, title: 'Connection Failed', message: e.toString());
+        final mappedError = AiErrorMapper.toUserMessage(
+          statusCode: e is GeminiException ? e.statusCode : null,
+          responseBody: e is GeminiException ? e.responseBody : null,
+          exception: e,
+        );
+        AppFeedback.error(context, title: 'Connection Failed', message: mappedError);
       }
     } finally {
       if (mounted) {
@@ -434,7 +442,67 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 side: BorderSide(color: settings.apiKey != null ? colors.primary : colors.border),
               ),
             ),
+            
+            if (kDebugMode) ...[
+              const SizedBox(height: 32),
+              Text('AI DIAGNOSTICS (DEBUG ONLY)', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+              const SizedBox(height: 12),
+              Consumer(
+                builder: (context, ref, child) {
+                  final diagnostics = ref.watch(aiDiagnosticsProvider);
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildDiagnosticRow('API Key Set:', settings.apiKey != null && settings.apiKey!.isNotEmpty ? 'Yes' : 'No', colors),
+                        _buildDiagnosticRow('Masked Key:', settings.apiKey != null && settings.apiKey!.isNotEmpty ? _maskKey(settings.apiKey!) : 'N/A', colors),
+                        _buildDiagnosticRow('Selected Model:', settings.modelId, colors),
+                        _buildDiagnosticRow('Context Mode:', settings.mode == AiContextMode.fullData ? 'Full Data' : 'Safe Summary', colors),
+                        _buildDiagnosticRow('Tx Limit:', settings.transactionLimit.toString(), colors),
+                        const Divider(height: 24),
+                        _buildDiagnosticRow('Last Request Time:', diagnostics.lastRequestTimestamp?.toIso8601String() ?? 'Never', colors),
+                        _buildDiagnosticRow('Last Model Used:', diagnostics.lastModelId ?? 'None', colors),
+                        _buildDiagnosticRow('Last Status Code:', diagnostics.lastStatusCode?.toString() ?? 'None', colors),
+                        _buildDiagnosticRow('Last Context Size:', diagnostics.lastContextSize != null ? '${diagnostics.lastContextSize} chars' : 'None', colors),
+                        if (diagnostics.lastErrorCategory != null)
+                          _buildDiagnosticRow('Last Error:', diagnostics.lastErrorCategory!, colors),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ]
           ],
+        ],
+      ),
+    );
+  }
+
+  String _maskKey(String key) {
+    if (key.length <= 8) return '****';
+    return '${key.substring(0, 4)}...${key.substring(key.length - 4)}';
+  }
+
+  Widget _buildDiagnosticRow(String label, String value, AppColorsExtension colors) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+          Flexible(
+            child: Text(
+              value, 
+              style: TextStyle(color: colors.textPrimary, fontSize: 12, fontFamily: 'JetBrainsMono'),
+              textAlign: TextAlign.right,
+            ),
+          ),
         ],
       ),
     );

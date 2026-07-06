@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../services/gemini_service.dart';
 
 abstract class AiProvider {
   Future<String> generateFinancialInsight({
@@ -12,6 +12,10 @@ abstract class AiProvider {
 }
 
 class GeminiAiProvider implements AiProvider {
+  final GeminiService _geminiService;
+
+  GeminiAiProvider(this._geminiService);
+
   @override
   Future<String> generateFinancialInsight({
     required String prompt,
@@ -19,8 +23,6 @@ class GeminiAiProvider implements AiProvider {
     required String apiKey,
     String modelId = 'gemini-2.5-flash',
   }) async {
-    final url = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$modelId:generateContent?key=$apiKey');
-
     final systemInstruction = '''
 You are MoneyPilot, a personal finance and business finance assistant.
 Use only the provided MoneyPilot context.
@@ -30,39 +32,16 @@ If data is missing, say what is missing.
 Context: ${jsonEncode(anonymizedContext)}
 ''';
 
-    final body = jsonEncode({
-      "contents": [
-        {
-          "parts": [
-            {"text": prompt}
-          ]
-        }
-      ],
-      "systemInstruction": {
-        "parts": [
-          {"text": systemInstruction}
-        ]
-      },
-      "generationConfig": {
-        "temperature": 0.2,
-      }
-    });
-
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: body,
+    return await _geminiService.generateContent(
+      prompt: prompt,
+      systemInstruction: systemInstruction,
+      apiKey: apiKey,
+      modelId: modelId,
     );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final text = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
-      if (text != null) {
-        return text.toString().trim();
-      }
-      return 'I received a response, but could not parse the text.';
-    } else {
-      throw Exception('Gemini API Error: ${response.statusCode} - ${response.body}');
-    }
   }
 }
+
+final aiProviderProvider = Provider<AiProvider>((ref) {
+  final geminiService = ref.watch(geminiServiceProvider);
+  return GeminiAiProvider(geminiService);
+});

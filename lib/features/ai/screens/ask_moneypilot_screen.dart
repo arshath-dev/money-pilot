@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
 
+import 'dart:convert';
 import '../providers/ai_settings_provider.dart';
+import '../providers/ai_diagnostics_provider.dart';
 import '../providers/ai_context_builder.dart';
 import '../providers/ai_provider.dart';
+import '../services/ai_error_mapper.dart';
+import '../services/gemini_service.dart';
 
 class AskMoneyPilotScreen extends ConsumerStatefulWidget {
   const AskMoneyPilotScreen({super.key});
@@ -18,7 +22,6 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
   final _controller = TextEditingController();
   final List<Map<String, String>> _messages = [];
   bool _isLoading = false;
-  late final AiProvider _aiProvider = GeminiAiProvider(); // default to Gemini for now
 
   @override
   void dispose() {
@@ -39,70 +42,93 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
     });
     _controller.clear();
 
+    final aiProvider = ref.read(aiProviderProvider);
+    final diagnostics = ref.read(aiDiagnosticsProvider.notifier);
+
     try {
-      final ctx = await AiContextBuilder.buildContext(ref);
+      Map<String, dynamic> ctx = await AiContextBuilder.buildContext(ref);
+      String contextJson = jsonEncode(ctx);
+      
+      // Context Size Protection
+      if (settings.mode == AiContextMode.fullData && contextJson.length > 60000) {
+        // Step 1: Reduce transaction limit locally
+        ctx = await AiContextBuilder.buildContext(ref, txLimitOverride: 100);
+        contextJson = jsonEncode(ctx);
+        
+        if (contextJson.length > 60000) {
+          // Step 2: Fallback to summary
+          ctx = await AiContextBuilder.buildContext(ref, modeOverride: AiContextMode.safeSummary);
+          contextJson = jsonEncode(ctx);
+        }
+      }
+
       try {
-        final response = await _aiProvider.generateFinancialInsight(
+        final response = await aiProvider.generateFinancialInsight(
           prompt: text,
           anonymizedContext: ctx,
           apiKey: settings.apiKey!,
           modelId: settings.modelId,
         );
+        
+        diagnostics.updateDiagnostics(
+          statusCode: 200,
+          modelId: settings.modelId,
+          contextSize: contextJson.length,
+          errorCategory: null,
+        );
+
         setState(() {
           _messages.add({'role': 'ai', 'text': response});
           _isLoading = false;
         });
       } catch (innerE) {
-        if (innerE.toString().contains('400') && settings.mode == AiContextMode.fullData) {
-          // Token limit likely hit, fallback to safeSummary
+        if (innerE is GeminiException && innerE.statusCode == 400 && settings.mode == AiContextMode.fullData) {
           setState(() {
-            _messages.add({'role': 'error', 'text': 'This request is too large for the AI model. MoneyPilot will summarize older records and retry.'});
+            _messages.add({'role': 'error', 'text': 'Your MoneyPilot context is too large for this model. Retrying with a summary...'});
           });
           
-          // Force Safe Summary mode temporarily for this request
-          ref.read(aiSettingsProvider.notifier).setMode(AiContextMode.safeSummary);
+          final safeCtx = await AiContextBuilder.buildContext(ref, modeOverride: AiContextMode.safeSummary);
+          final safeContextJson = jsonEncode(safeCtx);
           
-          final safeCtx = await AiContextBuilder.buildContext(ref);
-          final safeResponse = await _aiProvider.generateFinancialInsight(
+          final safeResponse = await aiProvider.generateFinancialInsight(
             prompt: text,
             anonymizedContext: safeCtx,
             apiKey: settings.apiKey!,
             modelId: settings.modelId,
           );
           
+          diagnostics.updateDiagnostics(
+            statusCode: 200,
+            modelId: settings.modelId,
+            contextSize: safeContextJson.length,
+            errorCategory: null,
+          );
+          
           setState(() {
             _messages.add({'role': 'ai', 'text': safeResponse});
             _isLoading = false;
           });
-          
-          // Revert back to Full Data
-          ref.read(aiSettingsProvider.notifier).setMode(AiContextMode.fullData);
         } else {
           rethrow;
         }
       }
-    } catch (e, st) {
-      print('=== GEMINI ERROR ===');
-      print(e);
-      print(st);
-      print('====================');
-      String errorMessage = 'Failed to get response. Please try again.';
-      final eStr = e.toString();
+    } catch (e) {
+      final statusCode = e is GeminiException ? e.statusCode : null;
+      final mappedError = AiErrorMapper.toUserMessage(
+        statusCode: statusCode,
+        responseBody: e is GeminiException ? e.responseBody : null,
+        exception: e,
+      );
       
-      if (eStr.contains('Network') || eStr.contains('ClientException') || eStr.contains('Failed host lookup')) {
-        errorMessage = 'Could not reach Gemini. Check your internet connection.';
-      } else if (eStr.contains('404')) {
-        errorMessage = 'Selected Gemini model is not available. Refresh models in AI Settings.';
-      } else if (eStr.contains('401') || eStr.contains('403')) {
-        errorMessage = 'Invalid or unauthorized API key.';
-      } else if (eStr.contains('429')) {
-        errorMessage = 'Gemini quota limit reached.';
-      } else if (eStr.contains('Exception:')) {
-        errorMessage = 'An unexpected error occurred.';
-      }
+      diagnostics.updateDiagnostics(
+        statusCode: statusCode,
+        modelId: settings.modelId,
+        contextSize: null,
+        errorCategory: mappedError,
+      );
 
       setState(() {
-        _messages.add({'role': 'error', 'text': errorMessage});
+        _messages.add({'role': 'error', 'text': mappedError});
         _isLoading = false;
       });
     }

@@ -16,13 +16,13 @@ import '../../business/providers/clients_provider.dart';
 import '../../business/providers/projects_provider.dart';
 
 class AiContextBuilder {
-  static Future<Map<String, dynamic>> buildContext(WidgetRef ref) async {
+  static Future<Map<String, dynamic>> buildContext(WidgetRef ref, {AiContextMode? modeOverride, int? txLimitOverride}) async {
     final settingsAsync = ref.read(aiSettingsProvider);
     final settings = settingsAsync.value;
     
     // Default mode if settings aren't fully loaded
-    final mode = settings?.mode ?? AiContextMode.safeSummary;
-    final txLimit = settings?.transactionLimit ?? 500;
+    final mode = modeOverride ?? settings?.mode ?? AiContextMode.safeSummary;
+    final txLimit = txLimitOverride ?? settings?.transactionLimit ?? 500;
     final includeNotes = settings?.includeNotes ?? true;
     final includeContacts = settings?.includeContactDetails ?? true;
 
