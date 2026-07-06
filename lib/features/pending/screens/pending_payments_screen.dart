@@ -84,89 +84,147 @@ class _PendingPaymentsScreenState extends ConsumerState<PendingPaymentsScreen> w
         ),
       );
     }
-    
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: payments.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final payment = payments[index];
-        final color = isPayable ? context.appColors.expense : context.appColors.income;
-        final icon = isPayable ? Icons.arrow_outward : Icons.arrow_downward;
-        
-        return InkWell(
-          onTap: () => context.push('/pending-payments/${payment.id}'),
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.appColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.appColors.border),
+
+    final unsettled = payments.where((p) => p.status != 'settled').toList();
+    final settled = payments.where((p) => p.status == 'settled').toList();
+
+    return CustomScrollView(
+      slivers: [
+        if (unsettled.isNotEmpty) ...[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: Text(isPayable ? 'Unpaid' : 'Not Received', style: TextStyle(color: context.appColors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
             ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: color),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => _buildPaymentCard(context, unsettled[index], isPayable),
+                childCount: unsettled.length,
+              ),
+            ),
+          ),
+        ],
+        if (settled.isNotEmpty) ...[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: Text(isPayable ? 'Paid' : 'Received', style: TextStyle(color: context.appColors.textSecondary, fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => Opacity(
+                  opacity: 0.6,
+                  child: _buildPaymentCard(context, settled[index], isPayable),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(payment.personOrClient, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-                      const SizedBox(height: 4),
-                      Text(
-                        isPayable ? 'I owe them' : 'They owe me',
-                        style: TextStyle(color: context.appColors.textSecondary, fontSize: 12),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Due: ${DateFormat.yMMMd().format(payment.dueDate)}',
-                        style: TextStyle(color: context.appColors.textSecondary, fontSize: 12),
-                      ),
-                    ],
-                  ),
+                childCount: settled.length,
+              ),
+            ),
+          ),
+        ],
+        const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
+      ],
+    );
+  }
+
+  Widget _buildPaymentCard(BuildContext context, PendingPaymentModel payment, bool isPayable) {
+    final color = isPayable ? context.appColors.expense : context.appColors.income;
+    final icon = isPayable ? Icons.arrow_outward : Icons.arrow_downward;
+    
+    final remaining = payment.remainingAmount ?? payment.amount;
+    final isPartial = remaining > 0 && remaining < payment.amount;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: () => context.push('/pending-payments/${payment.id}'),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: context.appColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: context.appColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                child: Icon(icon, color: color),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(payment.personOrClient, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 4),
                     Text(
-                      CurrencyFormatter.format(payment.amount),
-                      style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
+                      isPayable ? 'I owe them' : 'They owe me',
+                      style: TextStyle(color: context.appColors.textSecondary, fontSize: 12),
                     ),
                     const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: payment.status == 'settled' 
-                            ? context.appColors.income.withValues(alpha: 0.1) 
-                            : context.appColors.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        payment.status.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: payment.status == 'settled' 
-                              ? context.appColors.income 
-                              : context.appColors.primary,
-                        ),
-                      ),
+                    Text(
+                      'Due: ${DateFormat.yMMMd().format(payment.dueDate)}',
+                      style: TextStyle(color: context.appColors.textSecondary, fontSize: 12),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    CurrencyFormatter.format(payment.amount),
+                    style: TextStyle(
+                      color: isPartial ? context.appColors.textSecondary : color, 
+                      fontWeight: FontWeight.bold, 
+                      fontSize: 16,
+                      decoration: isPartial ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  if (isPartial) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Remaining: ${CurrencyFormatter.format(remaining)}',
+                      style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: payment.status == 'settled' 
+                          ? context.appColors.income.withValues(alpha: 0.1) 
+                          : context.appColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      payment.status.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: payment.status == 'settled' 
+                            ? context.appColors.income 
+                            : context.appColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

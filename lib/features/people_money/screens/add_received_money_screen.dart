@@ -345,18 +345,19 @@ class _AddReceivedMoneyScreenState extends ConsumerState<AddReceivedMoneyScreen>
     final pendingAsync = ref.watch(pendingPaymentsProvider);
     return pendingAsync.when(
       data: (payments) {
-        final expected = payments.where((p) => p.type == 'receivable' && (p.remainingAmount ?? 0) > 0).toList();
+        final expected = payments.where((p) => p.type == 'receivable' && (p.remainingAmount ?? p.amount) > 0).toList();
         return DropdownButtonFormField<String?>(
           initialValue: _linkedPendingPaymentId,
           decoration: InputDecoration(
-            labelText: 'Link Pending Payment',
+            labelText: 'Settle Expected Payment (Optional)',
+            helperText: 'Leave as "None" for gifts or new income',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
           ),
           items: [
             const DropdownMenuItem(value: null, child: Text('None')),
             ...expected.map((p) => DropdownMenuItem(
               value: p.id,
-              child: Text('${p.personOrClient} - ${CurrencyFormatter.format(p.remainingAmount ?? 0)}'),
+              child: Text('${p.personOrClient} - ${CurrencyFormatter.format(p.remainingAmount ?? p.amount)}'),
             )),
           ],
           onChanged: (val) {
