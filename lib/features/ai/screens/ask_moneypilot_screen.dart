@@ -45,6 +45,7 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
         prompt: text,
         anonymizedContext: ctx,
         apiKey: settings.apiKey!,
+        modelId: settings.modelId,
       );
 
       setState(() {
@@ -52,8 +53,23 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      String errorMessage = 'Failed to get response. Please try again.';
+      final eStr = e.toString();
+      
+      if (eStr.contains('Network') || eStr.contains('ClientException') || eStr.contains('Failed host lookup')) {
+        errorMessage = 'Could not reach Gemini. Check your internet connection.';
+      } else if (eStr.contains('404')) {
+        errorMessage = 'Selected Gemini model is not available. Refresh models in AI Settings.';
+      } else if (eStr.contains('401') || eStr.contains('403')) {
+        errorMessage = 'Invalid or unauthorized API key.';
+      } else if (eStr.contains('429')) {
+        errorMessage = 'Gemini quota limit reached.';
+      } else if (eStr.contains('Exception:')) {
+        errorMessage = 'An unexpected error occurred.';
+      }
+
       setState(() {
-        _messages.add({'role': 'error', 'text': 'Failed to get response: $e'});
+        _messages.add({'role': 'error', 'text': errorMessage});
         _isLoading = false;
       });
     }

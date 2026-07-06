@@ -63,6 +63,33 @@ class GeminiService {
       throw GeminiConnectionException('An unexpected network error occurred.');
     }
   }
+
+  Future<List<String>> getAvailableModels(String apiKey) async {
+    if (apiKey.isEmpty) return ['gemini-2.5-flash'];
+    
+    final url = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?key=$apiKey');
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final models = data['models'] as List<dynamic>?;
+        if (models != null) {
+          final List<String> available = [];
+          for (var model in models) {
+            final supportedMethods = model['supportedGenerationMethods'] as List<dynamic>?;
+            if (supportedMethods != null && supportedMethods.contains('generateContent')) {
+              final name = model['name'] as String;
+              available.add(name.replaceFirst('models/', ''));
+            }
+          }
+          if (available.isNotEmpty) {
+            return available;
+          }
+        }
+      }
+    } catch (_) {}
+    return ['gemini-2.5-flash'];
+  }
 }
 
 final geminiServiceProvider = Provider<GeminiService>((ref) {

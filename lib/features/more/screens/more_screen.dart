@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -22,66 +23,66 @@ class MoreScreen extends StatelessWidget {
             context,
             'CORE CONFIGURATION',
             [
-              _buildTile(context, 'Accounts', Icons.account_balance_wallet_outlined, () => context.push('/accounts')),
-              _buildTile(context, 'Categories', Icons.category_outlined, () => context.push('/categories')),
-              _buildTile(context, 'Life Areas', Icons.pie_chart_outline, () => context.push('/life-areas')),
+              _buildTile(context, 'Accounts', FluentIcons.wallet_24_regular, () => context.push('/accounts')),
+              _buildTile(context, 'Categories', FluentIcons.apps_24_regular, () => context.push('/categories')),
+              _buildTile(context, 'Life Areas', FluentIcons.data_pie_24_regular, () => context.push('/life-areas')),
             ],
           ),
           _buildSection(
             context,
             'LIFECYCLE PAYMENTS',
             [
-              _buildTile(context, 'Bills', Icons.receipt_long_outlined, () => context.push('/bills')),
-              _buildTile(context, 'Subscriptions', Icons.autorenew, () => context.push('/subscriptions')),
-              _buildTile(context, 'Pending Money', Icons.hourglass_empty, () => context.push('/pending-payments')),
+              _buildTile(context, 'Bills', FluentIcons.receipt_24_regular, () => context.push('/bills')),
+              _buildTile(context, 'Subscriptions', FluentIcons.arrow_sync_24_regular, () => context.push('/subscriptions')),
+              _buildTile(context, 'Pending Money', FluentIcons.timer_24_regular, () => context.push('/pending-payments')),
             ],
           ),
           _buildSection(
             context,
             'ASSETS & FUTURE',
             [
-              _buildTile(context, 'Trading', Icons.show_chart, () => context.push('/trading')),
-              _buildTile(context, 'Investments', Icons.domain, () => context.push('/investments')),
-              _buildTile(context, 'Savings Goals', Icons.flag_outlined, () => context.push('/goals')),
-              _buildTile(context, 'Wishlist', Icons.favorite_border, () => context.push('/wishlist')),
-              _buildTile(context, 'Purchase Log', Icons.shopping_bag_outlined, () => context.push('/purchase-log')),
+              _buildTile(context, 'Trading', FluentIcons.data_line_24_regular, () => context.push('/trading')),
+              _buildTile(context, 'Investments', FluentIcons.building_24_regular, () => context.push('/investments')),
+              _buildTile(context, 'Savings Goals', FluentIcons.flag_24_regular, () => context.push('/goals')),
+              _buildTile(context, 'Wishlist', FluentIcons.heart_24_regular, () => context.push('/wishlist')),
+              _buildTile(context, 'Purchase Log', FluentIcons.shopping_bag_24_regular, () => context.push('/purchase-log')),
             ],
           ),
           _buildSection(
             context,
             'PLANNING',
             [
-              _buildTile(context, 'Monthly Money Plan', Icons.data_usage, () => context.push('/monthly-money-plan')),
-              _buildTile(context, 'Travel', Icons.flight_takeoff, () => context.push('/travel')),
-              _buildTile(context, 'Spending Calendar', Icons.calendar_today, () => context.push('/calendar')),
-              _buildTile(context, 'Income Calendar', Icons.calendar_month, () => context.push('/income-calendar')),
-              _buildTile(context, 'Cash Audit', Icons.calculate_outlined, () => context.push('/cash-audit')),
+              _buildTile(context, 'Monthly Money Plan', FluentIcons.data_usage_24_regular, () => context.push('/monthly-money-plan')),
+              _buildTile(context, 'Travel', FluentIcons.airplane_take_off_24_regular, () => context.push('/travel')),
+              _buildTile(context, 'Spending Calendar', FluentIcons.calendar_ltr_24_regular, () => context.push('/calendar')),
+              _buildTile(context, 'Income Calendar', FluentIcons.calendar_month_24_regular, () => context.push('/income-calendar')),
+              _buildTile(context, 'Cash Audit', FluentIcons.calculator_24_regular, () => context.push('/cash-audit')),
             ],
           ),
           _buildSection(
             context,
             'BUSINESS',
             [
-              _buildTile(context, 'Business Dashboard', Icons.business_center_outlined, () => context.push('/business')),
-              _buildTile(context, 'Clients', Icons.people_outline, () => context.push('/business/clients')),
-              _buildTile(context, 'Projects', Icons.assignment_outlined, () => context.push('/business/projects')),
+              _buildTile(context, 'Business Dashboard', FluentIcons.briefcase_24_regular, () => context.push('/business')),
+              _buildTile(context, 'Clients', FluentIcons.people_24_regular, () => context.push('/clients')),
+              _buildTile(context, 'Projects', FluentIcons.clipboard_task_24_regular, () => context.push('/projects')),
             ],
           ),
           _buildSection(
             context,
             'INTELLIGENCE',
             [
-              _buildTile(context, 'Smart Insights', Icons.lightbulb_outline, () => context.push('/insights')),
-              _buildTile(context, 'Forecast', Icons.online_prediction, () => context.push('/forecast')),
-              _buildTile(context, 'Ask MoneyPilot', Icons.auto_awesome, () => context.push('/ask-moneypilot')),
+              _buildTile(context, 'Smart Insights', FluentIcons.data_trending_24_regular, () => context.push('/business/insights')),
+              _buildTile(context, 'Forecast', FluentIcons.arrow_trending_lines_24_regular, () => context.push('/forecast')),
+              _buildTile(context, 'Ask MoneyPilot', FluentIcons.sparkle_24_regular, () => context.push('/ask-moneypilot')),
             ],
           ),
           _buildSection(
             context,
             'SETTINGS & DATA',
             [
-              _buildTile(context, 'Settings', Icons.settings_outlined, () => context.push('/settings')),
-              _buildTile(context, 'AI Settings', Icons.psychology, () => context.push('/settings/ai')),
+              _buildTile(context, 'Settings', FluentIcons.settings_24_regular, () => context.push('/settings')),
+              _buildTile(context, 'AI Settings', FluentIcons.brain_circuit_24_regular, () => context.push('/settings/ai')),
             ],
           ),
           const SizedBox(height: 32),

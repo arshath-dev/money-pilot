@@ -1,17 +1,355 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
-class TransactionDetailsScreen extends StatelessWidget {
+import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/safe_first.dart';
+import '../../../data/models/account_model.dart';
+import '../../../data/models/transaction_model.dart';
+
+import '../../dashboard/providers/dashboard_provider.dart';
+import '../../categories/providers/categories_provider.dart';
+import '../../business/providers/clients_provider.dart';
+import '../../business/providers/projects_provider.dart';
+import '../../travel/providers/travel_providers.dart';
+import '../../bills/providers/bills_provider.dart';
+import '../../subscriptions/providers/subscriptions_provider.dart';
+import '../../wishlist/providers/wishlist_provider.dart';
+import '../../investments/providers/investments_provider.dart';
+import '../providers/transactions_provider.dart';
+import '../utils/transaction_mapper.dart';
+import '../../../data/models/category_model.dart';
+import '../../../data/models/client_model.dart';
+import '../../../data/models/project_model.dart';
+import '../../../data/models/travel_model.dart';
+import '../../../data/models/bill_model.dart';
+import '../../../data/models/subscription_model.dart';
+import '../../../data/models/wishlist_model.dart';
+import '../../../data/models/investment_model.dart';
+
+class TransactionDetailsViewModel {
+  final TransactionModel transaction;
+  final String accountName;
+  final String? toAccountName;
+  final String? categoryName;
+  final String? clientName;
+  final String? projectName;
+  final String? travelName;
+  final String? billName;
+  final String? subscriptionName;
+  final String? wishlistName;
+  final String? investmentName;
+
+  TransactionDetailsViewModel({
+    required this.transaction,
+    required this.accountName,
+    this.toAccountName,
+    this.categoryName,
+    this.clientName,
+    this.projectName,
+    this.travelName,
+    this.billName,
+    this.subscriptionName,
+    this.wishlistName,
+    this.investmentName,
+  });
+}
+
+final transactionDetailsProvider = FutureProvider.family<TransactionDetailsViewModel, String>((ref, transactionId) async {
+  final transactions = await ref.watch(transactionsProvider.future);
+  final transaction = transactions.firstWhere((t) => t.id == transactionId, orElse: () => throw Exception('Transaction not found'));
+
+  final accounts = await ref.watch(accountsProvider.future).catchError((_) => <AccountModel>[]);
+  final account = safeFirstWhere(accounts, (a) => a.id == transaction.accountId);
+  final toAccount = transaction.toAccountId != null ? safeFirstWhere(accounts, (a) => a.id == transaction.toAccountId) : null;
+  
+  final categories = await ref.watch(categoriesProvider.future).catchError((_) => <CategoryModel>[]);
+  final category = safeFirstWhere(categories, (c) => c.id == transaction.categoryId);
+
+  String? clientName;
+  if (transaction.linkedClientId != null) {
+    final clients = await ref.watch(clientsProvider.future).catchError((_) => <ClientModel>[]);
+    clientName = safeFirstWhere(clients, (c) => c.id == transaction.linkedClientId)?.name;
+  }
+
+  String? projectName;
+  if (transaction.linkedProjectId != null) {
+    final projects = await ref.watch(projectsProvider.future).catchError((_) => <ProjectModel>[]);
+    projectName = safeFirstWhere(projects, (p) => p.id == transaction.linkedProjectId)?.title;
+  }
+
+  String? travelName;
+  if (transaction.linkedTravelId != null) {
+    final travels = await ref.watch(travelsStreamProvider.future).catchError((_) => <TravelModel>[]);
+    travelName = safeFirstWhere(travels, (t) => t.id == transaction.linkedTravelId)?.destination;
+  }
+
+  String? billName;
+  if (transaction.linkedBillId != null) {
+    final bills = await ref.watch(billsProvider.future).catchError((_) => <BillModel>[]);
+    billName = safeFirstWhere(bills, (b) => b.id == transaction.linkedBillId)?.name;
+  }
+
+  String? subscriptionName;
+  if (transaction.linkedSubscriptionId != null) {
+    final subs = await ref.watch(subscriptionsProvider.future).catchError((_) => <SubscriptionModel>[]);
+    subscriptionName = safeFirstWhere(subs, (s) => s.id == transaction.linkedSubscriptionId)?.name;
+  }
+
+  String? wishlistName;
+  if (transaction.linkedWishlistId != null) {
+    final wishlist = await ref.watch(wishlistProvider.future).catchError((_) => <WishlistModel>[]);
+    wishlistName = safeFirstWhere(wishlist, (w) => w.id == transaction.linkedWishlistId)?.itemName;
+  }
+
+  String? investmentName;
+  if (transaction.linkedInvestmentId != null) {
+    final invs = await ref.watch(investmentsProvider.future).catchError((_) => <InvestmentModel>[]);
+    investmentName = safeFirstWhere(invs, (i) => i.id == transaction.linkedInvestmentId)?.name;
+  }
+
+  return TransactionDetailsViewModel(
+    transaction: transaction,
+    accountName: account?.name ?? 'Unknown Account',
+    toAccountName: toAccount?.name,
+    categoryName: category?.name,
+    clientName: clientName,
+    projectName: projectName,
+    travelName: travelName,
+    billName: billName,
+    subscriptionName: subscriptionName,
+    wishlistName: wishlistName,
+    investmentName: investmentName,
+  );
+});
+
+class TransactionDetailsScreen extends ConsumerWidget {
   final String transactionId;
 
   const TransactionDetailsScreen({super.key, required this.transactionId});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncData = ref.watch(transactionDetailsProvider(transactionId));
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Transaction Details')),
-      body: Center(
-        child: Text('Details for Transaction ID: $transactionId'),
+      backgroundColor: const Color(0xFF07111F),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: const Text('Transaction Details', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+        iconTheme: const IconThemeData(color: Colors.white),
+      ),
+      body: asyncData.when(
+        data: (data) => _buildContent(context, data),
+        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+        error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.redAccent))),
       ),
     );
+  }
+
+  Widget _buildContent(BuildContext context, TransactionDetailsViewModel data) {
+    final t = data.transaction;
+    
+    final bool isIncome = t.type == 'income';
+    final bool isTransfer = t.type == 'transfer';
+    final String prefix = isIncome ? '+' : (isTransfer ? '' : '-');
+    final Color amountColor = isTransfer 
+        ? Colors.grey.shade300 
+        : (isIncome ? Colors.greenAccent : Colors.redAccent);
+    
+    final String amountText = '$prefix${CurrencyFormatter.format(t.amount)}';
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: amountColor.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isTransfer 
+                        ? FluentIcons.arrow_swap_24_filled 
+                        : (isIncome ? FluentIcons.arrow_down_24_filled : FluentIcons.arrow_up_24_filled),
+                    color: amountColor,
+                    size: 48,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  t.title != null && t.title!.trim().isNotEmpty 
+                      ? t.title! 
+                      : TransactionMapper.mapMoneyActionLabel(t.moneyAction),
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  amountText,
+                  style: TextStyle(color: amountColor, fontSize: 32, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 32),
+                
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF131F30),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                  ),
+                  child: Column(
+                    children: [
+                      _buildRow(FluentIcons.tag_24_regular, 'Type', _capitalize(t.type)),
+                      _buildDivider(),
+                      _buildRow(FluentIcons.apps_list_24_regular, 'Money Action', TransactionMapper.mapMoneyActionLabel(t.moneyAction)),
+                      _buildDivider(),
+                      _buildRow(FluentIcons.calendar_ltr_24_regular, 'Date', DateFormatter.formatTransactionDate(t.date)),
+                      if (data.categoryName != null) ...[
+                        _buildDivider(),
+                        _buildRow(FluentIcons.folder_24_regular, 'Category', data.categoryName!),
+                      ],
+                      _buildDivider(),
+                      _buildRow(FluentIcons.wallet_24_regular, 'Account', data.accountName),
+                      
+                      if (isTransfer) ...[
+                        _buildDivider(),
+                        _buildRow(FluentIcons.arrow_right_24_regular, 'To Account', data.toAccountName ?? 'Unknown Account'),
+                      ],
+                      
+                      if (t.lifeArea != null) ...[
+                        _buildDivider(),
+                        _buildRow(FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(t.lifeArea!)),
+                      ],
+                      if (t.needWantType != null) ...[
+                        _buildDivider(),
+                        _buildRow(FluentIcons.heart_24_regular, 'Nature', _capitalize(t.needWantType!)),
+                      ],
+                      if (t.spendingNature != null) ...[
+                        _buildDivider(),
+                        _buildRow(FluentIcons.shopping_bag_24_regular, 'Spending Nature', _capitalize(t.spendingNature!)),
+                      ],
+                      if (t.note != null && t.note!.trim().isNotEmpty) ...[
+                        _buildDivider(),
+                        _buildRow(FluentIcons.note_24_regular, 'Note', t.note!),
+                      ],
+                    ],
+                  ),
+                ),
+
+                if (_hasLinkedItems(t)) ...[
+                  const SizedBox(height: 24),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Linked Items',
+                      style: TextStyle(color: Colors.grey.shade400, fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF131F30),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                    ),
+                    child: Builder(
+                      builder: (context) {
+                        List<Widget> rows = [];
+                        if (t.linkedBillId != null) {
+                          rows.add(_buildLinkedRow(FluentIcons.receipt_24_regular, 'Bill', data.billName));
+                        }
+                        if (t.linkedSubscriptionId != null) {
+                          rows.add(_buildLinkedRow(FluentIcons.arrow_sync_24_regular, 'Subscription', data.subscriptionName));
+                        }
+                        if (t.linkedClientId != null) {
+                          rows.add(_buildLinkedRow(FluentIcons.person_24_regular, 'Client', data.clientName));
+                        }
+                        if (t.linkedProjectId != null) {
+                          rows.add(_buildLinkedRow(FluentIcons.briefcase_24_regular, 'Project', data.projectName));
+                        }
+                        if (t.linkedTravelId != null) {
+                          rows.add(_buildLinkedRow(FluentIcons.airplane_24_regular, 'Travel', data.travelName));
+                        }
+                        if (t.linkedWishlistId != null) {
+                          rows.add(_buildLinkedRow(FluentIcons.star_24_regular, 'Wishlist', data.wishlistName));
+                        }
+                        if (t.linkedInvestmentId != null) {
+                          rows.add(_buildLinkedRow(FluentIcons.data_trending_24_regular, 'Investment', data.investmentName));
+                        }
+
+                        List<Widget> children = [];
+                        for (int i = 0; i < rows.length; i++) {
+                          children.add(rows[i]);
+                          if (i < rows.length - 1) {
+                            children.add(_buildDivider());
+                          }
+                        }
+
+                        return Column(children: children);
+                      },
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 48),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  bool _hasLinkedItems(TransactionModel t) {
+    return t.linkedBillId != null ||
+           t.linkedSubscriptionId != null ||
+           t.linkedClientId != null ||
+           t.linkedProjectId != null ||
+           t.linkedTravelId != null ||
+           t.linkedWishlistId != null ||
+           t.linkedInvestmentId != null;
+  }
+
+  Widget _buildRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(icon, color: Colors.blueAccent, size: 24),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(label, style: TextStyle(color: Colors.grey.shade500, fontSize: 13, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 4),
+                Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLinkedRow(IconData icon, String label, String? value) {
+    final String displayValue = value ?? 'Linked item unavailable';
+    return _buildRow(icon, label, displayValue);
+  }
+
+  Widget _buildDivider() {
+    return Divider(color: Colors.white.withValues(alpha: 0.05), height: 1, thickness: 1, indent: 20, endIndent: 20);
+  }
+
+  String _capitalize(String text) {
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1).replaceAll('_', ' ');
   }
 }

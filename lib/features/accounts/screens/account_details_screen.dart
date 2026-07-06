@@ -123,7 +123,7 @@ class AccountDetailsScreen extends ConsumerWidget {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: TransactionCard(
                               data: data,
-                              onTap: () => context.push('/transaction/${data.id}'),
+                              onTap: () => context.push('/transactions/${data.id}'),
                             ),
                           );
                         },

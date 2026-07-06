@@ -14,13 +14,47 @@ class AiSettingsScreen extends ConsumerStatefulWidget {
 
 class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   final _keyController = TextEditingController();
-  final _modelController = TextEditingController();
   bool _isTestingConnection = false;
+  bool _isLoadingModels = false;
+  List<String> _availableModels = ['gemini-2.5-flash'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final settings = ref.read(aiSettingsProvider).value;
+      if (settings != null && settings.apiKey != null && settings.apiKey!.isNotEmpty) {
+        _fetchModels(settings.apiKey!);
+      }
+    });
+  }
+
+  Future<void> _fetchModels(String apiKey) async {
+    setState(() => _isLoadingModels = true);
+    try {
+      final service = ref.read(geminiServiceProvider);
+      final models = await service.getAvailableModels(apiKey);
+      if (mounted) {
+        setState(() {
+          _availableModels = models.isEmpty ? ['gemini-2.5-flash'] : models;
+        });
+        final settings = ref.read(aiSettingsProvider).value;
+        if (settings != null && !_availableModels.contains(settings.modelId)) {
+          ref.read(aiSettingsProvider.notifier).setModelId(_availableModels.first);
+        }
+      }
+    } catch (e) {
+      // ignore errors, fallback to existing models
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingModels = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
     _keyController.dispose();
-    _modelController.dispose();
     super.dispose();
   }
 
@@ -217,8 +251,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   ElevatedButton(
                     onPressed: () {
                       if (_keyController.text.trim().isNotEmpty) {
-                        ref.read(aiSettingsProvider.notifier).setApiKey(_keyController.text.trim());
+                        final newKey = _keyController.text.trim();
+                        ref.read(aiSettingsProvider.notifier).setApiKey(newKey);
                         _keyController.clear();
+                        _fetchModels(newKey);
                       }
                     },
                     style: ElevatedButton.styleFrom(
@@ -233,28 +269,45 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
               
             const SizedBox(height: 24),
-            Text('Model ID', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 8),
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _modelController..text = settings.modelId,
-                    style: TextStyle(color: colors.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'e.g. gemini-2.5-flash',
-                      hintStyle: TextStyle(color: colors.textSecondary),
-                      filled: true,
-                      fillColor: colors.surface,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-                    ),
-                    onChanged: (val) {
-                      ref.read(aiSettingsProvider.notifier).setModelId(val.trim().isNotEmpty ? val.trim() : 'gemini-2.5-flash');
-                    },
-                  ),
-                ),
+                Text('Model ID', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+                if (settings.apiKey != null)
+                  TextButton.icon(
+                    onPressed: _isLoadingModels ? null : () => _fetchModels(settings.apiKey!),
+                    icon: _isLoadingModels 
+                        ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary))
+                        : Icon(Icons.refresh, size: 16, color: colors.primary),
+                    label: Text('Refresh', style: TextStyle(color: colors.primary)),
+                  )
               ],
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _availableModels.contains(settings.modelId) ? settings.modelId : _availableModels.first,
+                  dropdownColor: colors.surface,
+                  icon: Icon(Icons.arrow_drop_down, color: colors.textSecondary),
+                  isExpanded: true,
+                  style: TextStyle(color: colors.textPrimary, fontSize: 16),
+                  items: _availableModels.map((model) {
+                    return DropdownMenuItem(value: model, child: Text(model));
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      ref.read(aiSettingsProvider.notifier).setModelId(val);
+                    }
+                  },
+                ),
+              ),
             ),
             const SizedBox(height: 24),
             OutlinedButton.icon(

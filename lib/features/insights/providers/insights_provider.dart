@@ -237,7 +237,7 @@ final insightsProvider = FutureProvider<List<InsightCardData>>((ref) async {
       amount: totalUnpaid,
       severity: overdue.isNotEmpty ? InsightSeverity.danger : InsightSeverity.warning,
       actionLabel: 'Collect Money',
-      actionRoute: '/pending',
+      actionRoute: '/pending-payments',
       createdAt: now,
       icon: Icons.handshake,
     ));

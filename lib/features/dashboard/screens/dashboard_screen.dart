@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/transaction_card.dart';
@@ -68,7 +69,7 @@ class DashboardScreen extends ConsumerWidget {
                           border: Border.all(color: context.appColors.border),
                         ),
                         child: IconButton(
-                          icon: Icon(Icons.business_center_outlined, color: context.appColors.primary),
+                          icon: Icon(FluentIcons.briefcase_24_regular, color: context.appColors.primary),
                           onPressed: () => context.push('/business'),
                         ),
                       ),
@@ -76,7 +77,7 @@ class DashboardScreen extends ConsumerWidget {
                       CircleAvatar(
                         backgroundColor: context.appColors.border.withValues(alpha: 0.5),
                         radius: 24,
-                        child: Icon(Icons.person_outline, color: context.appColors.textPrimary),
+                        child: Icon(FluentIcons.person_24_regular, color: context.appColors.textPrimary),
                       ),
                     ],
                   ),
@@ -165,13 +166,13 @@ class DashboardScreen extends ConsumerWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _buildQuickAction(context, 'Expense', Icons.remove_circle_outline, Colors.red, () => context.push('/add-transaction?type=expense&moneyAction=normal_expense')),
+                    _buildQuickAction(context, 'Expense', FluentIcons.subtract_circle_24_regular, Colors.red, () => context.push('/add-transaction?type=expense&moneyAction=normal_expense')),
                     const SizedBox(width: 24),
-                    _buildQuickAction(context, 'Income', Icons.add_circle_outline, Colors.green, () => context.push('/add-transaction?type=income&moneyAction=normal_income')),
+                    _buildQuickAction(context, 'Income', FluentIcons.add_circle_24_regular, Colors.green, () => context.push('/add-transaction?type=income&moneyAction=normal_income')),
                     const SizedBox(width: 24),
-                    _buildQuickAction(context, 'Transfer', Icons.swap_horiz, Colors.blue, () => context.push('/add-transaction?type=transfer&moneyAction=normal_transfer')),
+                    _buildQuickAction(context, 'Transfer', FluentIcons.arrow_swap_24_regular, Colors.blue, () => context.push('/add-transaction?type=transfer&moneyAction=normal_transfer')),
                     const SizedBox(width: 16),
-                    _buildQuickAction(context, 'Bill', Icons.receipt_long, Colors.orange, () => context.push('/bills/add')),
+                    _buildQuickAction(context, 'Bill', FluentIcons.receipt_24_regular, Colors.orange, () => context.push('/bills/add')),
                   ],
                 ),
               ),
@@ -228,11 +229,11 @@ class DashboardScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: _buildGridCard(context, 'Available Balance', availableBalanceAsync, Icons.money, context.appColors.primary),
+                    child: _buildGridCard(context, 'Available Balance', availableBalanceAsync, FluentIcons.wallet_24_regular, context.appColors.primary),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: _buildGridCard(context, 'Monthly Left', summaryAsync.whenData((s) => s.income - s.expense), Icons.calculate_outlined, Colors.blue),
+                    child: _buildGridCard(context, 'Monthly Left', summaryAsync.whenData((s) => s.income - s.expense), FluentIcons.calculator_24_regular, Colors.blue),
                   ),
                 ],
               ),
@@ -240,11 +241,11 @@ class DashboardScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: _buildGridCard(context, 'Trading Capital', const AsyncData(0.0), Icons.show_chart, Colors.purple),
+                    child: _buildGridCard(context, 'Trading Capital', const AsyncData(0.0), FluentIcons.data_line_24_regular, Colors.purple),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: _buildGridCard(context, 'Investment Value', const AsyncData(0.0), Icons.domain, Colors.teal),
+                    child: _buildGridCard(context, 'Investment Value', const AsyncData(0.0), FluentIcons.building_24_regular, Colors.teal),
                   ),
                 ],
               ),
@@ -288,7 +289,7 @@ class DashboardScreen extends ConsumerWidget {
                           final data = displayData[index];
                           return TransactionCard(
                             data: data,
-                            onTap: () => context.push('/transaction/${data.id}'),
+                            onTap: () => context.push('/transactions/${data.id}'),
                           );
                         },
                       );
@@ -338,20 +339,20 @@ class DashboardScreen extends ConsumerWidget {
     switch (item.urgency) {
       case CommandCenterUrgency.overdue:
         urgencyColor = context.appColors.expense;
-        icon = Icons.warning_amber_rounded;
+        icon = FluentIcons.warning_24_regular;
         break;
       case CommandCenterUrgency.today:
         urgencyColor = context.appColors.primary;
-        icon = Icons.today;
+        icon = FluentIcons.calendar_clock_24_regular;
         break;
       case CommandCenterUrgency.tomorrow:
       case CommandCenterUrgency.upcoming:
         urgencyColor = context.appColors.pending;
-        icon = Icons.event;
+        icon = FluentIcons.calendar_ltr_24_regular;
         break;
       default:
         urgencyColor = context.appColors.textSecondary;
-        icon = Icons.info_outline;
+        icon = FluentIcons.info_24_regular;
     }
 
     return InkWell(
@@ -397,7 +398,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(width: 8),
-            Icon(Icons.chevron_right, color: context.appColors.textDisabled),
+            Icon(FluentIcons.chevron_right_24_regular, color: context.appColors.textDisabled),
           ],
         ),
       ),

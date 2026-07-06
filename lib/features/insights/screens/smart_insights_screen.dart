@@ -57,6 +57,7 @@ class SmartInsightsScreen extends ConsumerWidget {
     final color = getSeverityColor();
 
     return Container(
+      key: ValueKey(insight.id),
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(

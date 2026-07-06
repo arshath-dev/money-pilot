@@ -309,7 +309,7 @@ class _IncomeCalendarScreenState extends ConsumerState<IncomeCalendarScreen> {
     return GestureDetector(
       onTap: () {
         if (entry.source == 'transaction' && entry.transactionId != null) {
-          context.push('/transaction/${entry.transactionId}');
+          context.push('/transactions/${entry.transactionId}');
         } else if (entry.source == 'pendingPayment' && entry.pendingPaymentId != null) {
           context.push('/pending-payments/${entry.pendingPaymentId}');
         }

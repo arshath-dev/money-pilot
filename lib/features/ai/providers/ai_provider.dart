@@ -7,6 +7,7 @@ abstract class AiProvider {
     required String prompt,
     required Map<String, dynamic> anonymizedContext,
     required String apiKey,
+    String modelId = 'gemini-2.5-flash',
   });
 }
 
@@ -16,9 +17,9 @@ class GeminiAiProvider implements AiProvider {
     required String prompt,
     required Map<String, dynamic> anonymizedContext,
     required String apiKey,
+    String modelId = 'gemini-2.5-flash',
   }) async {
-    const String model = 'gemini-1.5-flash';
-    final url = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey');
+    final url = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$modelId:generateContent?key=$apiKey');
 
     final systemInstruction = '''
 You are MoneyPilot AI, a highly capable financial assistant.

@@ -5,6 +5,7 @@ import 'package:finance_manager/features/dashboard/screens/dashboard_screen.dart
 import 'package:finance_manager/features/transactions/screens/transactions_screen.dart';
 import 'package:finance_manager/features/transactions/screens/add_transaction_screen.dart';
 import 'package:finance_manager/features/transactions/screens/transaction_details_screen.dart';
+import 'package:finance_manager/features/splash/screens/splash_screen.dart';
 import 'package:finance_manager/features/reports/screens/reports_screen.dart';
 import 'package:finance_manager/features/insights/screens/smart_insights_screen.dart';
 import 'package:finance_manager/features/forecast/screens/forecast_screen.dart';
@@ -72,8 +73,13 @@ final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(d
 
 final goRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: '/',
+  initialLocation: '/splash',
   routes: [
+    GoRoute(
+      path: '/splash',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const SplashScreen(),
+    ),
     ShellRoute(
       navigatorKey: _shellNavigatorKey,
       builder: (context, state, child) {
@@ -157,7 +163,14 @@ final goRouter = GoRouter(
       },
     ),
     GoRoute(
-      path: '/transaction/:id',
+      path: '/transactions/edit/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        return AddTransactionScreen(transactionIdToEdit: state.pathParameters['id']);
+      },
+    ),
+    GoRoute(
+      path: '/transactions/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => TransactionDetailsScreen(transactionId: state.pathParameters['id']!),
     ),

@@ -301,7 +301,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
               return TransactionCard(
                 data: data,
                 onTap: () {
-                  context.push('/transaction/${data.id}');
+                  context.push('/transactions/${data.id}');
                 },
               );
             },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../providers/transactions_display_provider.dart';
@@ -28,7 +29,7 @@ class TransactionsScreen extends ConsumerWidget {
         elevation: 0,
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list, color: context.appColors.textPrimary),
+            icon: Icon(FluentIcons.filter_24_regular, color: context.appColors.textPrimary),
             onPressed: () {},
           ),
         ],
@@ -41,7 +42,7 @@ class TransactionsScreen extends ConsumerWidget {
               decoration: InputDecoration(
                 hintText: 'Search transactions...',
                 hintStyle: TextStyle(color: context.appColors.textSecondary),
-                prefixIcon: Icon(Icons.search, color: context.appColors.textSecondary),
+                prefixIcon: Icon(FluentIcons.search_24_regular, color: context.appColors.textSecondary),
                 filled: true,
                 fillColor: context.appColors.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -97,7 +98,7 @@ class TransactionsScreen extends ConsumerWidget {
                         final data = displayData[index];
                         return TransactionCard(
                           data: data,
-                          onTap: () => context.push('/transaction/${data.id}'),
+                          onTap: () => context.push('/transactions/${data.id}'),
                         );
                       },
                     );

@@ -137,7 +137,7 @@ class TravelDetailsScreen extends ConsumerWidget {
                 title: Text('Add Travel Expense', style: TextStyle(color: colors.textPrimary)),
                 onTap: () {
                   context.pop();
-                  context.push('/add_transaction?linkedTravelId=$travelId&action=travelExpense');
+                  context.push('/add-transaction?type=expense&moneyAction=travel_expense&linkedTravelId=$travelId');
                 },
               ),
               ListTile(
@@ -153,7 +153,7 @@ class TravelDetailsScreen extends ConsumerWidget {
                 title: Text('Add Split Payment (Pending Receivable)', style: TextStyle(color: colors.textPrimary)),
                 onTap: () {
                   context.pop();
-                  context.push('/add_pending?linkedTravelId=$travelId');
+                  context.push('/pending-payments/add?linkedTravelId=$travelId');
                 },
               ),
             ],
