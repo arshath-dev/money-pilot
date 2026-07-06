@@ -134,7 +134,6 @@ class AiContextBuilder {
         'id': c.id,
         'name': c.name,
         'type': c.type,
-        'monthlyBudget': c.monthlyBudget,
       }).toList();
     }
 
