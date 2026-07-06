@@ -42,7 +42,7 @@ class AppTheme {
         onSurface: _lightColors.textPrimary,
         onError: Colors.white,
       ),
-      textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(
+      textTheme: GoogleFonts.manropeTextTheme(base.textTheme).apply(
         bodyColor: _lightColors.textPrimary,
         displayColor: _lightColors.textPrimary,
       ),
@@ -50,7 +50,7 @@ class AppTheme {
         backgroundColor: _lightColors.background,
         elevation: 0,
         iconTheme: IconThemeData(color: _lightColors.textPrimary),
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: GoogleFonts.manrope(
           color: _lightColors.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w600,
@@ -83,13 +83,13 @@ class AppTheme {
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: _lightColors.primary,
-          textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -108,7 +108,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: _lightColors.primary, width: 2),
         ),
-        hintStyle: GoogleFonts.inter(color: _lightColors.textDisabled, fontSize: 16),
+        hintStyle: GoogleFonts.manrope(color: _lightColors.textDisabled, fontSize: 16),
       ),
       extensions: [_lightColors],
     );
@@ -152,7 +152,7 @@ class AppTheme {
         onSurface: _darkColors.textPrimary,
         onError: Colors.white,
       ),
-      textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(
+      textTheme: GoogleFonts.manropeTextTheme(base.textTheme).apply(
         bodyColor: _darkColors.textPrimary,
         displayColor: _darkColors.textPrimary,
       ),
@@ -160,7 +160,7 @@ class AppTheme {
         backgroundColor: _darkColors.background,
         elevation: 0,
         iconTheme: IconThemeData(color: _darkColors.textPrimary),
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: GoogleFonts.manrope(
           color: _darkColors.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w600,
@@ -193,13 +193,13 @@ class AppTheme {
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: _darkColors.primary,
-          textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.manrope(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -218,7 +218,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: _darkColors.primary, width: 2),
         ),
-        hintStyle: GoogleFonts.inter(color: _darkColors.textDisabled, fontSize: 16),
+        hintStyle: GoogleFonts.manrope(color: _darkColors.textDisabled, fontSize: 16),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: _darkColors.background,
@@ -235,4 +235,19 @@ class AppTheme {
 extension AppThemeExtension on BuildContext {
   AppColorsExtension get colors => Theme.of(this).extension<AppColorsExtension>()!;
   TextTheme get textTheme => Theme.of(this).textTheme;
+
+  TextStyle get amountLarge => GoogleFonts.jetBrainsMono(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+  );
+  
+  TextStyle get amountMedium => GoogleFonts.jetBrainsMono(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+  );
+
+  TextStyle get amountSmall => GoogleFonts.jetBrainsMono(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
 }

@@ -118,6 +118,7 @@ class TransactionMapper {
       categoryText: categoryText,
       linkedContextText: linkedContextText,
       moneyActionLabel: moneyActionLabel,
+      moneyAction: transaction.moneyAction,
       isIncome: isIncome,
       isExpense: isExpense,
       isTransfer: isTransfer,

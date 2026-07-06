@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:finance_manager/features/dashboard/screens/dashboard_screen.dart';
 import 'package:finance_manager/features/transactions/screens/transactions_screen.dart';
+import 'package:finance_manager/features/transactions/screens/transaction_filters_screen.dart';
 import 'package:finance_manager/features/transactions/screens/add_transaction_screen.dart';
 import 'package:finance_manager/features/transactions/screens/transaction_details_screen.dart';
 import 'package:finance_manager/features/splash/screens/splash_screen.dart';
@@ -161,6 +162,11 @@ final goRouter = GoRouter(
           initialMoneyAction: moneyAction,
         );
       },
+    ),
+    GoRoute(
+      path: '/transactions/filters',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const TransactionFiltersScreen(),
     ),
     GoRoute(
       path: '/transactions/edit/:id',

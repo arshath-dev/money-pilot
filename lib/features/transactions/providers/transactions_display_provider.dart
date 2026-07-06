@@ -62,3 +62,11 @@ final transactionsDisplayProvider = FutureProvider.family<List<TransactionDispla
     );
   }).toList();
 });
+
+final recentTransactionsDisplayProvider = FutureProvider<List<TransactionDisplayData>>((ref) async {
+  final recentTransactions = await ref.watch(recentTransactionsProvider.future);
+  // We can just reuse the family provider logic by watching it, BUT we need a stable list reference.
+  // Actually, we can just watch the family provider with the exact list from recentTransactionsProvider.
+  // Since recentTransactionsProvider returns a stable list (until it rebuilds), we can just watch it.
+  return ref.watch(transactionsDisplayProvider(recentTransactions).future);
+});

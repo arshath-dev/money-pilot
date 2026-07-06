@@ -72,7 +72,7 @@ class MoreScreen extends StatelessWidget {
             context,
             'INTELLIGENCE',
             [
-              _buildTile(context, 'Smart Insights', FluentIcons.data_trending_24_regular, () => context.push('/business/insights')),
+              _buildTile(context, 'Smart Insights', FluentIcons.data_trending_24_regular, () => context.push('/insights')),
               _buildTile(context, 'Forecast', FluentIcons.arrow_trending_lines_24_regular, () => context.push('/forecast')),
               _buildTile(context, 'Ask MoneyPilot', FluentIcons.sparkle_24_regular, () => context.push('/ask-moneypilot')),
             ],

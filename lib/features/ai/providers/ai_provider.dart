@@ -22,10 +22,11 @@ class GeminiAiProvider implements AiProvider {
     final url = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$modelId:generateContent?key=$apiKey');
 
     final systemInstruction = '''
-You are MoneyPilot AI, a highly capable financial assistant.
-You will be provided with an anonymized JSON summary of the user's finances for the current month.
-Answer the user's question directly, concisely, and practically based ONLY on the provided context.
-Do NOT use markdown code blocks to format your entire response, just use normal text formatting (bolding is fine).
+You are MoneyPilot, a personal finance and business finance assistant.
+Use only the provided MoneyPilot context.
+Be practical, concise, and action-oriented.
+Do not invent transactions.
+If data is missing, say what is missing.
 Context: ${jsonEncode(anonymizedContext)}
 ''';
 
@@ -55,9 +56,9 @@ Context: ${jsonEncode(anonymizedContext)}
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      final text = data['candidates']?[0]?['content']?[0]?['parts']?[0]?['text'];
+      final text = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
       if (text != null) {
-        return text.toString();
+        return text.toString().trim();
       }
       return 'I received a response, but could not parse the text.';
     } else {

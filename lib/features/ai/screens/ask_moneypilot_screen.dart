@@ -41,17 +41,46 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
 
     try {
       final ctx = await AiContextBuilder.buildContext(ref);
-      final response = await _aiProvider.generateFinancialInsight(
-        prompt: text,
-        anonymizedContext: ctx,
-        apiKey: settings.apiKey!,
-        modelId: settings.modelId,
-      );
-
-      setState(() {
-        _messages.add({'role': 'ai', 'text': response});
-        _isLoading = false;
-      });
+      try {
+        final response = await _aiProvider.generateFinancialInsight(
+          prompt: text,
+          anonymizedContext: ctx,
+          apiKey: settings.apiKey!,
+          modelId: settings.modelId,
+        );
+        setState(() {
+          _messages.add({'role': 'ai', 'text': response});
+          _isLoading = false;
+        });
+      } catch (innerE) {
+        if (innerE.toString().contains('400') && settings.mode == AiContextMode.fullData) {
+          // Token limit likely hit, fallback to safeSummary
+          setState(() {
+            _messages.add({'role': 'error', 'text': 'This request is too large for the AI model. MoneyPilot will summarize older records and retry.'});
+          });
+          
+          // Force Safe Summary mode temporarily for this request
+          ref.read(aiSettingsProvider.notifier).setMode(AiContextMode.safeSummary);
+          
+          final safeCtx = await AiContextBuilder.buildContext(ref);
+          final safeResponse = await _aiProvider.generateFinancialInsight(
+            prompt: text,
+            anonymizedContext: safeCtx,
+            apiKey: settings.apiKey!,
+            modelId: settings.modelId,
+          );
+          
+          setState(() {
+            _messages.add({'role': 'ai', 'text': safeResponse});
+            _isLoading = false;
+          });
+          
+          // Revert back to Full Data
+          ref.read(aiSettingsProvider.notifier).setMode(AiContextMode.fullData);
+        } else {
+          rethrow;
+        }
+      }
     } catch (e) {
       String errorMessage = 'Failed to get response. Please try again.';
       final eStr = e.toString();

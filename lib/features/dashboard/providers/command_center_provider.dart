@@ -78,7 +78,7 @@ final commandCenterActionItemsProvider = FutureProvider<List<CommandCenterAction
             dueDate: bill.dueDate,
             type: CommandCenterActionType.billDue,
             urgency: determineUrgency(bill.dueDate),
-            route: '/bills/bill/${bill.id}',
+            route: '/bills/${bill.id}',
           ));
         }
       }
@@ -100,7 +100,7 @@ final commandCenterActionItemsProvider = FutureProvider<List<CommandCenterAction
             dueDate: sub.nextRenewalDate,
             type: CommandCenterActionType.subscriptionDue,
             urgency: determineUrgency(sub.nextRenewalDate),
-            route: '/subscriptions/subscription/${sub.id}',
+            route: '/subscriptions/${sub.id}',
           ));
         }
       }
@@ -123,7 +123,7 @@ final commandCenterActionItemsProvider = FutureProvider<List<CommandCenterAction
             dueDate: p.dueDate,
             type: isReceivable ? CommandCenterActionType.expectedIncome : CommandCenterActionType.pendingPayable,
             urgency: determineUrgency(p.dueDate),
-            route: '/pending/pending_payment/${p.id}',
+            route: '/pending-payments/${p.id}',
           ));
         }
       }

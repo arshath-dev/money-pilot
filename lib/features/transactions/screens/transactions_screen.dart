@@ -5,21 +5,17 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../providers/transactions_display_provider.dart';
-import '../../../data/models/transaction_model.dart';
-import '../../../data/repositories/providers.dart';
-
-// Provider for all transactions
-final allTransactionsProvider = FutureProvider<List<TransactionModel>>((ref) async {
-  final repo = ref.watch(transactionRepositoryProvider);
-  return await repo.getTransactions();
-});
+import '../providers/transactions_provider.dart';
+import '../models/transaction_filter_state.dart';
 
 class TransactionsScreen extends ConsumerWidget {
   const TransactionsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final transactionsAsync = ref.watch(allTransactionsProvider);
+    final transactionsAsync = ref.watch(filteredTransactionsProvider);
+    final filterState = ref.watch(transactionFilterProvider);
+    final filterNotifier = ref.read(transactionFilterProvider.notifier);
     
     return Scaffold(
       backgroundColor: context.appColors.background,
@@ -30,7 +26,7 @@ class TransactionsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: Icon(FluentIcons.filter_24_regular, color: context.appColors.textPrimary),
-            onPressed: () {},
+            onPressed: () => context.push('/transactions/filters'),
           ),
         ],
       ),
@@ -39,6 +35,7 @@ class TransactionsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: TextField(
+              onChanged: (val) => filterNotifier.updateState(filterState.copyWith(searchQuery: val)),
               decoration: InputDecoration(
                 hintText: 'Search transactions...',
                 hintStyle: TextStyle(color: context.appColors.textSecondary),
@@ -61,29 +58,40 @@ class TransactionsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                _buildFilterChip(context, 'Action'),
-                const SizedBox(width: 8),
-                _buildFilterChip(context, 'Life Area'),
-                const SizedBox(width: 8),
-                _buildFilterChip(context, 'Need/Want'),
-                const SizedBox(width: 8),
-                _buildFilterChip(context, 'Date'),
-              ],
+          
+          if (_hasActiveFilters(filterState))
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: _buildActiveFilterChips(context, filterState, filterNotifier),
+              ),
             ),
-          ),
+            
           Expanded(
             child: transactionsAsync.when(
               data: (transactions) {
                 if (transactions.isEmpty) {
                   return Center(
-                    child: Text(
-                      'No transactions found.',
-                      style: TextStyle(color: context.appColors.textSecondary),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(FluentIcons.receipt_24_regular, size: 48, color: context.appColors.textDisabled),
+                        const SizedBox(height: 16),
+                        Text(
+                          _hasActiveFilters(filterState) || filterState.searchQuery.isNotEmpty
+                              ? 'No transactions match your filters.'
+                              : 'No transactions yet.',
+                          style: TextStyle(color: context.appColors.textSecondary, fontSize: 16),
+                        ),
+                        if (_hasActiveFilters(filterState) || filterState.searchQuery.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          TextButton(
+                            onPressed: () => filterNotifier.reset(),
+                            child: const Text('Reset filters'),
+                          ),
+                        ]
+                      ],
                     ),
                   );
                 }
@@ -116,17 +124,55 @@ class TransactionsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildFilterChip(BuildContext context, String label) {
+  bool _hasActiveFilters(TransactionFilterState state) {
+    return state.type != null ||
+           state.dateRange != TransactionDateRange.allTime ||
+           state.businessOnly ||
+           state.excludeTransfers ||
+           state.moneyActions.isNotEmpty ||
+           state.sortOption != TransactionSortOption.dateNewest;
+  }
+
+  List<Widget> _buildActiveFilterChips(BuildContext context, TransactionFilterState state, TransactionFilterNotifier notifier) {
+    final List<Widget> chips = [];
+
+    if (state.type != null) {
+      chips.add(_buildChip(context, state.type!.toUpperCase(), () => notifier.updateState(state.copyWith(type: ''))));
+    }
+    if (state.dateRange != TransactionDateRange.allTime) {
+      chips.add(_buildChip(context, state.dateRange.name.toUpperCase(), () => notifier.updateState(state.copyWith(dateRange: TransactionDateRange.allTime))));
+    }
+    if (state.businessOnly) {
+      chips.add(_buildChip(context, 'BUSINESS ONLY', () => notifier.updateState(state.copyWith(businessOnly: false))));
+    }
+    if (state.excludeTransfers) {
+      chips.add(_buildChip(context, 'NO TRANSFERS', () => notifier.updateState(state.copyWith(excludeTransfers: false))));
+    }
+    if (state.sortOption != TransactionSortOption.dateNewest) {
+      chips.add(_buildChip(context, 'SORTED', () => notifier.updateState(state.copyWith(sortOption: TransactionSortOption.dateNewest))));
+    }
+    
+    return chips.map((c) => Padding(padding: const EdgeInsets.only(right: 8), child: c)).toList();
+  }
+
+  Widget _buildChip(BuildContext context, String label, VoidCallback onRemove) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: context.appColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border),
+        color: context.appColors.primary.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.appColors.primary.withValues(alpha: 0.3)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(color: context.appColors.textSecondary, fontSize: 13),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.appColors.primary)),
+          const SizedBox(width: 4),
+          GestureDetector(
+            onTap: onRemove,
+            child: Icon(FluentIcons.dismiss_12_filled, size: 16, color: context.appColors.primary),
+          ),
+        ],
       ),
     );
   }

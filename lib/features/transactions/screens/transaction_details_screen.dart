@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../../core/utils/currency_formatter.dart';
@@ -134,17 +135,17 @@ class TransactionDetailsScreen extends ConsumerWidget {
     final asyncData = ref.watch(transactionDetailsProvider(transactionId));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF07111F),
+      backgroundColor: context.appColors.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Transaction Details', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text('Transaction Details', style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.w600)),
+        iconTheme: IconThemeData(color: context.appColors.textPrimary),
       ),
       body: asyncData.when(
         data: (data) => _buildContent(context, data),
-        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
-        error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.redAccent))),
+        loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
+        error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: context.appColors.expense))),
       ),
     );
   }
@@ -156,8 +157,8 @@ class TransactionDetailsScreen extends ConsumerWidget {
     final bool isTransfer = t.type == 'transfer';
     final String prefix = isIncome ? '+' : (isTransfer ? '' : '-');
     final Color amountColor = isTransfer 
-        ? Colors.grey.shade300 
-        : (isIncome ? Colors.greenAccent : Colors.redAccent);
+        ? context.appColors.transfer 
+        : (isIncome ? context.appColors.income : context.appColors.expense);
     
     final String amountText = '$prefix${CurrencyFormatter.format(t.amount)}';
 
@@ -187,7 +188,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
                   t.title != null && t.title!.trim().isNotEmpty 
                       ? t.title! 
                       : TransactionMapper.mapMoneyActionLabel(t.moneyAction),
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: context.appColors.textPrimary, fontSize: 24, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -199,44 +200,44 @@ class TransactionDetailsScreen extends ConsumerWidget {
                 
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF131F30),
+                    color: context.appColors.surface,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                    border: Border.all(color: context.appColors.border),
                   ),
                   child: Column(
                     children: [
-                      _buildRow(FluentIcons.tag_24_regular, 'Type', _capitalize(t.type)),
-                      _buildDivider(),
-                      _buildRow(FluentIcons.apps_list_24_regular, 'Money Action', TransactionMapper.mapMoneyActionLabel(t.moneyAction)),
-                      _buildDivider(),
-                      _buildRow(FluentIcons.calendar_ltr_24_regular, 'Date', DateFormatter.formatTransactionDate(t.date)),
+                      _buildRow(context, FluentIcons.tag_24_regular, 'Type', _capitalize(t.type)),
+                      _buildDivider(context),
+                      _buildRow(context, FluentIcons.apps_list_24_regular, 'Money Action', TransactionMapper.mapMoneyActionLabel(t.moneyAction)),
+                      _buildDivider(context),
+                      _buildRow(context, FluentIcons.calendar_ltr_24_regular, 'Date', DateFormatter.formatTransactionDate(t.date)),
                       if (data.categoryName != null) ...[
-                        _buildDivider(),
-                        _buildRow(FluentIcons.folder_24_regular, 'Category', data.categoryName!),
+                        _buildDivider(context),
+                        _buildRow(context, FluentIcons.folder_24_regular, 'Category', data.categoryName!),
                       ],
-                      _buildDivider(),
-                      _buildRow(FluentIcons.wallet_24_regular, 'Account', data.accountName),
+                      _buildDivider(context),
+                      _buildRow(context, FluentIcons.wallet_24_regular, 'Account', data.accountName),
                       
                       if (isTransfer) ...[
-                        _buildDivider(),
-                        _buildRow(FluentIcons.arrow_right_24_regular, 'To Account', data.toAccountName ?? 'Unknown Account'),
+                        _buildDivider(context),
+                        _buildRow(context, FluentIcons.arrow_right_24_regular, 'To Account', data.toAccountName ?? 'Unknown Account'),
                       ],
                       
                       if (t.lifeArea != null) ...[
-                        _buildDivider(),
-                        _buildRow(FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(t.lifeArea!)),
+                        _buildDivider(context),
+                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(t.lifeArea!)),
                       ],
                       if (t.needWantType != null) ...[
-                        _buildDivider(),
-                        _buildRow(FluentIcons.heart_24_regular, 'Nature', _capitalize(t.needWantType!)),
+                        _buildDivider(context),
+                        _buildRow(context, FluentIcons.heart_24_regular, 'Nature', _capitalize(t.needWantType!)),
                       ],
                       if (t.spendingNature != null) ...[
-                        _buildDivider(),
-                        _buildRow(FluentIcons.shopping_bag_24_regular, 'Spending Nature', _capitalize(t.spendingNature!)),
+                        _buildDivider(context),
+                        _buildRow(context, FluentIcons.shopping_bag_24_regular, 'Spending Nature', _capitalize(t.spendingNature!)),
                       ],
                       if (t.note != null && t.note!.trim().isNotEmpty) ...[
-                        _buildDivider(),
-                        _buildRow(FluentIcons.note_24_regular, 'Note', t.note!),
+                        _buildDivider(context),
+                        _buildRow(context, FluentIcons.note_24_regular, 'Note', t.note!),
                       ],
                     ],
                   ),
@@ -248,46 +249,46 @@ class TransactionDetailsScreen extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Linked Items',
-                      style: TextStyle(color: Colors.grey.shade400, fontSize: 16, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: context.appColors.textSecondary, fontSize: 16, fontWeight: FontWeight.w600),
                     ),
                   ),
                   const SizedBox(height: 12),
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF131F30),
+                      color: context.appColors.surface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                      border: Border.all(color: context.appColors.border),
                     ),
                     child: Builder(
                       builder: (context) {
                         List<Widget> rows = [];
                         if (t.linkedBillId != null) {
-                          rows.add(_buildLinkedRow(FluentIcons.receipt_24_regular, 'Bill', data.billName));
+                          rows.add(_buildLinkedRow(context, FluentIcons.receipt_24_regular, 'Bill', data.billName));
                         }
                         if (t.linkedSubscriptionId != null) {
-                          rows.add(_buildLinkedRow(FluentIcons.arrow_sync_24_regular, 'Subscription', data.subscriptionName));
+                          rows.add(_buildLinkedRow(context, FluentIcons.arrow_sync_24_regular, 'Subscription', data.subscriptionName));
                         }
                         if (t.linkedClientId != null) {
-                          rows.add(_buildLinkedRow(FluentIcons.person_24_regular, 'Client', data.clientName));
+                          rows.add(_buildLinkedRow(context, FluentIcons.person_24_regular, 'Client', data.clientName));
                         }
                         if (t.linkedProjectId != null) {
-                          rows.add(_buildLinkedRow(FluentIcons.briefcase_24_regular, 'Project', data.projectName));
+                          rows.add(_buildLinkedRow(context, FluentIcons.briefcase_24_regular, 'Project', data.projectName));
                         }
                         if (t.linkedTravelId != null) {
-                          rows.add(_buildLinkedRow(FluentIcons.airplane_24_regular, 'Travel', data.travelName));
+                          rows.add(_buildLinkedRow(context, FluentIcons.airplane_24_regular, 'Travel', data.travelName));
                         }
                         if (t.linkedWishlistId != null) {
-                          rows.add(_buildLinkedRow(FluentIcons.star_24_regular, 'Wishlist', data.wishlistName));
+                          rows.add(_buildLinkedRow(context, FluentIcons.star_24_regular, 'Wishlist', data.wishlistName));
                         }
                         if (t.linkedInvestmentId != null) {
-                          rows.add(_buildLinkedRow(FluentIcons.data_trending_24_regular, 'Investment', data.investmentName));
+                          rows.add(_buildLinkedRow(context, FluentIcons.data_trending_24_regular, 'Investment', data.investmentName));
                         }
 
                         List<Widget> children = [];
                         for (int i = 0; i < rows.length; i++) {
                           children.add(rows[i]);
                           if (i < rows.length - 1) {
-                            children.add(_buildDivider());
+                            children.add(_buildDivider(context));
                           }
                         }
 
@@ -315,22 +316,22 @@ class TransactionDetailsScreen extends ConsumerWidget {
            t.linkedInvestmentId != null;
   }
 
-  Widget _buildRow(IconData icon, String label, String value) {
+  Widget _buildRow(BuildContext context, IconData icon, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, color: Colors.blueAccent, size: 24),
+          Icon(icon, color: context.appColors.primary, size: 24),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(label, style: TextStyle(color: Colors.grey.shade500, fontSize: 13, fontWeight: FontWeight.w500)),
+                Text(label, style: TextStyle(color: context.appColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 4),
-                Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(value, style: TextStyle(color: context.appColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -339,13 +340,13 @@ class TransactionDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildLinkedRow(IconData icon, String label, String? value) {
+  Widget _buildLinkedRow(BuildContext context, IconData icon, String label, String? value) {
     final String displayValue = value ?? 'Linked item unavailable';
-    return _buildRow(icon, label, displayValue);
+    return _buildRow(context, icon, label, displayValue);
   }
 
-  Widget _buildDivider() {
-    return Divider(color: Colors.white.withValues(alpha: 0.05), height: 1, thickness: 1, indent: 20, endIndent: 20);
+  Widget _buildDivider(BuildContext context) {
+    return Divider(color: context.appColors.border, height: 1, thickness: 1, indent: 20, endIndent: 20);
   }
 
   String _capitalize(String text) {

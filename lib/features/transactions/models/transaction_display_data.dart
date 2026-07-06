@@ -10,6 +10,7 @@ class TransactionDisplayData {
   final String? categoryText;
   final String? linkedContextText;
   final String moneyActionLabel;
+  final String moneyAction;
   final bool isIncome;
   final bool isExpense;
   final bool isTransfer;
@@ -25,6 +26,7 @@ class TransactionDisplayData {
     this.categoryText,
     this.linkedContextText,
     required this.moneyActionLabel,
+    required this.moneyAction,
     required this.isIncome,
     required this.isExpense,
     required this.isTransfer,

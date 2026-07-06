@@ -20,7 +20,6 @@ class DashboardScreen extends ConsumerWidget {
     final availableBalanceAsync = ref.watch(availableBalanceProvider);
     final dailySafeSpendAsync = ref.watch(dailySafeSpendProvider);
     final summaryAsync = ref.watch(currentMonthSummaryProvider);
-    final recentTxAsync = ref.watch(recentTransactionsProvider);
     final actionItemsAsync = ref.watch(commandCenterActionItemsProvider);
 
     return Scaffold(
@@ -267,9 +266,9 @@ class DashboardScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              recentTxAsync.when(
-                data: (transactions) {
-                  if (transactions.isEmpty) {
+              ref.watch(recentTransactionsDisplayProvider).when(
+                data: (displayData) {
+                  if (displayData.isEmpty) {
                     return Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24.0),
@@ -277,29 +276,22 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                     );
                   }
-                  final displayDataAsync = ref.watch(transactionsDisplayProvider(transactions.take(5).toList()));
-                  return displayDataAsync.when(
-                    data: (displayData) {
-                      return ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: displayData.length,
-                        separatorBuilder: (context, index) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final data = displayData[index];
-                          return TransactionCard(
-                            data: data,
-                            onTap: () => context.push('/transactions/${data.id}'),
-                          );
-                        },
+                  return ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: displayData.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final data = displayData[index];
+                      return TransactionCard(
+                        data: data,
+                        onTap: () => context.push('/transactions/${data.id}'),
                       );
                     },
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, stack) => Center(child: Text('Error mapping transactions: $err')),
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => const Text('Error loading transactions'),
+                error: (err, stack) => Center(child: Text('Error loading transactions: $err')),
               ),
             ],
           ),

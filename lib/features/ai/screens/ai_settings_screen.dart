@@ -310,6 +310,115 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
             ),
             const SizedBox(height: 24),
+            Text('CONTEXT MODE', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<AiContextMode>(
+                  value: settings.mode,
+                  dropdownColor: colors.surface,
+                  icon: Icon(Icons.arrow_drop_down, color: colors.textSecondary),
+                  isExpanded: true,
+                  style: TextStyle(color: colors.textPrimary, fontSize: 16),
+                  items: const [
+                    DropdownMenuItem(value: AiContextMode.safeSummary, child: Text('Safe Summary')),
+                    DropdownMenuItem(value: AiContextMode.fullData, child: Text('Full Data (Recommended)')),
+                  ],
+                  onChanged: (val) async {
+                    if (val != null) {
+                      if (val == AiContextMode.fullData && settings.mode != AiContextMode.fullData) {
+                        final confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: colors.surface,
+                            title: Text('Enable Full Data Mode?', style: TextStyle(color: colors.textPrimary)),
+                            content: Text(
+                              'Full Data Mode sends your detailed MoneyPilot data to your selected AI provider using your own API key. This may include transactions, notes, account names, client names, project names, bills, subscriptions, goals, travel, business data, and other app records.',
+                              style: TextStyle(color: colors.textSecondary),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: Text('CANCEL', style: TextStyle(color: colors.textSecondary)),
+                              ),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: colors.primary, foregroundColor: Colors.white),
+                                onPressed: () => Navigator.pop(ctx, true),
+                                child: const Text('I UNDERSTAND'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirm != true) return;
+                      }
+                      ref.read(aiSettingsProvider.notifier).setMode(val);
+                    }
+                  },
+                ),
+              ),
+            ),
+            if (settings.mode == AiContextMode.fullData) ...[
+              const SizedBox(height: 24),
+              Text('FULL DATA TRANSACTION LIMIT', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: colors.border),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<int>(
+                    value: settings.transactionLimit,
+                    dropdownColor: colors.surface,
+                    icon: Icon(Icons.arrow_drop_down, color: colors.textSecondary),
+                    isExpanded: true,
+                    style: TextStyle(color: colors.textPrimary, fontSize: 16),
+                    items: const [
+                      DropdownMenuItem(value: 100, child: Text('100 Transactions')),
+                      DropdownMenuItem(value: 250, child: Text('250 Transactions')),
+                      DropdownMenuItem(value: 500, child: Text('500 Transactions (Default)')),
+                      DropdownMenuItem(value: 1000, child: Text('1000 Transactions')),
+                      DropdownMenuItem(value: 1000000, child: Text('All if possible')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        ref.read(aiSettingsProvider.notifier).setTransactionLimit(val);
+                      }
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SwitchListTile(
+                title: Text('Include Notes', style: TextStyle(color: colors.textPrimary)),
+                subtitle: Text('Send transaction notes to AI', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                value: settings.includeNotes,
+                activeTrackColor: colors.primary,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (val) {
+                  ref.read(aiSettingsProvider.notifier).setIncludeNotes(val);
+                },
+              ),
+              SwitchListTile(
+                title: Text('Include Client/Project Details', style: TextStyle(color: colors.textPrimary)),
+                subtitle: Text('Send contact info and notes to AI', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                value: settings.includeContactDetails,
+                activeTrackColor: colors.primary,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (val) {
+                  ref.read(aiSettingsProvider.notifier).setIncludeContactDetails(val);
+                },
+              ),
+            ],
+            const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: (settings.apiKey != null && !_isTestingConnection) ? () {
                 _testConnection(settings.apiKey!, settings.modelId);
