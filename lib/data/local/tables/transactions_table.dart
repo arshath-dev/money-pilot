@@ -32,6 +32,10 @@ class Transactions extends Table {
   TextColumn get linkedProjectId => text().nullable()();
   TextColumn get receivedFromName => text().nullable()();
   TextColumn get receivedFromType => text().nullable()(); // friend, family, client, etc.
+  TextColumn get peopleMoneyNature => text().nullable()(); // support, gift, borrowed, repayment_received, etc.
+  TextColumn get repaymentStatus => text().nullable()(); // not_required, repayable, uncertain, repaid, partially_repaid
+  TextColumn get paidToName => text().nullable()();
+  TextColumn get paidToType => text().nullable()(); // friend, family, etc.
   TextColumn get spendingNature => text().nullable()(); // fixed, flexible, waste, growth
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();

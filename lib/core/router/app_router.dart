@@ -40,7 +40,8 @@ import 'package:finance_manager/features/travel/screens/add_travel_booking_scree
 import 'package:finance_manager/features/calendar/screens/spending_calendar_screen.dart';
 import 'package:finance_manager/features/cash_audit/screens/cash_audit_screen.dart';
 import '../../features/people_money/screens/people_money_screen.dart';
-import '../../features/people_money/screens/add_received_money_screen.dart';
+import '../../features/people_money/screens/add_people_money_screen.dart';
+import '../../features/people_money/screens/person_details_screen.dart';
 import 'package:finance_manager/features/business/screens/business_dashboard_screen.dart';
 import 'package:finance_manager/features/business/screens/clients_screen.dart';
 import 'package:finance_manager/features/business/screens/client_details_screen.dart';
@@ -238,7 +239,14 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/people-money/add',
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const AddReceivedMoneyScreen(),
+      builder: (context, state) => const AddPeopleMoneyScreen(),
+    ),
+    GoRoute(
+      path: '/people-money/person/:personKey',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => PersonDetailsScreen(
+        personKey: state.pathParameters['personKey']!,
+      ),
     ),
 
     // ── Budgets ──

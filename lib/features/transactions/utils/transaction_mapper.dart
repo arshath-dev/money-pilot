@@ -52,6 +52,7 @@ class TransactionMapper {
     ClientModel? client,
     ProjectModel? project,
     TravelModel? travel,
+
     BillModel? bill,
     SubscriptionModel? subscription,
     WishlistModel? wishlist,
@@ -100,7 +101,26 @@ class TransactionMapper {
         subtitle = 'Transfer • $accountText';
       }
     } else {
-      final String contextPart = linkedContextText ?? categoryText ?? 'Uncategorized';
+      String contextPart = linkedContextText ?? categoryText ?? 'Uncategorized';
+      
+      // People Money Ledger Integration
+      final String? person = transaction.receivedFromName ?? transaction.paidToName;
+      if (person != null && person.isNotEmpty) {
+        contextPart = person;
+        
+        // Add nature if available
+        if (transaction.peopleMoneyNature != null) {
+          final natureText = transaction.peopleMoneyNature!.replaceAll('_', ' ');
+          final capitalizedNature = natureText.substring(0, 1).toUpperCase() + natureText.substring(1);
+          contextPart += ' • $capitalizedNature';
+        }
+        
+        // Add repayment status if repayable
+        if (transaction.repaymentStatus == 'repayable') {
+          contextPart += ' • Need to repay';
+        }
+      }
+      
       subtitle = '$moneyActionLabel • $contextPart • $accountText';
     }
 

@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration {
@@ -166,6 +166,14 @@ class AppDatabase extends _$AppDatabase {
           // --- People Money fields in Transactions ---
           await m.addColumn(transactions, transactions.receivedFromName);
           await m.addColumn(transactions, transactions.receivedFromType);
+        }
+
+        if (from < 9) {
+          // --- People Money Ledger fields in Transactions ---
+          await m.addColumn(transactions, transactions.peopleMoneyNature);
+          await m.addColumn(transactions, transactions.repaymentStatus);
+          await m.addColumn(transactions, transactions.paidToName);
+          await m.addColumn(transactions, transactions.paidToType);
         }
       },
       beforeOpen: (details) async {

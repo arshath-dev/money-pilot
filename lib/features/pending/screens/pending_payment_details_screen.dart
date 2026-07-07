@@ -115,7 +115,7 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
                   ref.invalidate(businessAnalyticsProvider);
                   ref.invalidate(spendingCalendarProvider);
                   ref.invalidate(forecastProvider);
-                  ref.invalidate(peopleMoneyProvider);
+                  ref.invalidate(peopleLedgerProvider);
                   ref.invalidate(peopleMoneySummaryProvider);
                   
                   ref.invalidate(totalBalanceProvider);

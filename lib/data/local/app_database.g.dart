@@ -1434,6 +1434,30 @@ class $TransactionsTable extends Transactions
   late final GeneratedColumn<String> receivedFromType = GeneratedColumn<String>(
       'received_from_type', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _peopleMoneyNatureMeta =
+      const VerificationMeta('peopleMoneyNature');
+  @override
+  late final GeneratedColumn<String> peopleMoneyNature =
+      GeneratedColumn<String>('people_money_nature', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _repaymentStatusMeta =
+      const VerificationMeta('repaymentStatus');
+  @override
+  late final GeneratedColumn<String> repaymentStatus = GeneratedColumn<String>(
+      'repayment_status', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _paidToNameMeta =
+      const VerificationMeta('paidToName');
+  @override
+  late final GeneratedColumn<String> paidToName = GeneratedColumn<String>(
+      'paid_to_name', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _paidToTypeMeta =
+      const VerificationMeta('paidToType');
+  @override
+  late final GeneratedColumn<String> paidToType = GeneratedColumn<String>(
+      'paid_to_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _spendingNatureMeta =
       const VerificationMeta('spendingNature');
   @override
@@ -1543,6 +1567,10 @@ class $TransactionsTable extends Transactions
         linkedProjectId,
         receivedFromName,
         receivedFromType,
+        peopleMoneyNature,
+        repaymentStatus,
+        paidToName,
+        paidToType,
         spendingNature,
         createdAt,
         updatedAt,
@@ -1719,6 +1747,30 @@ class $TransactionsTable extends Transactions
           receivedFromType.isAcceptableOrUnknown(
               data['received_from_type']!, _receivedFromTypeMeta));
     }
+    if (data.containsKey('people_money_nature')) {
+      context.handle(
+          _peopleMoneyNatureMeta,
+          peopleMoneyNature.isAcceptableOrUnknown(
+              data['people_money_nature']!, _peopleMoneyNatureMeta));
+    }
+    if (data.containsKey('repayment_status')) {
+      context.handle(
+          _repaymentStatusMeta,
+          repaymentStatus.isAcceptableOrUnknown(
+              data['repayment_status']!, _repaymentStatusMeta));
+    }
+    if (data.containsKey('paid_to_name')) {
+      context.handle(
+          _paidToNameMeta,
+          paidToName.isAcceptableOrUnknown(
+              data['paid_to_name']!, _paidToNameMeta));
+    }
+    if (data.containsKey('paid_to_type')) {
+      context.handle(
+          _paidToTypeMeta,
+          paidToType.isAcceptableOrUnknown(
+              data['paid_to_type']!, _paidToTypeMeta));
+    }
     if (data.containsKey('spending_nature')) {
       context.handle(
           _spendingNatureMeta,
@@ -1847,6 +1899,14 @@ class $TransactionsTable extends Transactions
           DriftSqlType.string, data['${effectivePrefix}received_from_name']),
       receivedFromType: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}received_from_type']),
+      peopleMoneyNature: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}people_money_nature']),
+      repaymentStatus: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}repayment_status']),
+      paidToName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}paid_to_name']),
+      paidToType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}paid_to_type']),
       spendingNature: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}spending_nature']),
       createdAt: attachedDatabase.typeMapping
@@ -1910,6 +1970,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String? linkedProjectId;
   final String? receivedFromName;
   final String? receivedFromType;
+  final String? peopleMoneyNature;
+  final String? repaymentStatus;
+  final String? paidToName;
+  final String? paidToType;
   final String? spendingNature;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -1950,6 +2014,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       this.linkedProjectId,
       this.receivedFromName,
       this.receivedFromType,
+      this.peopleMoneyNature,
+      this.repaymentStatus,
+      this.paidToName,
+      this.paidToType,
       this.spendingNature,
       required this.createdAt,
       required this.updatedAt,
@@ -2034,6 +2102,18 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     }
     if (!nullToAbsent || receivedFromType != null) {
       map['received_from_type'] = Variable<String>(receivedFromType);
+    }
+    if (!nullToAbsent || peopleMoneyNature != null) {
+      map['people_money_nature'] = Variable<String>(peopleMoneyNature);
+    }
+    if (!nullToAbsent || repaymentStatus != null) {
+      map['repayment_status'] = Variable<String>(repaymentStatus);
+    }
+    if (!nullToAbsent || paidToName != null) {
+      map['paid_to_name'] = Variable<String>(paidToName);
+    }
+    if (!nullToAbsent || paidToType != null) {
+      map['paid_to_type'] = Variable<String>(paidToType);
     }
     if (!nullToAbsent || spendingNature != null) {
       map['spending_nature'] = Variable<String>(spendingNature);
@@ -2132,6 +2212,18 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       receivedFromType: receivedFromType == null && nullToAbsent
           ? const Value.absent()
           : Value(receivedFromType),
+      peopleMoneyNature: peopleMoneyNature == null && nullToAbsent
+          ? const Value.absent()
+          : Value(peopleMoneyNature),
+      repaymentStatus: repaymentStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(repaymentStatus),
+      paidToName: paidToName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidToName),
+      paidToType: paidToType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidToType),
       spendingNature: spendingNature == null && nullToAbsent
           ? const Value.absent()
           : Value(spendingNature),
@@ -2199,6 +2291,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       linkedProjectId: serializer.fromJson<String?>(json['linkedProjectId']),
       receivedFromName: serializer.fromJson<String?>(json['receivedFromName']),
       receivedFromType: serializer.fromJson<String?>(json['receivedFromType']),
+      peopleMoneyNature:
+          serializer.fromJson<String?>(json['peopleMoneyNature']),
+      repaymentStatus: serializer.fromJson<String?>(json['repaymentStatus']),
+      paidToName: serializer.fromJson<String?>(json['paidToName']),
+      paidToType: serializer.fromJson<String?>(json['paidToType']),
       spendingNature: serializer.fromJson<String?>(json['spendingNature']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -2249,6 +2346,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'linkedProjectId': serializer.toJson<String?>(linkedProjectId),
       'receivedFromName': serializer.toJson<String?>(receivedFromName),
       'receivedFromType': serializer.toJson<String?>(receivedFromType),
+      'peopleMoneyNature': serializer.toJson<String?>(peopleMoneyNature),
+      'repaymentStatus': serializer.toJson<String?>(repaymentStatus),
+      'paidToName': serializer.toJson<String?>(paidToName),
+      'paidToType': serializer.toJson<String?>(paidToType),
       'spendingNature': serializer.toJson<String?>(spendingNature),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -2293,6 +2394,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           Value<String?> linkedProjectId = const Value.absent(),
           Value<String?> receivedFromName = const Value.absent(),
           Value<String?> receivedFromType = const Value.absent(),
+          Value<String?> peopleMoneyNature = const Value.absent(),
+          Value<String?> repaymentStatus = const Value.absent(),
+          Value<String?> paidToName = const Value.absent(),
+          Value<String?> paidToType = const Value.absent(),
           Value<String?> spendingNature = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -2358,6 +2463,14 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         receivedFromType: receivedFromType.present
             ? receivedFromType.value
             : this.receivedFromType,
+        peopleMoneyNature: peopleMoneyNature.present
+            ? peopleMoneyNature.value
+            : this.peopleMoneyNature,
+        repaymentStatus: repaymentStatus.present
+            ? repaymentStatus.value
+            : this.repaymentStatus,
+        paidToName: paidToName.present ? paidToName.value : this.paidToName,
+        paidToType: paidToType.present ? paidToType.value : this.paidToType,
         spendingNature:
             spendingNature.present ? spendingNature.value : this.spendingNature,
         createdAt: createdAt ?? this.createdAt,
@@ -2441,6 +2554,16 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       receivedFromType: data.receivedFromType.present
           ? data.receivedFromType.value
           : this.receivedFromType,
+      peopleMoneyNature: data.peopleMoneyNature.present
+          ? data.peopleMoneyNature.value
+          : this.peopleMoneyNature,
+      repaymentStatus: data.repaymentStatus.present
+          ? data.repaymentStatus.value
+          : this.repaymentStatus,
+      paidToName:
+          data.paidToName.present ? data.paidToName.value : this.paidToName,
+      paidToType:
+          data.paidToType.present ? data.paidToType.value : this.paidToType,
       spendingNature: data.spendingNature.present
           ? data.spendingNature.value
           : this.spendingNature,
@@ -2499,6 +2622,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('linkedProjectId: $linkedProjectId, ')
           ..write('receivedFromName: $receivedFromName, ')
           ..write('receivedFromType: $receivedFromType, ')
+          ..write('peopleMoneyNature: $peopleMoneyNature, ')
+          ..write('repaymentStatus: $repaymentStatus, ')
+          ..write('paidToName: $paidToName, ')
+          ..write('paidToType: $paidToType, ')
           ..write('spendingNature: $spendingNature, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -2544,6 +2671,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         linkedProjectId,
         receivedFromName,
         receivedFromType,
+        peopleMoneyNature,
+        repaymentStatus,
+        paidToName,
+        paidToType,
         spendingNature,
         createdAt,
         updatedAt,
@@ -2588,6 +2719,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.linkedProjectId == this.linkedProjectId &&
           other.receivedFromName == this.receivedFromName &&
           other.receivedFromType == this.receivedFromType &&
+          other.peopleMoneyNature == this.peopleMoneyNature &&
+          other.repaymentStatus == this.repaymentStatus &&
+          other.paidToName == this.paidToName &&
+          other.paidToType == this.paidToType &&
           other.spendingNature == this.spendingNature &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -2630,6 +2765,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<String?> linkedProjectId;
   final Value<String?> receivedFromName;
   final Value<String?> receivedFromType;
+  final Value<String?> peopleMoneyNature;
+  final Value<String?> repaymentStatus;
+  final Value<String?> paidToName;
+  final Value<String?> paidToType;
   final Value<String?> spendingNature;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -2671,6 +2810,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.linkedProjectId = const Value.absent(),
     this.receivedFromName = const Value.absent(),
     this.receivedFromType = const Value.absent(),
+    this.peopleMoneyNature = const Value.absent(),
+    this.repaymentStatus = const Value.absent(),
+    this.paidToName = const Value.absent(),
+    this.paidToType = const Value.absent(),
     this.spendingNature = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -2713,6 +2856,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.linkedProjectId = const Value.absent(),
     this.receivedFromName = const Value.absent(),
     this.receivedFromType = const Value.absent(),
+    this.peopleMoneyNature = const Value.absent(),
+    this.repaymentStatus = const Value.absent(),
+    this.paidToName = const Value.absent(),
+    this.paidToType = const Value.absent(),
     this.spendingNature = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -2759,6 +2906,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<String>? linkedProjectId,
     Expression<String>? receivedFromName,
     Expression<String>? receivedFromType,
+    Expression<String>? peopleMoneyNature,
+    Expression<String>? repaymentStatus,
+    Expression<String>? paidToName,
+    Expression<String>? paidToType,
     Expression<String>? spendingNature,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -2805,6 +2956,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (linkedProjectId != null) 'linked_project_id': linkedProjectId,
       if (receivedFromName != null) 'received_from_name': receivedFromName,
       if (receivedFromType != null) 'received_from_type': receivedFromType,
+      if (peopleMoneyNature != null) 'people_money_nature': peopleMoneyNature,
+      if (repaymentStatus != null) 'repayment_status': repaymentStatus,
+      if (paidToName != null) 'paid_to_name': paidToName,
+      if (paidToType != null) 'paid_to_type': paidToType,
       if (spendingNature != null) 'spending_nature': spendingNature,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -2852,6 +3007,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       Value<String?>? linkedProjectId,
       Value<String?>? receivedFromName,
       Value<String?>? receivedFromType,
+      Value<String?>? peopleMoneyNature,
+      Value<String?>? repaymentStatus,
+      Value<String?>? paidToName,
+      Value<String?>? paidToType,
       Value<String?>? spendingNature,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -2895,6 +3054,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       linkedProjectId: linkedProjectId ?? this.linkedProjectId,
       receivedFromName: receivedFromName ?? this.receivedFromName,
       receivedFromType: receivedFromType ?? this.receivedFromType,
+      peopleMoneyNature: peopleMoneyNature ?? this.peopleMoneyNature,
+      repaymentStatus: repaymentStatus ?? this.repaymentStatus,
+      paidToName: paidToName ?? this.paidToName,
+      paidToType: paidToType ?? this.paidToType,
       spendingNature: spendingNature ?? this.spendingNature,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -2999,6 +3162,18 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (receivedFromType.present) {
       map['received_from_type'] = Variable<String>(receivedFromType.value);
     }
+    if (peopleMoneyNature.present) {
+      map['people_money_nature'] = Variable<String>(peopleMoneyNature.value);
+    }
+    if (repaymentStatus.present) {
+      map['repayment_status'] = Variable<String>(repaymentStatus.value);
+    }
+    if (paidToName.present) {
+      map['paid_to_name'] = Variable<String>(paidToName.value);
+    }
+    if (paidToType.present) {
+      map['paid_to_type'] = Variable<String>(paidToType.value);
+    }
     if (spendingNature.present) {
       map['spending_nature'] = Variable<String>(spendingNature.value);
     }
@@ -3074,6 +3249,10 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('linkedProjectId: $linkedProjectId, ')
           ..write('receivedFromName: $receivedFromName, ')
           ..write('receivedFromType: $receivedFromType, ')
+          ..write('peopleMoneyNature: $peopleMoneyNature, ')
+          ..write('repaymentStatus: $repaymentStatus, ')
+          ..write('paidToName: $paidToName, ')
+          ..write('paidToType: $paidToType, ')
           ..write('spendingNature: $spendingNature, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -16142,6 +16321,10 @@ typedef $$TransactionsTableCreateCompanionBuilder = TransactionsCompanion
   Value<String?> linkedProjectId,
   Value<String?> receivedFromName,
   Value<String?> receivedFromType,
+  Value<String?> peopleMoneyNature,
+  Value<String?> repaymentStatus,
+  Value<String?> paidToName,
+  Value<String?> paidToType,
   Value<String?> spendingNature,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -16185,6 +16368,10 @@ typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
   Value<String?> linkedProjectId,
   Value<String?> receivedFromName,
   Value<String?> receivedFromType,
+  Value<String?> peopleMoneyNature,
+  Value<String?> repaymentStatus,
+  Value<String?> paidToName,
+  Value<String?> paidToType,
   Value<String?> spendingNature,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -16244,6 +16431,10 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<String?> linkedProjectId = const Value.absent(),
             Value<String?> receivedFromName = const Value.absent(),
             Value<String?> receivedFromType = const Value.absent(),
+            Value<String?> peopleMoneyNature = const Value.absent(),
+            Value<String?> repaymentStatus = const Value.absent(),
+            Value<String?> paidToName = const Value.absent(),
+            Value<String?> paidToType = const Value.absent(),
             Value<String?> spendingNature = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -16286,6 +16477,10 @@ class $$TransactionsTableTableManager extends RootTableManager<
             linkedProjectId: linkedProjectId,
             receivedFromName: receivedFromName,
             receivedFromType: receivedFromType,
+            peopleMoneyNature: peopleMoneyNature,
+            repaymentStatus: repaymentStatus,
+            paidToName: paidToName,
+            paidToType: paidToType,
             spendingNature: spendingNature,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -16328,6 +16523,10 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<String?> linkedProjectId = const Value.absent(),
             Value<String?> receivedFromName = const Value.absent(),
             Value<String?> receivedFromType = const Value.absent(),
+            Value<String?> peopleMoneyNature = const Value.absent(),
+            Value<String?> repaymentStatus = const Value.absent(),
+            Value<String?> paidToName = const Value.absent(),
+            Value<String?> paidToType = const Value.absent(),
             Value<String?> spendingNature = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -16370,6 +16569,10 @@ class $$TransactionsTableTableManager extends RootTableManager<
             linkedProjectId: linkedProjectId,
             receivedFromName: receivedFromName,
             receivedFromType: receivedFromType,
+            peopleMoneyNature: peopleMoneyNature,
+            repaymentStatus: repaymentStatus,
+            paidToName: paidToName,
+            paidToType: paidToType,
             spendingNature: spendingNature,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -16522,6 +16725,26 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get receivedFromType => $state.composableBuilder(
       column: $state.table.receivedFromType,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get peopleMoneyNature => $state.composableBuilder(
+      column: $state.table.peopleMoneyNature,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get repaymentStatus => $state.composableBuilder(
+      column: $state.table.repaymentStatus,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get paidToName => $state.composableBuilder(
+      column: $state.table.paidToName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get paidToType => $state.composableBuilder(
+      column: $state.table.paidToType,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -16722,6 +16945,26 @@ class $$TransactionsTableOrderingComposer
 
   ColumnOrderings<String> get receivedFromType => $state.composableBuilder(
       column: $state.table.receivedFromType,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get peopleMoneyNature => $state.composableBuilder(
+      column: $state.table.peopleMoneyNature,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get repaymentStatus => $state.composableBuilder(
+      column: $state.table.repaymentStatus,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get paidToName => $state.composableBuilder(
+      column: $state.table.paidToName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get paidToType => $state.composableBuilder(
+      column: $state.table.paidToType,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 

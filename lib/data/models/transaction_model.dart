@@ -30,6 +30,10 @@ class TransactionModel {
   final String? linkedProjectId;
   final String? receivedFromName;
   final String? receivedFromType;
+  final String? peopleMoneyNature;
+  final String? repaymentStatus;
+  final String? paidToName;
+  final String? paidToType;
   final String? spendingNature;
   // Attachment fields
   final String? attachmentPath;
@@ -73,6 +77,10 @@ class TransactionModel {
     this.linkedProjectId,
     this.receivedFromName,
     this.receivedFromType,
+    this.peopleMoneyNature,
+    this.repaymentStatus,
+    this.paidToName,
+    this.paidToType,
     this.spendingNature,
     this.attachmentPath,
     this.localAttachmentPath,
@@ -115,6 +123,10 @@ class TransactionModel {
     String? linkedProjectId,
     String? receivedFromName,
     String? receivedFromType,
+    String? peopleMoneyNature,
+    String? repaymentStatus,
+    String? paidToName,
+    String? paidToType,
     String? spendingNature,
     String? attachmentPath,
     String? localAttachmentPath,
@@ -151,6 +163,10 @@ class TransactionModel {
       linkedProjectId: linkedProjectId ?? this.linkedProjectId,
       receivedFromName: receivedFromName ?? this.receivedFromName,
       receivedFromType: receivedFromType ?? this.receivedFromType,
+      peopleMoneyNature: peopleMoneyNature ?? this.peopleMoneyNature,
+      repaymentStatus: repaymentStatus ?? this.repaymentStatus,
+      paidToName: paidToName ?? this.paidToName,
+      paidToType: paidToType ?? this.paidToType,
       spendingNature: spendingNature ?? this.spendingNature,
       attachmentPath: attachmentPath ?? this.attachmentPath,
       localAttachmentPath: localAttachmentPath ?? this.localAttachmentPath,
