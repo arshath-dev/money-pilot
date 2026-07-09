@@ -58,9 +58,19 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> with Single
           labelColor: colors.primary,
           unselectedLabelColor: colors.textSecondary,
           indicatorColor: colors.primary,
-          tabs: const [
-            Tab(text: 'Expense'),
-            Tab(text: 'Income'),
+          tabs: [
+            Tab(
+              text: categoriesAsync.maybeWhen(
+                data: (cats) => 'Expense (${cats.where((c) => c.type.toLowerCase() == 'expense').length})',
+                orElse: () => 'Expense',
+              ),
+            ),
+            Tab(
+              text: categoriesAsync.maybeWhen(
+                data: (cats) => 'Income (${cats.where((c) => c.type.toLowerCase() == 'income').length})',
+                orElse: () => 'Income',
+              ),
+            ),
           ],
         ),
       ),

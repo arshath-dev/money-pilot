@@ -21,6 +21,13 @@ class MoreScreen extends StatelessWidget {
         children: [
           _buildSection(
             context,
+            'GLOBAL',
+            [
+              _buildTile(context, 'Search Everywhere', FluentIcons.search_24_regular, () => context.push('/search')),
+            ],
+          ),
+          _buildSection(
+            context,
             'CORE CONFIGURATION',
             [
               _buildTile(context, 'Accounts', FluentIcons.wallet_24_regular, () => context.push('/accounts')),

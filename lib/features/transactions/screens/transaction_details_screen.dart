@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/utils/safe_first.dart';
 import '../../../data/models/account_model.dart';
 import '../../../data/models/transaction_model.dart';
+import '../../../data/repositories/providers.dart';
 
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../categories/providers/categories_provider.dart';
@@ -19,6 +21,7 @@ import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../wishlist/providers/wishlist_provider.dart';
 import '../../investments/providers/investments_provider.dart';
 import '../../life_areas/providers/life_areas_provider.dart';
+import '../../people_money/providers/people_money_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../utils/transaction_mapper.dart';
 import '../../../data/models/category_model.dart';
@@ -152,11 +155,63 @@ class TransactionDetailsScreen extends ConsumerWidget {
         elevation: 0,
         title: Text('Transaction Details', style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.w600)),
         iconTheme: IconThemeData(color: context.appColors.textPrimary),
+        actions: [
+          IconButton(
+            icon: const Icon(FluentIcons.edit_24_regular),
+            onPressed: () => context.push('/transactions/edit/$transactionId'),
+          ),
+          IconButton(
+            icon: Icon(FluentIcons.delete_24_regular, color: context.appColors.expense),
+            onPressed: () => _confirmDelete(context, ref),
+          ),
+        ],
       ),
       body: asyncData.when(
         data: (data) => _buildContent(context, data),
         loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
         error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: context.appColors.expense))),
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Transaction'),
+        content: const Text('Are you sure you want to delete this transaction? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              try {
+                await ref.read(transactionRepositoryProvider).deleteTransactionWithBalanceUpdate(transactionId);
+                ref.invalidate(transactionsProvider);
+                ref.invalidate(peopleLedgerProvider);
+                ref.invalidate(peopleMoneySummaryProvider);
+                
+                if (context.mounted) {
+                  context.pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Transaction deleted')),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to delete transaction')),
+                  );
+                }
+              }
+            },
+            style: FilledButton.styleFrom(backgroundColor: context.appColors.expense),
+            child: const Text('Delete'),
+          ),
+        ],
       ),
     );
   }

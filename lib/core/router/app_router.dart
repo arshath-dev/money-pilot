@@ -8,11 +8,13 @@ import 'package:finance_manager/features/transactions/screens/add_transaction_sc
 import 'package:finance_manager/features/transactions/screens/transaction_details_screen.dart';
 import 'package:finance_manager/features/splash/screens/splash_screen.dart';
 import 'package:finance_manager/features/reports/screens/reports_screen.dart';
+import 'package:finance_manager/features/reports/screens/cash_flow_timeline_screen.dart';
 import 'package:finance_manager/features/insights/screens/smart_insights_screen.dart';
 import 'package:finance_manager/features/forecast/screens/forecast_screen.dart';
 import 'package:finance_manager/features/monthly_plan/screens/monthly_money_plan_screen.dart';
 import 'package:finance_manager/features/income_calendar/screens/income_calendar_screen.dart';
 import 'package:finance_manager/features/more/screens/more_screen.dart';
+import 'package:finance_manager/features/search/screens/global_search_screen.dart';
 import '../widgets/app_bottom_nav.dart';
 
 import 'package:flutter/foundation.dart';
@@ -72,17 +74,40 @@ import 'package:finance_manager/features/settings/screens/money_rules_screen.dar
 import 'package:finance_manager/features/ai/screens/ai_settings_screen.dart';
 import 'package:finance_manager/features/ai/screens/ask_moneypilot_screen.dart';
 
-final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
-final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
-final goRouter = GoRouter(
+final appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: '/splash',
+  initialLocation: '/',
+  errorBuilder: (context, state) => Scaffold(
+    appBar: AppBar(title: const Text('Page Not Found')),
+    body: Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 64, color: Colors.red),
+          const SizedBox(height: 16),
+          Text('No route defined for ${state.uri}', style: const TextStyle(fontSize: 16)),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: () => context.go('/'),
+            child: const Text('Go Home'),
+          ),
+        ],
+      ),
+    ),
+  ),
   routes: [
     GoRoute(
       path: '/splash',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const SplashScreen(),
+    ),
+    GoRoute(
+      path: '/search',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const GlobalSearchScreen(),
     ),
     ShellRoute(
       navigatorKey: _shellNavigatorKey,
@@ -96,7 +121,7 @@ final goRouter = GoRouter(
         ),
         GoRoute(
           path: '/transactions',
-          builder: (context, state) => const TransactionsScreen(),
+          builder: (context, state) => TransactionsScreen(queryParams: state.uri.queryParameters),
         ),
         GoRoute(
           path: '/reports',
@@ -119,6 +144,11 @@ final goRouter = GoRouter(
       path: '/forecast',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const ForecastScreen(),
+    ),
+    GoRoute(
+      path: '/cash-flow',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const CashFlowTimelineScreen(),
     ),
 
     // ── Monthly Money Plan ──

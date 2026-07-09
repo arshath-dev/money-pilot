@@ -19,6 +19,8 @@ class PersonLedgerModel {
   final List<TransactionModel> transactions;
   final List<PendingPaymentModel> pendingRecords;
 
+  double get netBalance => owesMe - iOwe;
+
   PersonLedgerModel({
     required this.personKey,
     required this.displayName,

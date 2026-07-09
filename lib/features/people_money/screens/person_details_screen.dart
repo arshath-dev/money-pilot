@@ -2,11 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/pickers/account_picker_field.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/models/pending_payment_model.dart';
+import '../../../data/repositories/providers.dart';
+import '../../transactions/providers/transactions_provider.dart';
+import '../../pending/providers/pending_payments_provider.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
+import '../../calendar/providers/spending_calendar_provider.dart';
+import '../../forecast/providers/forecast_provider.dart';
 import '../providers/people_money_provider.dart';
 import '../services/people_money_service.dart';
 
@@ -31,6 +38,98 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _invalidateProviders() {
+    ref.invalidate(transactionsProvider);
+    ref.invalidate(peopleLedgerProvider);
+    ref.invalidate(peopleMoneySummaryProvider);
+    ref.invalidate(pendingPaymentsProvider);
+    ref.invalidate(accountsProvider);
+    ref.invalidate(totalBalanceProvider);
+    ref.invalidate(spendingCalendarProvider);
+    ref.invalidate(forecastProvider);
+  }
+
+  Future<void> _deleteTransaction(TransactionModel tx) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete money record?'),
+        content: const Text('This will remove this record and update related MoneyPilot screens.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: context.appColors.expense),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await ref.read(transactionRepositoryProvider).deleteTransactionWithBalanceUpdate(tx.id);
+      _invalidateProviders();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Money record deleted. Your balance and People Money ledger were updated.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
+  }
+
+  Future<void> _deletePending(PendingPaymentModel pending) async {
+    final hasLinks = pending.linkedTransactionId != null;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(hasLinks ? 'Archive pending record?' : 'Delete pending record?'),
+        content: Text(hasLinks 
+          ? 'This record has linked transactions. Archiving keeps your history safe.'
+          : 'This will remove this record and update related MoneyPilot screens.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: context.appColors.expense),
+            child: Text(hasLinks ? 'Archive' : 'Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      if (hasLinks) {
+        await ref.read(pendingPaymentRepositoryProvider).updatePendingPayment(pending.copyWith(status: 'cancelled', updatedAt: DateTime.now()));
+        _invalidateProviders();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Pending record archived. Linked transaction history was preserved.')),
+          );
+        }
+      } else {
+        await ref.read(pendingPaymentRepositoryProvider).deletePendingPayment(pending.id);
+        _invalidateProviders();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Pending record removed. Your People Money ledger was updated.')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
   }
 
   Future<void> _showMarkRepayableDialog(TransactionModel tx) async {
@@ -180,6 +279,7 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                       date: selectedDate,
                       note: noteController.text,
                     );
+                    _invalidateProviders();
                     Navigator.pop(ctx);
                   },
                   child: const Text('Save Repayment'),
@@ -256,16 +356,17 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
             headerSliverBuilder: (context, innerBoxIsScrolled) {
               return [
                 SliverAppBar(
-                  expandedHeight: 380,
+                  expandedHeight: ledger.netBalance != 0 ? 480 : 400,
                   pinned: true,
                   backgroundColor: colors.primary,
                   iconTheme: const IconThemeData(color: Colors.white),
+                  title: Text(
+                    ledger.displayName,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   flexibleSpace: FlexibleSpaceBar(
-                    titlePadding: const EdgeInsets.only(left: 48, bottom: 16),
-                    title: Text(
-                      ledger.displayName, 
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 18)
-                    ),
                     background: Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -276,7 +377,7 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                       ),
                       child: SafeArea(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 40, 16, 60),
+                          padding: const EdgeInsets.fromLTRB(16, 56, 16, 24),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -288,7 +389,47 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                   style: const TextStyle(fontSize: 32, color: Colors.white, fontWeight: FontWeight.bold),
                                 ),
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 12),
+                              Text(
+                                ledger.displayName,
+                                style: const TextStyle(fontSize: 22, color: Colors.white, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (ledger.personType != 'other') ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  ledger.personType[0].toUpperCase() + ledger.personType.substring(1),
+                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 14),
+                                ),
+                              ],
+                              const SizedBox(height: 16),
+                              if (ledger.netBalance != 0) ...[
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(vertical: 16),
+                                  decoration: BoxDecoration(
+                                    color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.5)),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        ledger.netBalance > 0 ? 'OWES YOU' : 'YOU OWE',
+                                        style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        CurrencyFormatter.format(ledger.netBalance.abs()),
+                                        style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                              ],
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
@@ -344,13 +485,15 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           color: colors.surface,
                           elevation: 0,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => context.push('/transactions/${tx.id}'),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Expanded(
                                       child: Text(
@@ -369,6 +512,25 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    PopupMenuButton<String>(
+                                      icon: Icon(FluentIcons.more_vertical_24_regular, color: colors.textSecondary),
+                                      padding: EdgeInsets.zero,
+                                      onSelected: (value) {
+                                        if (value == 'edit') {
+                                          context.push('/transactions/edit/${tx.id}');
+                                        } else if (value == 'delete') {
+                                          _deleteTransaction(tx);
+                                        } else if (value == 'view') {
+                                          context.push('/transactions/${tx.id}');
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        PopupMenuItem(value: 'edit', child: Row(children: [const Icon(FluentIcons.edit_24_regular, size: 20), const SizedBox(width: 8), const Text('Edit')])),
+                                        PopupMenuItem(value: 'delete', child: Row(children: [Icon(FluentIcons.delete_24_regular, size: 20, color: colors.expense), const SizedBox(width: 8), Text('Delete', style: TextStyle(color: colors.expense))])),
+                                        PopupMenuItem(value: 'view', child: Row(children: [const Icon(FluentIcons.open_24_regular, size: 20), const SizedBox(width: 8), const Text('View Details')])),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -395,8 +557,9 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                               ],
                             ),
                           ),
-                        );
-                      },
+                        ),
+                      );
+                    },
                     ),
                 // Pending Tab
                 ledger.pendingRecords.isEmpty
@@ -418,7 +581,6 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Expanded(
                                       child: Text(
@@ -437,6 +599,29 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    PopupMenuButton<String>(
+                                      icon: Icon(FluentIcons.more_vertical_24_regular, color: colors.textSecondary),
+                                      padding: EdgeInsets.zero,
+                                      onSelected: (value) {
+                                        if (value == 'edit') {
+                                          context.push('/pending-payments/edit/${pending.id}');
+                                        } else if (value == 'delete') {
+                                          _deletePending(pending);
+                                        } else if (value == 'view') {
+                                          context.push('/pending-payments/${pending.id}');
+                                        } else if (value == 'repay') {
+                                          _showLogRepaymentDialog(pending);
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        PopupMenuItem(value: 'edit', child: Row(children: [const Icon(FluentIcons.edit_24_regular, size: 20), const SizedBox(width: 8), const Text('Edit Pending')])),
+                                        PopupMenuItem(value: 'delete', child: Row(children: [Icon(FluentIcons.delete_24_regular, size: 20, color: colors.expense), const SizedBox(width: 8), Text('Delete Pending', style: TextStyle(color: colors.expense))])),
+                                        PopupMenuItem(value: 'view', child: Row(children: [const Icon(FluentIcons.open_24_regular, size: 20), const SizedBox(width: 8), const Text('View Details')])),
+                                        if (pending.status != 'settled' && pending.status != 'paid')
+                                          PopupMenuItem(value: 'repay', child: Row(children: [Icon(FluentIcons.money_hand_24_regular, size: 20, color: colors.primary), const SizedBox(width: 8), Text(isPayable ? 'Log Repayment' : 'Log Payment', style: TextStyle(color: colors.primary))])),
+                                      ],
                                     ),
                                   ],
                                 ),

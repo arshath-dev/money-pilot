@@ -8,11 +8,55 @@ import '../providers/transactions_display_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../models/transaction_filter_state.dart';
 
-class TransactionsScreen extends ConsumerWidget {
-  const TransactionsScreen({super.key});
+class TransactionsScreen extends ConsumerStatefulWidget {
+  final Map<String, String>? queryParams;
+  const TransactionsScreen({super.key, this.queryParams});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
+}
+
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.queryParams != null && widget.queryParams!.isNotEmpty) {
+        final filterState = ref.read(transactionFilterProvider);
+        var newState = filterState;
+        
+        final needWantType = widget.queryParams!['needWantType'];
+        if (needWantType != null) {
+          newState = newState.copyWith(needWantType: needWantType == 'all' ? null : needWantType);
+        }
+        
+        final spendingNature = widget.queryParams!['spendingNature'];
+        if (spendingNature != null) {
+          newState = newState.copyWith(spendingNature: spendingNature == 'all' ? null : spendingNature);
+        }
+        
+        final type = widget.queryParams!['type'];
+        if (type != null) {
+          newState = newState.copyWith(type: type == 'all' ? null : type);
+        }
+
+        final moneyAction = widget.queryParams!['moneyAction'];
+        if (moneyAction != null) {
+          newState = newState.copyWith(moneyActions: moneyAction == 'all' ? {} : {moneyAction});
+        }
+
+        final businessOnly = widget.queryParams!['businessOnly'];
+        if (businessOnly == 'true') {
+          newState = newState.copyWith(businessOnly: true);
+        }
+
+        ref.read(transactionFilterProvider.notifier).updateState(newState);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final transactionsAsync = ref.watch(filteredTransactionsProvider);
     final filterState = ref.watch(transactionFilterProvider);
     final filterNotifier = ref.read(transactionFilterProvider.notifier);

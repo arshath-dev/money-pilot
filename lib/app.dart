@@ -31,7 +31,7 @@ class _FinanceManagerAppState extends ConsumerState<FinanceManagerApp> {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: themeMode,
-        routerConfig: goRouter,
+        routerConfig: appRouter,
         debugShowCheckedModeBanner: false,
       ),
     );

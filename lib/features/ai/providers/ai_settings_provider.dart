@@ -127,6 +127,23 @@ class AiSettingsNotifier extends StateNotifier<AsyncValue<AiSettings>> {
       return s.copyWith(apiKey: null);
     });
   }
+
+  Future<void> clearAll() async {
+    await _storage.delete(key: 'ai_api_key');
+    await _storage.delete(key: 'ai_model_id');
+    await _storage.delete(key: 'ai_is_enabled');
+    await _storage.delete(key: 'ai_provider');
+    await _storage.delete(key: 'ai_context_mode');
+    await _storage.delete(key: 'ai_tx_limit');
+    await _storage.delete(key: 'ai_inc_notes');
+    await _storage.delete(key: 'ai_inc_contact');
+    state = AsyncValue.data(AiSettings(
+      isEnabled: false,
+      provider: 'gemini',
+      apiKey: null,
+      modelId: 'gemini-2.5-flash',
+    ));
+  }
 }
 
 final aiSettingsProvider = StateNotifierProvider<AiSettingsNotifier, AsyncValue<AiSettings>>((ref) {

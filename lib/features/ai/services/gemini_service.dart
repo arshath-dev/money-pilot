@@ -128,8 +128,8 @@ class GeminiService {
   Future<String> testConnection(String apiKey, String modelId) async {
     try {
       final res = await generateContent(
-        prompt: "Reply with only: MoneyPilot connection successful",
-        systemInstruction: "You are a connection tester.",
+        prompt: "Reply with only: OK",
+        systemInstruction: "You are a connection tester. Reply only with OK.",
         apiKey: apiKey,
         modelId: modelId,
       );
@@ -139,34 +139,72 @@ class GeminiService {
     }
   }
 
-  Future<List<String>> getAvailableModels(String apiKey) async {
-    if (apiKey.isEmpty) return ['gemini-2.5-flash'];
+  Future<List<GeminiModel>> getAvailableModels(String apiKey) async {
+    if (apiKey.isEmpty) {
+      throw GeminiException('API key is empty.', statusCode: -1);
+    }
     
     final url = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?key=$apiKey');
+    http.Response response;
     try {
-      final response = await http.get(url).timeout(const Duration(seconds: 15));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final models = data['models'] as List<dynamic>?;
-        if (models != null) {
-          final List<String> available = [];
-          for (var model in models) {
-            final supportedMethods = model['supportedGenerationMethods'] as List<dynamic>?;
-            if (supportedMethods != null && supportedMethods.contains('generateContent')) {
-              final name = model['name'] as String;
-              available.add(name.replaceFirst('models/', ''));
-            }
-          }
-          if (available.isNotEmpty) {
-            return available;
-          }
-        }
+      response = await http.get(url).timeout(const Duration(seconds: 15));
+    } on SocketException {
+      throw GeminiException('No internet connection.', statusCode: -1);
+    } on TimeoutException {
+      throw GeminiException('Request timed out.', statusCode: -2);
+    } catch (e) {
+      throw GeminiException('Network error: $e', statusCode: -3);
+    }
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw GeminiException(
+        'API key is invalid or unauthorized.',
+        statusCode: response.statusCode,
+        responseBody: response.body,
+      );
+    }
+
+    if (response.statusCode != 200) {
+      throw GeminiException(
+        'Could not fetch models (${response.statusCode}).',
+        statusCode: response.statusCode,
+        responseBody: response.body,
+      );
+    }
+
+    final data = jsonDecode(response.body);
+    final models = data['models'] as List<dynamic>?;
+    if (models == null || models.isEmpty) {
+      throw GeminiException('No models returned by the Gemini API.');
+    }
+
+    final List<GeminiModel> available = [];
+    for (var model in models) {
+      final supportedMethods = model['supportedGenerationMethods'] as List<dynamic>?;
+      if (supportedMethods != null && supportedMethods.contains('generateContent')) {
+        final name = model['name'] as String;
+        final displayName = model['displayName'] as String? ?? name;
+        final id = name.replaceFirst('models/', '');
+        available.add(GeminiModel(id: id, displayName: displayName));
       }
-    } catch (_) {}
-    return ['gemini-2.5-flash'];
+    }
+
+    if (available.isEmpty) {
+      throw GeminiException('No compatible models found that support content generation.');
+    }
+
+    return available;
   }
+}
+
+class GeminiModel {
+  final String id;
+  final String displayName;
+
+  const GeminiModel({required this.id, required this.displayName});
 }
 
 final geminiServiceProvider = Provider<GeminiService>((ref) {
   return GeminiService();
 });
+

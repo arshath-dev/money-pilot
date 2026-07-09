@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
+import 'package:go_router/go_router.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../providers/analytics_provider.dart';
-
 
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
@@ -38,6 +39,23 @@ class AnalyticsScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
                 
                 _buildSummaryGrid(context, data),
+                const SizedBox(height: 16),
+                
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => context.push('/cash-flow'),
+                    icon: Icon(FluentIcons.list_24_regular, color: context.appColors.textPrimary),
+                    label: Text('View Cash Flow Timeline', style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: context.appColors.primary.withValues(alpha: 0.1),
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: context.appColors.primary.withValues(alpha: 0.3))),
+                    ),
+                  ),
+                ),
+                
                 const SizedBox(height: 32),
                 
                 Text('Category Spending', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),

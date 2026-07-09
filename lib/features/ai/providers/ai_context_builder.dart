@@ -162,6 +162,12 @@ class AiContextBuilder {
           'linkedPendingPaymentId': t.linkedPendingPaymentId,
           'linkedClientId': t.linkedClientId,
           'linkedProjectId': t.linkedProjectId,
+          'receivedFromName': t.receivedFromName,
+          'receivedFromType': t.receivedFromType,
+          'paidToName': t.paidToName,
+          'paidToType': t.paidToType,
+          'peopleMoneyNature': t.peopleMoneyNature,
+          'repaymentStatus': t.repaymentStatus,
         };
         if (includeNotes && t.note != null && t.note!.isNotEmpty) {
           map['note'] = t.note;

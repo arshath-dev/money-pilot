@@ -90,6 +90,7 @@ class MoneyActionConfig {
   bool get requiresClient => ['client_payment', 'business_expense', 'project_expense'].contains(id); 
   bool get requiresProject => ['project_expense'].contains(id); 
   bool get requiresGoal => ['goal_contribution', 'goal_withdrawal'].contains(id);
+  bool get requiresPendingPayment => ['debt_repayment', 'debt_paid'].contains(id);
 
   static MoneyActionConfig? getActionById(String id) {
     try {
@@ -120,6 +121,9 @@ final List<MoneyActionConfig> allMoneyActionConfigs = [
   const MoneyActionConfig(
     id: 'travel_split_received', type: 'income', title: 'Travel Split Received', description: 'Money received back for travel', icon: Icons.group_add, group: MoneyActionGroup.income,
   ),
+  const MoneyActionConfig(
+    id: 'debt_repayment', type: 'income', title: 'Debt Repayment Received', description: 'Money someone owed you', icon: Icons.payments, group: MoneyActionGroup.income,
+  ),
   
   // EXPENSE GROUP
   const MoneyActionConfig(
@@ -133,6 +137,9 @@ final List<MoneyActionConfig> allMoneyActionConfigs = [
   ),
   const MoneyActionConfig(
     id: 'project_expense', type: 'expense', title: 'Project Expense', description: 'Cost tied to a specific business project', icon: Icons.assignment_outlined, group: MoneyActionGroup.expense,
+  ),
+  const MoneyActionConfig(
+    id: 'debt_paid', type: 'expense', title: 'Debt Paid', description: 'Paying back money you owed', icon: Icons.payments, group: MoneyActionGroup.expense,
   ),
   
   // TRANSFER GROUP

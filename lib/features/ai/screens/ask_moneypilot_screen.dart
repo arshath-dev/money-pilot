@@ -11,6 +11,9 @@ import '../providers/ai_context_builder.dart';
 import '../providers/ai_provider.dart';
 import '../services/ai_error_mapper.dart';
 import '../services/gemini_service.dart';
+import '../widgets/ai_typing_bubble.dart';
+import '../widgets/ai_error_bubble.dart';
+import '../widgets/ai_action_buttons.dart';
 
 class AskMoneyPilotScreen extends ConsumerStatefulWidget {
   const AskMoneyPilotScreen({super.key});
@@ -21,8 +24,21 @@ class AskMoneyPilotScreen extends ConsumerStatefulWidget {
 
 class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
   final _controller = TextEditingController();
+  final _scrollController = ScrollController();
   final List<Map<String, String>> _messages = [];
   bool _isLoading = false;
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -31,6 +47,8 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
   }
 
   Future<void> _sendMessage() async {
+    if (_isLoading) return;
+    
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
@@ -42,6 +60,7 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
       _isLoading = true;
     });
     _controller.clear();
+    _scrollToBottom();
 
     final aiProvider = ref.read(aiProviderProvider);
     final diagnostics = ref.read(aiDiagnosticsProvider.notifier);
@@ -82,6 +101,7 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
           _messages.add({'role': 'ai', 'text': response});
           _isLoading = false;
         });
+        _scrollToBottom();
       } catch (innerE) {
         if (innerE is GeminiException && innerE.statusCode == 400 && settings.mode == AiContextMode.fullData) {
           setState(() {
@@ -109,6 +129,7 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
             _messages.add({'role': 'ai', 'text': safeResponse});
             _isLoading = false;
           });
+          _scrollToBottom();
         } else {
           rethrow;
         }
@@ -132,6 +153,7 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
         _messages.add({'role': 'error', 'text': mappedError});
         _isLoading = false;
       });
+      _scrollToBottom();
     }
   }
 
@@ -220,9 +242,14 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
                   ),
                 )
               : ListView.builder(
+                  controller: _scrollController,
                   padding: const EdgeInsets.all(16),
-                  itemCount: _messages.length,
+                  itemCount: _messages.length + (_isLoading ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == _messages.length && _isLoading) {
+                      return const AiTypingBubble();
+                    }
+                    
                     final msg = _messages[index];
                     final isUser = msg['role'] == 'user';
                     final isError = msg['role'] == 'error';
@@ -241,46 +268,12 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
                           ),
                           border: isUser ? null : Border.all(color: isError ? colors.expense : colors.border),
                         ),
-                        child: !isUser && !isError
-                            ? MarkdownBody(
-                                data: msg['text'] ?? '',
-                                styleSheet: MarkdownStyleSheet(
-                                  p: TextStyle(color: colors.textPrimary),
-                                  h1: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
-                                  h2: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
-                                  h3: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
-                                  h4: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
-                                  h5: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
-                                  h6: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
-                                  em: TextStyle(color: colors.textPrimary, fontStyle: FontStyle.italic),
-                                  strong: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
-                                  blockquote: TextStyle(color: colors.textSecondary, fontStyle: FontStyle.italic),
-                                  code: TextStyle(color: colors.primary, backgroundColor: colors.background, fontFamily: 'monospace'),
-                                  listBullet: TextStyle(color: colors.textPrimary),
-                                ),
-                              )
-                            : Text(
-                                msg['text'] ?? '',
-                                style: TextStyle(
-                                  color: isUser ? Colors.white : (isError ? colors.expense : colors.textPrimary),
-                                ),
-                              ),
+                        child: _buildMessageContent(msg, isUser, isError, colors),
                       ),
                     );
                   },
                 ),
         ),
-        if (_isLoading)
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Row(
-              children: [
-                SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary)),
-                const SizedBox(width: 8),
-                Text('MoneyPilot is thinking...', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-              ],
-            ),
-          ),
         Container(
           padding: const EdgeInsets.all(16),
           color: colors.surface,
@@ -304,11 +297,13 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
                 ),
                 const SizedBox(width: 8),
                 CircleAvatar(
-                  backgroundColor: colors.primary,
-                  child: IconButton(
-                    icon: const Icon(Icons.send, color: Colors.white, size: 18),
-                    onPressed: _sendMessage,
-                  ),
+                  backgroundColor: _isLoading ? colors.border : colors.primary,
+                  child: _isLoading 
+                      ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colors.textSecondary))
+                      : IconButton(
+                          icon: const Icon(Icons.send, color: Colors.white, size: 18),
+                          onPressed: _sendMessage,
+                        ),
                 ),
               ],
             ),
@@ -324,10 +319,59 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
       backgroundColor: colors.primary.withValues(alpha: 0.1),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      onPressed: () {
+      onPressed: _isLoading ? null : () {
         _controller.text = text;
         _sendMessage();
       },
+    );
+  }
+
+  Widget _buildMessageContent(Map<String, String> msg, bool isUser, bool isError, AppColorsExtension colors) {
+    if (isError) {
+      return AiErrorBubble(
+        errorMessage: msg['text'] ?? '',
+        onRetry: () {
+          // simple retry by sending the last user message
+          if (_messages.isNotEmpty && _messages.last['role'] == 'user') {
+             _controller.text = _messages.last['text'] ?? '';
+             _messages.removeLast(); // remove the error
+             _messages.removeLast(); // remove the user msg so it re-adds
+             _sendMessage();
+          }
+        },
+        onOpenSettings: () => context.push('/settings/ai'),
+      );
+    }
+    
+    if (!isUser) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MarkdownBody(
+            data: msg['text'] ?? '',
+            styleSheet: MarkdownStyleSheet(
+              p: TextStyle(color: colors.textPrimary),
+              h1: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+              h2: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+              h3: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+              h4: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+              h5: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+              h6: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+              em: TextStyle(color: colors.textPrimary, fontStyle: FontStyle.italic),
+              strong: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+              blockquote: TextStyle(color: colors.textSecondary, fontStyle: FontStyle.italic),
+              code: TextStyle(color: colors.primary, backgroundColor: colors.background, fontFamily: 'monospace'),
+              listBullet: TextStyle(color: colors.textPrimary),
+            ),
+          ),
+          AiActionButtons(text: msg['text'] ?? ''),
+        ],
+      );
+    }
+
+    return Text(
+      msg['text'] ?? '',
+      style: const TextStyle(color: Colors.white),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../features/categories/providers/categories_provider.dart';
 import '../searchable_picker.dart';
 import '../../theme/app_colors_extension.dart';
+import '../../utils/icon_mapper.dart';
 
 class CategoryPickerField extends ConsumerWidget {
   final String? selectedCategoryId;
@@ -29,11 +30,22 @@ class CategoryPickerField extends ConsumerWidget {
 
         return InkWell(
           onTap: () async {
-            final items = categories.map((c) => SearchablePickerItem<String>(
-              value: c.id,
-              label: c.name,
-              leading: Icon(FluentIcons.grid_24_regular, color: colors.primary),
-            )).toList();
+            final items = categories.map((c) {
+              final catColor = Color(c.color);
+              return SearchablePickerItem<String>(
+                value: c.id,
+                label: c.name,
+                leading: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: catColor.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(IconMapper.getIcon(c.icon), color: catColor, size: 16),
+                ),
+              );
+            }).toList();
 
             final selected = await SearchablePicker.show<String>(
               context: context,
@@ -50,7 +62,9 @@ class CategoryPickerField extends ConsumerWidget {
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: 'Category',
-              prefixIcon: Icon(FluentIcons.grid_24_regular, color: colors.textSecondary),
+              prefixIcon: selectedCategory != null
+                  ? Icon(IconMapper.getIcon(selectedCategory.icon), color: Color(selectedCategory.color))
+                  : Icon(FluentIcons.grid_24_regular, color: colors.textSecondary),
               suffixIcon: Icon(FluentIcons.chevron_down_24_regular, color: colors.textSecondary),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),

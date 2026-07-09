@@ -85,7 +85,7 @@ final insightsProvider = FutureProvider<List<InsightCardData>>((ref) async {
         percentage: wastePct,
         severity: InsightSeverity.danger,
         actionLabel: 'Review Waste',
-        actionRoute: '/transactions', // In future we can add ?filter=waste
+        actionRoute: '/transactions?needWantType=waste',
         createdAt: now,
         icon: Icons.delete_outline,
       ));

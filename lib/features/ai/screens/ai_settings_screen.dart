@@ -17,9 +17,14 @@ class AiSettingsScreen extends ConsumerStatefulWidget {
 
 class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   final _keyController = TextEditingController();
+  final _customModelController = TextEditingController();
   bool _isTestingConnection = false;
   bool _isLoadingModels = false;
-  List<String> _availableModels = ['gemini-2.5-flash'];
+  bool _useCustomModel = false;
+  List<GeminiModel> _availableModels = [];
+  String? _modelLoadError;
+  String? _lastTestResult;
+  String? _lastTestModel;
 
   @override
   void initState() {
@@ -33,21 +38,31 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   }
 
   Future<void> _fetchModels(String apiKey) async {
-    setState(() => _isLoadingModels = true);
+    setState(() {
+      _isLoadingModels = true;
+      _modelLoadError = null;
+    });
     try {
       final service = ref.read(geminiServiceProvider);
       final models = await service.getAvailableModels(apiKey);
       if (mounted) {
         setState(() {
-          _availableModels = models.isEmpty ? ['gemini-2.5-flash'] : models;
+          _availableModels = models;
+          _modelLoadError = null;
         });
+        // If current model is not in the fetched list, auto-select the first available
         final settings = ref.read(aiSettingsProvider).value;
-        if (settings != null && !_availableModels.contains(settings.modelId)) {
-          ref.read(aiSettingsProvider.notifier).setModelId(_availableModels.first);
+        if (settings != null && !_availableModels.any((m) => m.id == settings.modelId)) {
+          ref.read(aiSettingsProvider.notifier).setModelId(_availableModels.first.id);
         }
       }
     } catch (e) {
-      // ignore errors, fallback to existing models
+      if (mounted) {
+        setState(() {
+          _availableModels = [];
+          _modelLoadError = e is GeminiException ? e.message : 'Could not load models.';
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoadingModels = false);
@@ -58,6 +73,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   @override
   void dispose() {
     _keyController.dispose();
+    _customModelController.dispose();
     super.dispose();
   }
 
@@ -67,7 +83,11 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       final service = ref.read(geminiServiceProvider);
       await service.testConnection(apiKey, modelId);
       if (mounted) {
-        AppFeedback.success(context, title: 'Gemini connected', message: 'MoneyPilot can reach Gemini using your API key.');
+        setState(() {
+          _lastTestResult = 'success';
+          _lastTestModel = modelId;
+        });
+        AppFeedback.success(context, title: 'Connected successfully', message: 'Using model: $modelId');
       }
     } catch (e) {
       if (mounted) {
@@ -76,11 +96,62 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           responseBody: e is GeminiException ? e.responseBody : null,
           exception: e,
         );
+        setState(() {
+          _lastTestResult = 'failed';
+          _lastTestModel = modelId;
+        });
         AppFeedback.error(context, title: 'Connection Failed', message: mappedError);
       }
     } finally {
       if (mounted) {
         setState(() => _isTestingConnection = false);
+      }
+    }
+  }
+
+  Future<void> _confirmClearSettings() async {
+    final colors = context.appColors;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: colors.surface,
+        title: Text('Clear AI Settings?', style: TextStyle(color: colors.textPrimary)),
+        content: Text(
+          'This will remove your saved API key, selected model, and AI connection status from this device.',
+          style: TextStyle(color: colors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel', style: TextStyle(color: colors.textSecondary)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: colors.expense, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await ref.read(aiSettingsProvider.notifier).clearAll();
+        ref.read(aiDiagnosticsProvider.notifier).clear();
+        setState(() {
+          _availableModels = [];
+          _modelLoadError = null;
+          _lastTestResult = null;
+          _lastTestModel = null;
+          _useCustomModel = false;
+        });
+        if (mounted) {
+          AppFeedback.success(context, title: 'AI settings cleared');
+        }
+      } catch (e) {
+        if (mounted) {
+          AppFeedback.error(context, title: 'Error', message: 'Could not clear AI settings. Please try again.');
+        }
       }
     }
   }
@@ -100,7 +171,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       body: settingsAsync.when(
         data: (settings) => _buildBody(context, settings, colors),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e', style: TextStyle(color: colors.expense))),
+        error: (e, _) => Center(child: Text('Error loading settings.', style: TextStyle(color: colors.expense))),
       ),
     );
   }
@@ -111,7 +182,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Enable AI
+          // ─── Enable AI ───
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -122,13 +193,15 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Enable AI Assistance', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-                    const SizedBox(height: 4),
-                    Text('Unlock optional intelligence features', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Enable AI Assistance', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 4),
+                      Text('Unlock optional intelligence features', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                    ],
+                  ),
                 ),
                 Switch(
                   value: settings.isEnabled,
@@ -144,7 +217,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           if (settings.isEnabled) ...[
             const SizedBox(height: 24),
             
-            // Privacy Notice
+            // ─── Privacy Notice ───
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -168,8 +241,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Provider
-            Text('AI PROVIDER', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+            // ─── AI PROVIDER ───
+            _buildSectionHeader('AI PROVIDER', colors),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -199,8 +272,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             ),
             const SizedBox(height: 24),
 
-            // API Key
-            Text('API KEY (STORED SECURELY)', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+            // ─── API KEY ───
+            _buildSectionHeader('API KEY', colors),
             const SizedBox(height: 12),
             if (settings.apiKey != null && settings.apiKey!.isNotEmpty)
               Container(
@@ -218,11 +291,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('API Key is configured', style: TextStyle(color: colors.textPrimary)),
+                          Text('API Key saved', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
                           Text(
-                            settings.apiKey != null && settings.apiKey!.length > 4 
-                                ? 'AIza...${settings.apiKey!.substring(settings.apiKey!.length - 4)}'
-                                : '***',
+                            _maskKey(settings.apiKey!),
                             style: TextStyle(color: colors.textSecondary, fontSize: 12),
                           ),
                         ],
@@ -231,8 +302,12 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                     TextButton(
                       onPressed: () {
                         ref.read(aiSettingsProvider.notifier).clearApiKey();
+                        setState(() {
+                          _availableModels = [];
+                          _modelLoadError = null;
+                        });
                       },
-                      child: Text('Clear', style: TextStyle(color: colors.expense)),
+                      child: Text('Edit Key', style: TextStyle(color: colors.primary)),
                     ),
                   ],
                 ),
@@ -277,48 +352,15 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
               
             const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Model ID', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-                if (settings.apiKey != null)
-                  TextButton.icon(
-                    onPressed: _isLoadingModels ? null : () => _fetchModels(settings.apiKey!),
-                    icon: _isLoadingModels 
-                        ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary))
-                        : Icon(Icons.refresh, size: 16, color: colors.primary),
-                    label: Text('Refresh', style: TextStyle(color: colors.primary)),
-                  )
-              ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: colors.border),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _availableModels.contains(settings.modelId) ? settings.modelId : _availableModels.first,
-                  dropdownColor: colors.surface,
-                  icon: Icon(Icons.arrow_drop_down, color: colors.textSecondary),
-                  isExpanded: true,
-                  style: TextStyle(color: colors.textPrimary, fontSize: 16),
-                  items: _availableModels.map((model) {
-                    return DropdownMenuItem(value: model, child: Text(model));
-                  }).toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      ref.read(aiSettingsProvider.notifier).setModelId(val);
-                    }
-                  },
-                ),
-              ),
-            ),
+
+            // ─── GEMINI MODELS ───
+            _buildSectionHeader('GEMINI MODELS', colors),
+            const SizedBox(height: 12),
+            _buildModelsSection(settings, colors),
             const SizedBox(height: 24),
-            Text('CONTEXT MODE', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+
+            // ─── CONTEXT MODE ───
+            _buildSectionHeader('CONTEXT MODE', colors),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -373,7 +415,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             ),
             if (settings.mode == AiContextMode.fullData) ...[
               const SizedBox(height: 24),
-              Text('FULL DATA TRANSACTION LIMIT', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+              _buildSectionHeader('FULL DATA TRANSACTION LIMIT', colors),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -427,6 +469,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
             ],
             const SizedBox(height: 24),
+
+            // ─── CONNECTION TEST ───
+            _buildSectionHeader('CONNECTION TEST', colors),
+            const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: (settings.apiKey != null && !_isTestingConnection) ? () {
                 _testConnection(settings.apiKey!, settings.modelId);
@@ -442,10 +488,44 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 side: BorderSide(color: settings.apiKey != null ? colors.primary : colors.border),
               ),
             ),
+            if (_lastTestResult != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: (_lastTestResult == 'success' ? colors.income : colors.expense).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _lastTestResult == 'success' ? Icons.check_circle : Icons.error,
+                      color: _lastTestResult == 'success' ? colors.income : colors.expense,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _lastTestResult == 'success' ? 'Connected successfully' : 'Connection failed',
+                            style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                          if (_lastTestModel != null)
+                            Text('Model: $_lastTestModel', style: TextStyle(color: colors.textSecondary, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             
+            // ─── DIAGNOSTICS (DEBUG) ───
             if (kDebugMode) ...[
               const SizedBox(height: 32),
-              Text('AI DIAGNOSTICS (DEBUG ONLY)', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+              _buildSectionHeader('AI DIAGNOSTICS (DEBUG ONLY)', colors),
               const SizedBox(height: 12),
               Consumer(
                 builder: (context, ref, child) {
@@ -463,6 +543,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                         _buildDiagnosticRow('API Key Set:', settings.apiKey != null && settings.apiKey!.isNotEmpty ? 'Yes' : 'No', colors),
                         _buildDiagnosticRow('Masked Key:', settings.apiKey != null && settings.apiKey!.isNotEmpty ? _maskKey(settings.apiKey!) : 'N/A', colors),
                         _buildDiagnosticRow('Selected Model:', settings.modelId, colors),
+                        _buildDiagnosticRow('Models Loaded:', _availableModels.length.toString(), colors),
                         _buildDiagnosticRow('Context Mode:', settings.mode == AiContextMode.fullData ? 'Full Data' : 'Safe Summary', colors),
                         _buildDiagnosticRow('Tx Limit:', settings.transactionLimit.toString(), colors),
                         const Divider(height: 24),
@@ -477,11 +558,185 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   );
                 },
               ),
-            ]
+            ],
+
+            // ─── DANGER ZONE ───
+            const SizedBox(height: 32),
+            _buildSectionHeader('DANGER ZONE', colors),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _confirmClearSettings,
+              icon: Icon(Icons.delete_forever, color: colors.expense),
+              label: Text('Clear All AI Settings', style: TextStyle(color: colors.expense)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colors.expense,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                side: BorderSide(color: colors.expense.withValues(alpha: 0.5)),
+              ),
+            ),
           ],
         ],
       ),
     );
+  }
+
+  // ─── Models Section ───
+  Widget _buildModelsSection(AiSettings settings, AppColorsExtension colors) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Current model + refresh
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Selected Model', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+              if (settings.apiKey != null)
+                TextButton.icon(
+                  onPressed: _isLoadingModels ? null : () => _fetchModels(settings.apiKey!),
+                  icon: _isLoadingModels 
+                      ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary))
+                      : Icon(Icons.refresh, size: 16, color: colors.primary),
+                  label: Text('Refresh', style: TextStyle(color: colors.primary, fontSize: 12)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          // Loading state
+          if (_isLoadingModels) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+          ],
+
+          // Error state
+          if (_modelLoadError != null) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.expense.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline, color: colors.expense, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _modelLoadError!,
+                      style: TextStyle(color: colors.expense, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          // Model dropdown
+          if (!_useCustomModel) ...[
+            if (_availableModels.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: colors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.border),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _availableModels.any((m) => m.id == settings.modelId) ? settings.modelId : _availableModels.first.id,
+                    dropdownColor: colors.surface,
+                    icon: Icon(Icons.arrow_drop_down, color: colors.textSecondary),
+                    isExpanded: true,
+                    style: TextStyle(color: colors.textPrimary, fontSize: 14),
+                    items: _availableModels.map((model) {
+                      return DropdownMenuItem(
+                        value: model.id,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(model.displayName, overflow: TextOverflow.ellipsis),
+                            Text(model.id, style: TextStyle(color: colors.textSecondary, fontSize: 11)),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        ref.read(aiSettingsProvider.notifier).setModelId(val);
+                      }
+                    },
+                  ),
+                ),
+              ),
+              if (_availableModels.length == 1) ...[
+                const SizedBox(height: 8),
+                Text('Only one compatible model found.', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+              ],
+            ] else if (!_isLoadingModels && _modelLoadError == null) ...[
+              Text(
+                settings.modelId,
+                style: TextStyle(color: colors.textPrimary, fontSize: 14),
+              ),
+            ],
+          ] else ...[
+            // Custom model entry
+            TextField(
+              controller: _customModelController,
+              style: TextStyle(color: colors.textPrimary),
+              decoration: InputDecoration(
+                hintText: 'e.g. gemini-2.5-flash',
+                hintStyle: TextStyle(color: colors.textSecondary),
+                filled: true,
+                fillColor: colors.background,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: colors.border)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: colors.border)),
+                suffixIcon: IconButton(
+                  icon: Icon(Icons.check, color: colors.primary),
+                  onPressed: () {
+                    final val = _customModelController.text.trim();
+                    if (val.isNotEmpty) {
+                      ref.read(aiSettingsProvider.notifier).setModelId(val);
+                      _customModelController.clear();
+                    }
+                  },
+                ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 12),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _useCustomModel = !_useCustomModel;
+                if (_useCustomModel) {
+                  _customModelController.text = settings.modelId;
+                }
+              });
+            },
+            child: Text(
+              _useCustomModel ? '← Use model list' : 'Use custom model ID',
+              style: TextStyle(color: colors.primary, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Helpers ───
+  Widget _buildSectionHeader(String title, AppColorsExtension colors) {
+    return Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2));
   }
 
   String _maskKey(String key) {

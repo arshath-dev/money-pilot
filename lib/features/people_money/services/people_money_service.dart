@@ -33,12 +33,13 @@ class PeopleMoneyService {
     String? note,
     String? linkedClientId,
     String? linkedTravelId,
+    String? linkedPendingPaymentId,
   }) async {
     final String txId = const Uuid().v4();
     TransactionModel tx;
     PendingPaymentModel? pendingRecord;
 
-    bool isIncome = direction == 'gave_me' || direction == 'they_owe';
+    bool isIncome = direction == 'gave_me' || direction == 'i_owe';
 
     if (isIncome) {
       tx = TransactionModel(
@@ -58,6 +59,7 @@ class PeopleMoneyService {
         repaymentStatus: repaymentStatus,
         linkedClientId: linkedClientId,
         linkedTravelId: linkedTravelId,
+        linkedPendingPaymentId: linkedPendingPaymentId,
       );
 
       // If they gave me money and I NEED TO REPAY, it's a PAYABLE
@@ -94,6 +96,7 @@ class PeopleMoneyService {
         repaymentStatus: repaymentStatus,
         linkedClientId: linkedClientId,
         linkedTravelId: linkedTravelId,
+        linkedPendingPaymentId: linkedPendingPaymentId,
       );
 
       // If I gave them money and THEY NEED TO REPAY ME, it's a RECEIVABLE
@@ -114,7 +117,12 @@ class PeopleMoneyService {
       }
     }
 
-    if (pendingRecord != null) {
+    if (linkedPendingPaymentId != null) {
+      await _repo.settlePendingPayment(linkedPendingPaymentId, tx);
+      if (pendingRecord != null) {
+        await _pendingRepo.insertPendingPayment(pendingRecord);
+      }
+    } else if (pendingRecord != null) {
       await _repo.insertTransactionWithBalanceUpdate(tx);
       await _pendingRepo.insertPendingPayment(pendingRecord);
     } else {

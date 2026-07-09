@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../providers/people_money_provider.dart';
 
 class PeopleMoneyScreen extends ConsumerWidget {
@@ -232,19 +233,52 @@ class PeopleMoneyScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    if (ledger.totalReceived > 0)
-                      _buildMetric('Received', ledger.totalReceived, colors.income, colors),
-                    if (ledger.iOwe > 0)
-                      _buildMetric('I Owe', ledger.iOwe, colors.expense, colors),
-                    if (ledger.owesMe > 0)
-                      _buildMetric('Owes Me', ledger.owesMe, colors.income, colors),
-                    if (ledger.uncertain > 0)
-                      _buildMetric('Uncertain', ledger.uncertain, colors.budgetWarning, colors),
-                    if (ledger.totalReceived == 0 && ledger.iOwe == 0 && ledger.owesMe == 0 && ledger.uncertain == 0)
+                    if (ledger.netBalance != 0)
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.3)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ledger.netBalance > 0 ? 'Owes You' : 'You Owe',
+                                style: TextStyle(
+                                  color: ledger.netBalance > 0 ? colors.income : colors.expense,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                CurrencyFormatter.format(ledger.netBalance.abs()),
+                                style: TextStyle(
+                                  color: ledger.netBalance > 0 ? colors.income : colors.expense,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (ledger.totalReceived == 0 && ledger.iOwe == 0 && ledger.owesMe == 0 && ledger.uncertain == 0)
                       Expanded(
                         child: Text(
                           'No active balance',
                           style: TextStyle(color: colors.textSecondary, fontStyle: FontStyle.italic),
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: Text(
+                          'Settled',
+                          style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -255,17 +289,6 @@ class PeopleMoneyScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildMetric(String label, double amount, Color valueColor, AppColorsExtension colors) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 11, fontWeight: FontWeight.w500)),
-        const SizedBox(height: 4),
-        AmountText(amount: amount, style: TextStyle(color: valueColor, fontSize: 14, fontWeight: FontWeight.bold)),
-      ],
     );
   }
 }

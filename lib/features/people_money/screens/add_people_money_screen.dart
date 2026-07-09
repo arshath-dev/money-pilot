@@ -8,6 +8,9 @@ import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/widgets/amount_input.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/pickers/account_picker_field.dart';
+import '../../../core/widgets/pickers/pending_payment_picker_field.dart';
+import '../../../core/widgets/pickers/client_picker_field.dart';
+import '../../../core/widgets/pickers/travel_picker_field.dart';
 import '../services/people_money_service.dart';
 
 import '../../pending/providers/pending_payments_provider.dart';
@@ -40,6 +43,10 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
   String _moneyNature = 'support';
   String _repaymentStatus = 'not_required';
 
+  String? _linkedPendingPaymentId;
+  String? _linkedClientId;
+  String? _linkedTravelId;
+
   final Map<String, String> _directions = {
     'gave_me': 'They gave me money',
     'i_gave': 'I gave them money',
@@ -63,7 +70,7 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
     'gift': 'Gift',
     'borrowed': 'Borrowed',
     'temporary_help': 'Temporary Help',
-    'repayment_received': 'Repayment Received',
+    'repayment': 'Repayment',
     'split_received': 'Split Received',
     'travel_split': 'Travel Split',
     'client_payment': 'Client Payment',
@@ -133,6 +140,19 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
       return;
     }
 
+    if (_moneyNature == 'repayment' && _linkedPendingPaymentId == null) {
+      AppFeedback.error(context, title: 'Error', message: 'Please select a pending payment to settle');
+      return;
+    }
+    if (_moneyNature == 'client_payment' && _linkedClientId == null) {
+      AppFeedback.error(context, title: 'Error', message: 'Please select a client');
+      return;
+    }
+    if (_moneyNature == 'travel_split' && _linkedTravelId == null) {
+      AppFeedback.error(context, title: 'Error', message: 'Please select a travel trip');
+      return;
+    }
+
     try {
       await ref.read(peopleMoneyServiceProvider).addPeopleMoney(
         direction: _direction,
@@ -145,6 +165,9 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
         repaymentStatus: _repaymentStatus,
         dueDate: _repaymentStatus == 'repayable' ? _dueDate : null,
         note: _noteController.text.trim(),
+        linkedPendingPaymentId: _moneyNature == 'repayment' ? _linkedPendingPaymentId : null,
+        linkedClientId: _moneyNature == 'client_payment' ? _linkedClientId : null,
+        linkedTravelId: _moneyNature == 'travel_split' ? _linkedTravelId : null,
       );
 
       ref.invalidate(peopleLedgerProvider);
@@ -247,7 +270,7 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
               DropdownButtonFormField<String>(
                 initialValue: _moneyNature,
                 decoration: InputDecoration(
-                  labelText: 'Money Nature',
+                  labelText: 'Money Type',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                   prefixIcon: const Icon(FluentIcons.money_24_regular),
                 ),
@@ -259,6 +282,29 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
                 },
               ),
               const SizedBox(height: 24),
+
+              if (_moneyNature == 'repayment') ...[
+                PendingPaymentPickerField(
+                  selectedPendingPaymentId: _linkedPendingPaymentId,
+                  onChanged: (val) => setState(() => _linkedPendingPaymentId = val),
+                ),
+                const SizedBox(height: 24),
+              ],
+              if (_moneyNature == 'client_payment') ...[
+                ClientPickerField(
+                  selectedClientId: _linkedClientId,
+                  onChanged: (val) => setState(() => _linkedClientId = val),
+                ),
+                const SizedBox(height: 24),
+              ],
+              if (_moneyNature == 'travel_split') ...[
+                TravelPickerField(
+                  selectedTravelId: _linkedTravelId,
+                  onChanged: (val) => setState(() => _linkedTravelId = val),
+                ),
+                const SizedBox(height: 24),
+              ],
+
 
               Text('Repayment', style: TextStyle(color: colors.textSecondary, fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),

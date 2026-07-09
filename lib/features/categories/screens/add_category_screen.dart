@@ -9,6 +9,8 @@ import 'package:finance_manager/data/models/category_model.dart';
 import 'package:finance_manager/data/repositories/providers.dart';
 import '../providers/categories_provider.dart';
 
+const _uuid = Uuid();
+
 class AddCategoryScreen extends ConsumerStatefulWidget {
   final String? categoryId;
   final String? initialType;
@@ -83,13 +85,29 @@ class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
 
     try {
       final repo = ref.read(categoryRepositoryProvider);
+      final categories = await repo.getCategories();
+      final name = _nameController.text.trim();
+      
+      final exists = categories.any((c) => 
+        c.name.toLowerCase() == name.toLowerCase() && 
+        c.id != widget.categoryId
+      );
+
+      if (exists) {
+        if (mounted) {
+          AppFeedback.error(context, title: 'Error', message: 'A category with this name already exists.');
+        }
+        setState(() => _isLoading = false);
+        return;
+      }
+
       final now = DateTime.now();
 
       if (widget.categoryId == null) {
         // Create new category
         final newCategory = CategoryModel(
-          id: const Uuid().v4(),
-          name: _nameController.text.trim(),
+          id: _uuid.v4(),
+          name: name,
           type: _type,
           icon: _icon,
           color: _color,

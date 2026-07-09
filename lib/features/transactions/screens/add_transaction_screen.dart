@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/services/money_rules_service.dart';
-
+import '../services/smart_transaction_suggestion_service.dart';
+import '../models/transaction_suggestion_model.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/widgets/amount_input.dart';
 import '../../../core/widgets/pickers/account_picker_field.dart';
@@ -19,6 +19,7 @@ import '../../../core/widgets/pickers/project_picker_field.dart';
 import '../../../core/widgets/pickers/bill_picker_field.dart';
 import '../../../core/widgets/pickers/subscription_picker_field.dart';
 import '../../../core/widgets/pickers/goal_picker_field.dart';
+import '../../../core/widgets/pickers/pending_payment_picker_field.dart';
 
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
@@ -35,6 +36,7 @@ import '../../investments/providers/investments_provider.dart';
 import '../../business/providers/clients_provider.dart';
 import '../../business/providers/projects_provider.dart';
 import '../../cash_audit/providers/cash_audits_provider.dart';
+import '../../people_money/providers/people_money_provider.dart';
 
 import '../../calendar/providers/spending_calendar_provider.dart';
 import '../../forecast/providers/forecast_provider.dart';
@@ -43,6 +45,7 @@ import '../../business/providers/business_analytics_provider.dart';
 import '../models/money_action_config.dart';
 import '../widgets/action_picker_bottom_sheet.dart';
 import 'smart_add_dialog.dart';
+import '../../voice/widgets/voice_transaction_dialog.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 
 class AddTransactionScreen extends ConsumerStatefulWidget {
@@ -127,9 +130,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   String? _linkedGoalId;
 
   bool _isSaving = false;
+  TransactionModel? _oldTxn;
   
   Timer? _debounce;
-  MoneyRuleSuggestion? _currentSuggestion;
+  TransactionSuggestion? _currentSuggestion;
 
   @override
   void initState() {
@@ -158,6 +162,49 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     _linkedGoalId = widget.linkedGoalId;
 
     _titleController.addListener(_onTitleChanged);
+    
+    if (widget.transactionIdToEdit != null) {
+      _loadTransactionToEdit();
+    }
+  }
+
+  Future<void> _loadTransactionToEdit() async {
+    try {
+      final repo = ref.read(transactionRepositoryProvider);
+      final tx = await repo.getTransactionById(widget.transactionIdToEdit!);
+      if (tx == null) return;
+      
+      if (mounted) {
+        setState(() {
+          _oldTxn = tx;
+          _amountController.text = tx.amount.toString();
+          _titleController.text = tx.title ?? '';
+          _noteController.text = tx.note ?? '';
+          _selectedAction = MoneyActionConfig.getActionById(tx.moneyAction) 
+              ?? allMoneyActionConfigs.firstWhere((a) => a.id == 'normal_expense');
+          _selectedDate = tx.date;
+          _accountId = tx.accountId;
+          _toAccountId = tx.toAccountId;
+          _categoryId = tx.categoryId;
+          _lifeArea = tx.lifeArea;
+          _needWantType = tx.needWantType;
+          _spendingNature = tx.spendingNature;
+          _satisfaction = tx.satisfaction;
+          
+          _linkedBillId = tx.linkedBillId;
+          _linkedSubscriptionId = tx.linkedSubscriptionId;
+          _linkedInvestmentId = tx.linkedInvestmentId;
+          _linkedWishlistId = tx.linkedWishlistId;
+          _linkedPendingPaymentId = tx.linkedPendingPaymentId;
+          _linkedTravelId = tx.linkedTravelId;
+          _linkedTravelBookingId = tx.linkedTravelBookingId;
+          _linkedClientId = tx.linkedClientId;
+          _linkedProjectId = tx.linkedProjectId;
+        });
+      }
+    } catch (e) {
+      // Ignored for now
+    }
   }
 
   void _onTitleChanged() {
@@ -168,8 +215,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         if (mounted) setState(() => _currentSuggestion = null);
         return;
       }
-      final svc = ref.read(moneyRulesServiceProvider);
-      final suggestion = await svc.evaluateTitle(title);
+      final svc = ref.read(smartTransactionSuggestionProvider);
+      final suggestion = await svc.suggest(title);
       if (mounted) {
         setState(() => _currentSuggestion = suggestion);
       }
@@ -184,13 +231,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (_currentSuggestion!.needWantType != null) _needWantType = _currentSuggestion!.needWantType;
       if (_currentSuggestion!.spendingNature != null) _spendingNature = _currentSuggestion!.spendingNature;
       if (_currentSuggestion!.accountId != null) _accountId = _currentSuggestion!.accountId;
+      if (_currentSuggestion!.linkedClientId != null) _linkedClientId = _currentSuggestion!.linkedClientId;
+      if (_currentSuggestion!.linkedProjectId != null) _linkedProjectId = _currentSuggestion!.linkedProjectId;
+      if (_currentSuggestion!.linkedTravelId != null) _linkedTravelId = _currentSuggestion!.linkedTravelId;
       if (_currentSuggestion!.moneyAction != null) {
         _selectedAction = allMoneyActionConfigs.firstWhere((a) => a.id == _currentSuggestion!.moneyAction, orElse: () => _selectedAction);
       }
       _currentSuggestion = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Rule applied successfully!'),
+      content: const Text('Suggestion applied successfully!'),
       backgroundColor: context.appColors.primary,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 2),
@@ -295,6 +345,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _showError('Please select a goal');
       return;
     }
+    if (_selectedAction.requiresPendingPayment && _linkedPendingPaymentId == null) {
+      _showError('Please select a pending payment to settle');
+      return;
+    }
 
     setState(() => _isSaving = true);
 
@@ -326,7 +380,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         linkedTravelBookingId: _linkedTravelBookingId,
         linkedClientId: _linkedClientId,
         linkedProjectId: _linkedProjectId,
-        createdAt: DateTime.now(),
+        peopleMoneyNature: _oldTxn?.peopleMoneyNature,
+        repaymentStatus: _oldTxn?.repaymentStatus,
+        receivedFromName: _oldTxn?.receivedFromName,
+        receivedFromType: _oldTxn?.receivedFromType,
+        paidToName: _oldTxn?.paidToName,
+        paidToType: _oldTxn?.paidToType,
+        createdAt: _oldTxn?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       );
 
@@ -388,6 +448,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     ref.invalidate(clientsProvider);
     ref.invalidate(projectsProvider);
     ref.invalidate(cashAuditsProvider);
+    ref.invalidate(peopleLedgerProvider);
+    ref.invalidate(peopleMoneySummaryProvider);
   }
 
   void _showError(String message) {
@@ -414,6 +476,35 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       appBar: AppBar(
         title: Text(widget.transactionIdToEdit != null ? 'Edit Transaction' : 'Add Transaction', style: const TextStyle(fontWeight: FontWeight.w600)),
         actions: [
+          IconButton(
+            onPressed: () async {
+              final result = await showDialog<Map<String, dynamic>>(
+                context: context,
+                builder: (ctx) => const VoiceTransactionDialog(),
+              );
+              if (result != null && result.isNotEmpty) {
+                setState(() {
+                  if (result['title'] != null) _titleController.text = result['title'];
+                  if (result['amount'] != null) {
+                    _amountController.text = (result['amount'] as num).toDouble().toString();
+                  }
+                  if (result['type'] != null) {
+                    final type = result['type'].toString().toLowerCase();
+                    if (type == 'income') {
+                      _selectedAction = allMoneyActionConfigs.firstWhere((a) => a.id == 'normal_income');
+                    } else if (type == 'transfer') {
+                      _selectedAction = allMoneyActionConfigs.firstWhere((a) => a.id == 'bank_transfer');
+                    } else {
+                      _selectedAction = allMoneyActionConfigs.firstWhere((a) => a.id == 'normal_expense');
+                    }
+                  }
+                  if (result['note'] != null) _noteController.text = result['note'];
+                });
+              }
+            },
+            icon: Icon(FluentIcons.mic_24_regular, color: colors.primary),
+            tooltip: 'Voice Add',
+          ),
           TextButton.icon(
             onPressed: _openSmartAdd,
             icon: Icon(Icons.auto_awesome, color: colors.primary, size: 18),
@@ -622,6 +713,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               GoalPickerField(selectedGoalId: _linkedGoalId, onChanged: (val) => setState(() => _linkedGoalId = val)),
               const SizedBox(height: 16),
             ],
+            if (_selectedAction.requiresPendingPayment) ...[
+              PendingPaymentPickerField(selectedPendingPaymentId: _linkedPendingPaymentId, onChanged: (val) => setState(() => _linkedPendingPaymentId = val)),
+              const SizedBox(height: 16),
+            ],
 
             InkWell(
               onTap: () async {
@@ -669,17 +764,26 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(FluentIcons.bot_20_regular, color: context.appColors.primary, size: 20),
+                        Icon(Icons.auto_awesome, color: context.appColors.primary, size: 20),
                         const SizedBox(width: 8),
-                        Text('Rule matched: ${_currentSuggestion!.ruleName}', style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
+                        Expanded(
+                          child: Text(
+                            'MoneyPilot suggests: ${_currentSuggestion!.reason}',
+                            style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Suggested: '
-                      '${_currentSuggestion!.categoryId != null ? 'Category, ' : ''}'
-                      '${_currentSuggestion!.lifeArea != null ? 'Life Area, ' : ''}'
-                      '${_currentSuggestion!.moneyAction != null ? 'Money Action' : ''}'
+                      '${_currentSuggestion!.categoryName != null ? '${_currentSuggestion!.categoryName}, ' : ''}'
+                      '${_currentSuggestion!.lifeArea != null ? '${_currentSuggestion!.lifeArea}, ' : ''}'
+                      '${_currentSuggestion!.needWantType != null ? '${_currentSuggestion!.needWantType}, ' : ''}'
+                      '${_currentSuggestion!.moneyAction != null ? 'Action, ' : ''}'
+                      '${_currentSuggestion!.accountId != null ? 'Account, ' : ''}'
+                      '${_currentSuggestion!.receivedFromName != null ? 'From ${_currentSuggestion!.receivedFromName}, ' : ''}'
+                      '${_currentSuggestion!.paidToName != null ? 'To ${_currentSuggestion!.paidToName}, ' : ''}'
                       .replaceAll(RegExp(r', $'), ''),
                       style: TextStyle(color: context.appColors.textSecondary, fontSize: 13),
                     ),
