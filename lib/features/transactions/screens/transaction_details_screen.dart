@@ -22,6 +22,7 @@ import '../../wishlist/providers/wishlist_provider.dart';
 import '../../investments/providers/investments_provider.dart';
 import '../../life_areas/providers/life_areas_provider.dart';
 import '../../people_money/providers/people_money_provider.dart';
+import '../../search/providers/global_search_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../utils/transaction_mapper.dart';
 import '../../../data/models/category_model.dart';
@@ -193,6 +194,11 @@ class TransactionDetailsScreen extends ConsumerWidget {
                 ref.invalidate(transactionsProvider);
                 ref.invalidate(peopleLedgerProvider);
                 ref.invalidate(peopleMoneySummaryProvider);
+                ref.invalidate(recentTransactionsProvider);
+                ref.invalidate(currentMonthSummaryProvider);
+                ref.invalidate(globalSearchProvider);
+                ref.invalidate(accountsProvider);
+                ref.invalidate(totalBalanceProvider);
                 
                 if (context.mounted) {
                   context.pop();

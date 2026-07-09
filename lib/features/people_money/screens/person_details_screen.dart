@@ -16,6 +16,7 @@ import '../../calendar/providers/spending_calendar_provider.dart';
 import '../../forecast/providers/forecast_provider.dart';
 import '../providers/people_money_provider.dart';
 import '../services/people_money_service.dart';
+import '../../search/providers/global_search_provider.dart';
 
 class PersonDetailsScreen extends ConsumerStatefulWidget {
   final String personKey;
@@ -49,6 +50,14 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
     ref.invalidate(totalBalanceProvider);
     ref.invalidate(spendingCalendarProvider);
     ref.invalidate(forecastProvider);
+    // Add additional targets for Dashboard and other screens
+    ref.invalidate(recentTransactionsProvider);
+    ref.invalidate(currentMonthSummaryProvider);
+    ref.invalidate(globalSearchProvider);
+    // ref.invalidate(analyticsProvider); 
+    // ref.invalidate(cashFlowProvider);
+    // ref.invalidate(incomeCalendarProvider);
+    // ref.invalidate(insightsProvider);
   }
 
   Future<void> _deleteTransaction(TransactionModel tx) async {

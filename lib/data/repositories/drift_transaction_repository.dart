@@ -24,6 +24,8 @@ class DriftTransactionRepository implements TransactionRepository {
   }) async {
     final query = _db.select(_db.transactions);
     
+    query.where((tbl) => tbl.deletedAt.isNull());
+    
     if (startDate != null) {
       query.where((tbl) => tbl.date.isBiggerOrEqualValue(startDate));
     }
@@ -87,8 +89,11 @@ class DriftTransactionRepository implements TransactionRepository {
 
   @override
   Future<void> deleteTransaction(String id) async {
-    await (_db.delete(_db.transactions)..where((tbl) => tbl.id.equals(id)))
-        .go();
+    await (_db.update(_db.transactions)..where((tbl) => tbl.id.equals(id)))
+        .write(TransactionsCompanion(
+          deletedAt: Value(DateTime.now()),
+          updatedAt: Value(DateTime.now()),
+        ));
   }
 
   @override
@@ -119,11 +124,30 @@ class DriftTransactionRepository implements TransactionRepository {
       final row = await query.getSingleOrNull();
       if (row == null) return;
 
+      if (row.linkedPendingPaymentId != null) {
+        final pendingQuery = _db.select(_db.pendingPayments)
+          ..where((tbl) => tbl.id.equals(row.linkedPendingPaymentId!));
+        final pending = await pendingQuery.getSingleOrNull();
+        if (pending != null) {
+          final newRemaining = (pending.remainingAmount ?? pending.amount) + row.amount;
+          final newStatus = newRemaining >= pending.amount ? 'pending' : 'partial';
+          await (_db.update(_db.pendingPayments)..where((tbl) => tbl.id.equals(pending.id)))
+              .write(PendingPaymentsCompanion(
+                remainingAmount: Value(newRemaining),
+                status: Value(newStatus),
+                updatedAt: Value(DateTime.now()),
+              ));
+        }
+      }
+
       await _reverseBalanceEffect(
           row.type, row.amount, row.accountId, row.toAccountId);
 
-      await (_db.delete(_db.transactions)..where((tbl) => tbl.id.equals(id)))
-          .go();
+      await (_db.update(_db.transactions)..where((tbl) => tbl.id.equals(id)))
+          .write(TransactionsCompanion(
+            deletedAt: Value(DateTime.now()),
+            updatedAt: Value(DateTime.now()),
+          ));
     });
   }
 
