@@ -11,7 +11,6 @@ import '../../transactions/providers/transactions_display_provider.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/today_action_provider.dart';
 import '../../voice/widgets/voice_transaction_dialog.dart';
-import '../../transactions/screens/add_transaction_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -72,20 +71,15 @@ class DashboardScreen extends ConsumerWidget {
                         child: IconButton(
                           icon: Icon(FluentIcons.mic_24_regular, color: context.appColors.primary),
                           onPressed: () async {
-                            final result = await showDialog<Map<String, dynamic>>(
+                            final result = await showDialog<bool>(
                               context: context,
                               builder: (ctx) => const VoiceTransactionDialog(),
                             );
-                            if (result != null && result.isNotEmpty) {
+                            if (result == true) {
                               if (context.mounted) {
-                                Navigator.of(context).push(MaterialPageRoute(
-                                  builder: (ctx) => AddTransactionScreen(
-                                    initialTitle: result['title']?.toString(),
-                                    initialAmount: result['amount'] is num ? (result['amount'] as num).toDouble() : null,
-                                    initialType: result['type']?.toString(),
-                                    initialNote: result['note']?.toString(),
-                                  ),
-                                ));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Transaction saved via Voice Add')),
+                                );
                               }
                             }
                           },

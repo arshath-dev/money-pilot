@@ -86,6 +86,16 @@ final filteredTransactionsProvider = FutureProvider<List<TransactionModel>>((ref
     }).toList();
   }
 
+  // Project ID
+  if (filterState.projectId != null) {
+    transactions = transactions.where((t) => t.linkedProjectId == filterState.projectId).toList();
+  }
+
+  // Client ID
+  if (filterState.clientId != null) {
+    transactions = transactions.where((t) => t.linkedClientId == filterState.clientId).toList();
+  }
+
   // Linked Context Filters
   if (filterState.linkedContextFilters.isNotEmpty) {
     transactions = transactions.where((t) {

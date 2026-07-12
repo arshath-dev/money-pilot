@@ -10,6 +10,7 @@ import '../../../data/repositories/providers.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../providers/subscriptions_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
+import '../../categories/providers/categories_provider.dart';
 
 class AddSubscriptionScreen extends ConsumerStatefulWidget {
   final String? subscriptionId;
@@ -33,6 +34,13 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
   SubscriptionModel? _existingSubscription;
 
   final List<String> _cycles = ['weekly', 'monthly', 'quarterly', 'yearly'];
+  final List<String> _lifeAreas = ['Personal', 'Family', 'Work', 'Health', 'Housing', 'Transportation', 'Leisure', 'Education'];
+  final List<String> _needWantTypes = ['Need', 'Want', 'Saving', 'Investing'];
+
+  String? _selectedCategoryId;
+  String? _selectedLifeArea;
+  String? _selectedNeedWantType;
+  DateTime _startDate = DateTime.now();
 
   @override
   void initState() {
@@ -55,6 +63,10 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
           _nextRenewalDate = sub.nextRenewalDate;
           _billingCycle = sub.billingCycle;
           _selectedAccountId = sub.accountId;
+          _selectedCategoryId = sub.categoryId;
+          _selectedLifeArea = sub.lifeArea;
+          _selectedNeedWantType = sub.needWantType;
+          if (sub.startDate != null) _startDate = sub.startDate!;
         });
       }
     } catch (e) {
@@ -98,6 +110,10 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
         billingCycle: _billingCycle,
         status: isEditing ? _existingSubscription!.status : 'active',
         note: _noteController.text.isEmpty ? null : _noteController.text,
+        categoryId: _selectedCategoryId,
+        lifeArea: _selectedLifeArea,
+        needWantType: _selectedNeedWantType,
+        startDate: _startDate,
         createdAt: isEditing ? _existingSubscription!.createdAt : DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -135,9 +151,22 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
     }
   }
 
+  Future<void> _pickStartDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _startDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (date != null) {
+      setState(() => _startDate = date);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(accountsProvider);
+    final categoriesAsync = ref.watch(categoriesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -215,6 +244,64 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
                   ),
                   child: Text(DateFormat.yMMMd().format(_nextRenewalDate)),
                 ),
+              ),
+              const SizedBox(height: 16),
+
+              InkWell(
+                onTap: _pickStartDate,
+                borderRadius: BorderRadius.circular(12),
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: 'Start Date',
+                    prefixIcon: const Icon(FluentIcons.calendar_play_24_regular),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(DateFormat.yMMMd().format(_startDate)),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              categoriesAsync.when(
+                data: (categories) => DropdownButtonFormField<String>(
+                  decoration: InputDecoration(
+                    labelText: 'Category',
+                    prefixIcon: const Icon(FluentIcons.folder_24_regular),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  initialValue: _selectedCategoryId,
+                  items: categories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(),
+                  onChanged: (val) => setState(() => _selectedCategoryId = val),
+                ),
+                loading: () => const CircularProgressIndicator(),
+                error: (e, _) => Text('Error loading categories: $e'),
+              ),
+              const SizedBox(height: 16),
+
+              DropdownButtonFormField<String>(
+                decoration: InputDecoration(
+                  labelText: 'Life Area',
+                  prefixIcon: const Icon(FluentIcons.earth_24_regular),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                initialValue: _selectedLifeArea,
+                items: _lifeAreas.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _selectedLifeArea = val);
+                },
+              ),
+              const SizedBox(height: 16),
+
+              DropdownButtonFormField<String>(
+                decoration: InputDecoration(
+                  labelText: 'Need/Want',
+                  prefixIcon: const Icon(FluentIcons.target_24_regular),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                initialValue: _selectedNeedWantType,
+                items: _needWantTypes.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _selectedNeedWantType = val);
+                },
               ),
               const SizedBox(height: 16),
 

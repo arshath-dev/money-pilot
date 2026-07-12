@@ -11,6 +11,7 @@ import '../providers/wishlist_details_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
+import '../../categories/providers/categories_provider.dart';
 
 
 class WishlistDetailsScreen extends ConsumerWidget {
@@ -73,6 +74,10 @@ class WishlistDetailsScreen extends ConsumerWidget {
   }
 
   Widget _buildContent(BuildContext context, WishlistDetailsState state, WidgetRef ref) {
+    final isBought = state.wishlist.status.toLowerCase() == 'bought' || state.wishlist.status.toLowerCase() == 'purchased';
+    final isCancelled = state.wishlist.status.toLowerCase() == 'cancelled';
+    final isActive = !isBought && !isCancelled && state.wishlist.deletedAt == null;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -82,7 +87,45 @@ class WishlistDetailsScreen extends ConsumerWidget {
           const SizedBox(height: 32),
           _buildMetricsGrid(context, state.wishlist),
           const SizedBox(height: 32),
-          _buildDetailsList(context, state.wishlist),
+          
+          if (isActive) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      await context.push('/add-transaction?type=expense&moneyAction=purchase&linkedWishlistId=${state.wishlist.id}&amount=${state.wishlist.estimatedCost}&title=${Uri.encodeComponent(state.wishlist.itemName)}');
+                      ref.invalidate(wishlistDetailsProvider(wishlistId));
+                      ref.invalidate(wishlistProvider);
+                    },
+                    icon: const Icon(Icons.shopping_bag_outlined, color: Colors.white),
+                    label: const Text('Mark Bought', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: context.appColors.income,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _markCancelled(context, ref, state.wishlist),
+                    icon: const Icon(Icons.cancel_outlined, color: Colors.white),
+                    label: const Text('Cancel Item', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: context.appColors.expense,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+          ],
+          
+          _buildDetailsList(context, state.wishlist, ref),
           if (state.transactions.isNotEmpty) ...[
             const SizedBox(height: 32),
             _buildTransactionsList(context, ref, state.transactions),
@@ -90,6 +133,13 @@ class WishlistDetailsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  void _markCancelled(BuildContext context, WidgetRef ref, WishlistModel wishlist) async {
+    final repo = ref.read(wishlistRepositoryProvider);
+    await repo.updateWishlist(wishlist.copyWith(status: 'cancelled', updatedAt: DateTime.now()));
+    ref.invalidate(wishlistDetailsProvider(wishlist.id));
+    ref.invalidate(wishlistProvider);
   }
 
   Widget _buildHeader(BuildContext context, WishlistModel wishlist) {
@@ -122,6 +172,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
               fontSize: 28,
               fontWeight: FontWeight.bold,
               color: context.appColors.textPrimary,
+              decoration: wishlist.status.toLowerCase() == 'cancelled' ? TextDecoration.lineThrough : null,
             ),
           ),
           const SizedBox(height: 8),
@@ -157,12 +208,16 @@ class WishlistDetailsScreen extends ConsumerWidget {
   }
 
   Color _getStatusColor(BuildContext context, String status) {
-    switch (status) {
+    switch (status.toLowerCase()) {
       case 'planned':
       case 'saving':
+      case 'planning':
         return context.appColors.primary;
       case 'bought':
+      case 'purchased':
         return context.appColors.income;
+      case 'cancelled':
+        return context.appColors.expense;
       default:
         return context.appColors.textSecondary;
     }
@@ -185,7 +240,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: context.appColors.textPrimary.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -217,14 +272,21 @@ class WishlistDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDetailsList(BuildContext context, WishlistModel wishlist) {
+  Widget _buildDetailsList(BuildContext context, WishlistModel wishlist, WidgetRef ref) {
+    String categoryName = 'None';
+    if (wishlist.categoryId != null) {
+      final cats = ref.watch(categoriesProvider).value ?? [];
+      final match = cats.where((c) => c.id == wishlist.categoryId).firstOrNull;
+      if (match != null) categoryName = match.name;
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: context.appColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: context.appColors.textPrimary.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -234,13 +296,31 @@ class WishlistDetailsScreen extends ConsumerWidget {
       child: Column(
         children: [
           _buildDetailRow(context, 'Priority', wishlist.priority.toUpperCase()),
-          const Divider(height: 24),
+          const Divider(height: 16),
+          if (wishlist.needWantType != null) ...[
+            _buildDetailRow(context, 'Type', wishlist.needWantType!.toUpperCase()),
+            const Divider(height: 16),
+          ],
+          _buildDetailRow(context, 'Category', categoryName),
+          const Divider(height: 16),
+          if (wishlist.shop != null) ...[
+            _buildDetailRow(context, 'Shop', wishlist.shop!),
+            const Divider(height: 16),
+          ],
+          if (wishlist.link != null) ...[
+            _buildDetailRow(context, 'Link', wishlist.link!),
+            const Divider(height: 16),
+          ],
+          if (wishlist.note != null) ...[
+            _buildDetailRow(context, 'Note', wishlist.note!),
+            const Divider(height: 16),
+          ],
           _buildDetailRow(
             context, 
             'Target Date', 
             wishlist.targetDate != null ? DateFormatter.formatTransactionDate(wishlist.targetDate!) : 'Not set',
           ),
-          const Divider(height: 24),
+          const Divider(height: 16),
           _buildDetailRow(context, 'Created', DateFormatter.formatTransactionDate(wishlist.createdAt)),
         ],
       ),
@@ -323,7 +403,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: context.appColors.surface,
-        title: Text(hasTransactions ? 'Archive Item?' : 'Delete Item?'),
+        title: Text(hasTransactions ? 'Archive Item?' : 'Delete Item?', style: TextStyle(color: context.appColors.textPrimary)),
         content: Text(
           hasTransactions
               ? 'This wishlist item has linked transactions (e.g., it was bought). To preserve financial records, it will be archived instead of permanently deleted.'
@@ -358,7 +438,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
                 context.pop(); // go back
               }
             },
-            child: Text(hasTransactions ? 'Archive' : 'Delete', style: TextStyle(color: context.appColors.textPrimary)),
+            child: Text(hasTransactions ? 'Archive' : 'Delete', style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),

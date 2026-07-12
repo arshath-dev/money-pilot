@@ -35,6 +35,11 @@ class DriftSubscriptionRepository implements SubscriptionRepository {
       accountId: item.accountId,
       createdAt: Value(item.createdAt),
       updatedAt: Value(item.updatedAt ?? item.createdAt),
+      categoryId: Value(item.categoryId),
+      lifeArea: Value(item.lifeArea),
+      needWantType: Value(item.needWantType),
+      startDate: Value(item.startDate),
+      cancelledDate: Value(item.cancelledDate),
     ));
   }
 
@@ -52,6 +57,11 @@ class DriftSubscriptionRepository implements SubscriptionRepository {
       createdAt: Value(item.createdAt),
       updatedAt: Value(item.updatedAt ?? DateTime.now()),
       deletedAt: Value(item.deletedAt),
+      categoryId: Value(item.categoryId),
+      lifeArea: Value(item.lifeArea),
+      needWantType: Value(item.needWantType),
+      startDate: Value(item.startDate),
+      cancelledDate: Value(item.cancelledDate),
     ));
   }
 
@@ -75,6 +85,11 @@ class DriftSubscriptionRepository implements SubscriptionRepository {
       createdAt: result.createdAt,
       updatedAt: result.updatedAt,
       deletedAt: result.deletedAt,
+      categoryId: result.categoryId,
+      lifeArea: result.lifeArea,
+      needWantType: result.needWantType,
+      startDate: result.startDate,
+      cancelledDate: result.cancelledDate,
     );
   }
 }

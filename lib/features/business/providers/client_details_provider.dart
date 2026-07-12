@@ -4,13 +4,17 @@ import '../../../data/models/project_model.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/models/pending_payment_model.dart';
 import '../../../data/repositories/providers.dart';
+import '../../transactions/providers/transactions_provider.dart';
+import '../../pending/providers/pending_payments_provider.dart';
 
 class ClientDetails {
   final ClientModel client;
   final List<ProjectModel> projects;
   final List<TransactionModel> transactions;
   final List<PendingPaymentModel> pendingPayments;
-  final double totalPaid;
+  final double totalReceived;
+  final double totalExpenses;
+  final double profit;
   final double totalPending;
   final double overdueAmount;
   final double ltv;
@@ -22,7 +26,9 @@ class ClientDetails {
     required this.projects,
     required this.transactions,
     required this.pendingPayments,
-    required this.totalPaid,
+    required this.totalReceived,
+    required this.totalExpenses,
+    required this.profit,
     required this.totalPending,
     required this.overdueAmount,
     required this.ltv,
@@ -34,35 +40,39 @@ class ClientDetails {
 final clientDetailsProvider = FutureProvider.family<ClientDetails?, String>((ref, id) async {
   final clientRepo = ref.watch(clientRepositoryProvider);
   final projectRepo = ref.watch(projectRepositoryProvider);
-  final txRepo = ref.watch(transactionRepositoryProvider);
-  final ppRepo = ref.watch(pendingPaymentRepositoryProvider);
 
   final client = await clientRepo.getClientById(id);
   if (client == null) return null;
 
   final allProjects = await projectRepo.getProjects();
-  final projects = allProjects.where((p) => p.clientId == id).toList();
+  final projects = allProjects.where((p) => p.clientId == id && p.deletedAt == null).toList();
 
-  final allTx = await txRepo.getTransactions();
-  final transactions = allTx.where((tx) => tx.linkedClientId == id).toList();
+  final allTx = await ref.watch(filteredTransactionsProvider.future);
+  final transactions = allTx.where((tx) => tx.linkedClientId == id && tx.deletedAt == null).toList();
   
-  final allPp = await ppRepo.getPendingPayments();
-  final pendingPayments = allPp.where((pp) => pp.linkedClientId == id).toList();
+  final allPp = await ref.watch(pendingPaymentsProvider.future);
+  final pendingPayments = allPp.where((pp) => pp.linkedClientId == id && pp.deletedAt == null).toList();
 
-  final totalPaid = transactions
+  final totalReceived = transactions
       .where((tx) => tx.type == 'income' || tx.moneyAction == 'client_payment')
       .fold(0.0, (sum, tx) => sum + tx.amount);
       
+  final totalExpenses = transactions
+      .where((tx) => tx.type == 'expense')
+      .fold(0.0, (sum, tx) => sum + tx.amount);
+      
+  final profit = totalReceived - totalExpenses;
+
   final totalPending = pendingPayments
       .where((pp) => pp.type == 'receivable' && pp.status != 'paid' && pp.status != 'settled')
-      .fold(0.0, (sum, pp) => sum + pp.amount);
+      .fold(0.0, (sum, pp) => sum + (pp.remainingAmount ?? pp.amount));
 
   final overdueAmount = pendingPayments
       .where((pp) => pp.type == 'receivable' && pp.status != 'paid' && pp.status != 'settled' && pp.dueDate.isBefore(DateTime.now()))
-      .fold(0.0, (sum, pp) => sum + pp.amount);
+      .fold(0.0, (sum, pp) => sum + (pp.remainingAmount ?? pp.amount));
 
-  final ltv = totalPaid + totalPending;
-  final averageProjectValue = projects.isNotEmpty ? (totalPaid / projects.length) : 0.0;
+  final ltv = totalReceived + totalPending;
+  final averageProjectValue = projects.isNotEmpty ? (totalReceived / projects.length) : 0.0;
 
   DateTime? lastPaymentDate;
   final incomeTxns = transactions.where((tx) => tx.type == 'income' || tx.moneyAction == 'client_payment').toList();
@@ -76,7 +86,9 @@ final clientDetailsProvider = FutureProvider.family<ClientDetails?, String>((ref
     projects: projects,
     transactions: transactions,
     pendingPayments: pendingPayments,
-    totalPaid: totalPaid,
+    totalReceived: totalReceived,
+    totalExpenses: totalExpenses,
+    profit: profit,
     totalPending: totalPending,
     overdueAmount: overdueAmount,
     ltv: ltv,

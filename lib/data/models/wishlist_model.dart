@@ -9,6 +9,13 @@ class WishlistModel {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final DateTime? deletedAt;
+  final String? categoryId;
+  final String? lifeArea;
+  final String? needWantType;
+  final String? shop;
+  final String? link;
+  final String? note;
+  final String? linkedTransactionId;
 
   WishlistModel({
     required this.id,
@@ -21,6 +28,13 @@ class WishlistModel {
     required this.createdAt,
     this.updatedAt,
     this.deletedAt,
+    this.categoryId,
+    this.lifeArea,
+    this.needWantType,
+    this.shop,
+    this.link,
+    this.note,
+    this.linkedTransactionId,
   });
 
   WishlistModel copyWith({
@@ -34,6 +48,13 @@ class WishlistModel {
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? deletedAt,
+    String? categoryId,
+    String? lifeArea,
+    String? needWantType,
+    String? shop,
+    String? link,
+    String? note,
+    String? linkedTransactionId,
   }) {
     return WishlistModel(
       id: id ?? this.id,
@@ -46,6 +67,13 @@ class WishlistModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      categoryId: categoryId ?? this.categoryId,
+      lifeArea: lifeArea ?? this.lifeArea,
+      needWantType: needWantType ?? this.needWantType,
+      shop: shop ?? this.shop,
+      link: link ?? this.link,
+      note: note ?? this.note,
+      linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
     );
   }
 }

@@ -11,6 +11,7 @@ import '../../../data/repositories/providers.dart';
 import '../providers/subscription_details_provider.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
 import '../providers/subscriptions_provider.dart';
+import '../../categories/providers/categories_provider.dart';
 
 
 class SubscriptionDetailsScreen extends ConsumerWidget {
@@ -57,12 +58,12 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
           if (sub.status != 'active') return null;
           return FloatingActionButton.extended(
             onPressed: () {
-              context.push('/add-transaction?type=expense&moneyAction=subscription_payment&linkedSubscriptionId=${sub.id}');
+              context.push('/add-transaction?type=expense&moneyAction=subscription_payment&linkedSubscriptionId=${sub.id}&amount=${sub.amount}&title=${Uri.encodeComponent(sub.name)}');
             },
             backgroundColor: context.appColors.primary,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.autorenew),
-            label: const Text('Renew / Mark Paid', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const Text('Renew', style: TextStyle(fontWeight: FontWeight.bold)),
           );
         },
       ),
@@ -86,7 +87,9 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
           const SizedBox(height: 32),
           _buildMetricsGrid(context, state),
           const SizedBox(height: 32),
-          _buildDetailsList(context, state.subscription),
+          _buildActionButtons(context, ref, state.subscription),
+          const SizedBox(height: 32),
+          _buildDetailsList(context, ref, state.subscription),
           const SizedBox(height: 32),
           _buildTransactionsList(context, ref, state.transactions),
         ],
@@ -147,6 +150,8 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
         return context.appColors.income;
       case 'cancelled':
         return context.appColors.expense;
+      case 'paused':
+        return Colors.orange;
       default:
         return context.appColors.budgetWarning;
     }
@@ -214,7 +219,95 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDetailsList(BuildContext context, SubscriptionModel sub) {
+  Widget _buildActionButtons(BuildContext context, WidgetRef ref, SubscriptionModel sub) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        if (sub.status == 'active')
+          OutlinedButton.icon(
+            onPressed: () => _updateStatus(context, ref, sub, 'paused'),
+            icon: const Icon(Icons.pause),
+            label: const Text('Pause'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.orange,
+              side: const BorderSide(color: Colors.orange),
+            ),
+          ),
+        if (sub.status == 'paused')
+          OutlinedButton.icon(
+            onPressed: () => _resumeSubscription(context, ref, sub),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Resume'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: context.appColors.income,
+              side: BorderSide(color: context.appColors.income),
+            ),
+          ),
+        if (sub.status != 'cancelled')
+          OutlinedButton.icon(
+            onPressed: () => _updateStatus(context, ref, sub, 'cancelled'),
+            icon: const Icon(Icons.cancel),
+            label: const Text('Cancel Sub'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: context.appColors.expense,
+              side: BorderSide(color: context.appColors.expense),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _updateStatus(BuildContext context, WidgetRef ref, SubscriptionModel sub, String newStatus) async {
+    final repo = ref.read(subscriptionRepositoryProvider);
+    final updatedSub = sub.copyWith(
+      status: newStatus,
+      updatedAt: DateTime.now(),
+      cancelledDate: newStatus == 'cancelled' ? DateTime.now() : sub.cancelledDate,
+    );
+    await repo.updateSubscription(updatedSub);
+    ref.invalidate(subscriptionDetailsProvider(sub.id));
+    ref.invalidate(subscriptionsProvider);
+  }
+
+  Future<void> _resumeSubscription(BuildContext context, WidgetRef ref, SubscriptionModel sub) async {
+    DateTime nextDate = sub.nextRenewalDate;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    
+    if (nextDate.isBefore(today)) {
+      final selectedDate = await showDatePicker(
+        context: context,
+        initialDate: today,
+        firstDate: today,
+        lastDate: DateTime(2100),
+        helpText: 'Select New Renewal Date',
+      );
+      if (selectedDate == null) return; // User cancelled
+      nextDate = selectedDate;
+    }
+
+    final repo = ref.read(subscriptionRepositoryProvider);
+    final updatedSub = sub.copyWith(
+      status: 'active',
+      nextRenewalDate: nextDate,
+      updatedAt: DateTime.now(),
+    );
+    await repo.updateSubscription(updatedSub);
+    ref.invalidate(subscriptionDetailsProvider(sub.id));
+    ref.invalidate(subscriptionsProvider);
+  }
+
+  Widget _buildDetailsList(BuildContext context, WidgetRef ref, SubscriptionModel sub) {
+    final categoriesAsync = ref.watch(categoriesProvider);
+    String categoryName = 'None';
+    if (sub.categoryId != null) {
+      categoriesAsync.whenData((cats) {
+        final match = cats.where((c) => c.id == sub.categoryId).firstOrNull;
+        if (match != null) categoryName = match.name;
+      });
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: context.appColors.surface,
@@ -233,6 +326,24 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
           _buildDetailRow(context, 'Billing Cycle', sub.billingCycle.toUpperCase()),
           const Divider(height: 24),
           _buildDetailRow(context, 'Next Renewal', DateFormatter.formatTransactionDate(sub.nextRenewalDate)),
+          if (sub.startDate != null) ...[
+            const Divider(height: 24),
+            _buildDetailRow(context, 'Start Date', DateFormatter.formatTransactionDate(sub.startDate!)),
+          ],
+          if (sub.cancelledDate != null) ...[
+            const Divider(height: 24),
+            _buildDetailRow(context, 'Cancelled On', DateFormatter.formatTransactionDate(sub.cancelledDate!)),
+          ],
+          const Divider(height: 24),
+          _buildDetailRow(context, 'Category', categoryName),
+          if (sub.lifeArea != null) ...[
+            const Divider(height: 24),
+            _buildDetailRow(context, 'Life Area', sub.lifeArea!),
+          ],
+          if (sub.needWantType != null) ...[
+            const Divider(height: 24),
+            _buildDetailRow(context, 'Type', sub.needWantType!),
+          ],
           if (sub.note != null && sub.note!.isNotEmpty) ...[
             const Divider(height: 24),
             _buildDetailRow(context, 'Note', sub.note!),

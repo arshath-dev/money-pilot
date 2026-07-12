@@ -8,6 +8,8 @@ import '../providers/transactions_display_provider.dart';
 import '../providers/transactions_provider.dart';
 import '../models/transaction_filter_state.dart';
 
+import '../widgets/quick_add_bottom_sheet.dart';
+
 class TransactionsScreen extends ConsumerStatefulWidget {
   final Map<String, String>? queryParams;
   const TransactionsScreen({super.key, this.queryParams});
@@ -50,6 +52,16 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           newState = newState.copyWith(businessOnly: true);
         }
 
+        final linkedProjectId = widget.queryParams!['linkedProjectId'];
+        if (linkedProjectId != null) {
+          newState = newState.copyWith(projectId: linkedProjectId);
+        }
+
+        final linkedClientId = widget.queryParams!['linkedClientId'];
+        if (linkedClientId != null) {
+          newState = newState.copyWith(clientId: linkedClientId);
+        }
+
         ref.read(transactionFilterProvider.notifier).updateState(newState);
       }
     });
@@ -68,6 +80,17 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         backgroundColor: context.appColors.background,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: Icon(FluentIcons.add_24_regular, color: context.appColors.textPrimary),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (context) => const QuickAddBottomSheet(),
+              );
+            },
+          ),
           IconButton(
             icon: Icon(FluentIcons.filter_24_regular, color: context.appColors.textPrimary),
             onPressed: () => context.push('/transactions/filters'),

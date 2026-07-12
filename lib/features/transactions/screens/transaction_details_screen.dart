@@ -209,7 +209,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Failed to delete transaction')),
+                    const SnackBar(content: Text('Failed to delete transaction')),
                   );
                 }
               }

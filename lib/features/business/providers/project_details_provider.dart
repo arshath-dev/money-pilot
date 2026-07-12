@@ -50,7 +50,7 @@ final projectDetailsProvider = FutureProvider.family<ProjectDetails?, String>((r
 
   final totalPending = pendingPayments
       .where((pp) => pp.type == 'receivable' && pp.status != 'paid' && pp.status != 'settled')
-      .fold(0.0, (sum, pp) => sum + pp.amount);
+      .fold(0.0, (sum, pp) => sum + (pp.remainingAmount ?? pp.amount));
 
   final profit = totalIncome - totalExpense;
   final roiPercent = totalExpense > 0 ? (profit / totalExpense) * 100 : null;

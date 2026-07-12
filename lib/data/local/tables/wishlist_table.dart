@@ -10,6 +10,13 @@ class Wishlist extends Table {
   TextColumn get status => text().withDefault(const Constant('planned'))(); // planned, saving, bought, cancelled
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get lifeArea => text().nullable()();
+  TextColumn get needWantType => text().nullable()();
+  TextColumn get shop => text().nullable()();
+  TextColumn get link => text().nullable()();
+  TextColumn get note => text().nullable()();
+  TextColumn get linkedTransactionId => text().nullable()();
 
   // Sync-ready fields
   TextColumn get remoteId => text().nullable()();

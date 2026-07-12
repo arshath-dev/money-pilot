@@ -40,17 +40,28 @@ class DriftWishlistRepository implements WishlistRepository {
   }
 
   WishlistModel _mapToModel(WishlistData data) {
+    String status = data.status;
+    if (status == 'planning') status = 'planned';
+    if (status == 'purchased') status = 'bought';
+
     return WishlistModel(
       id: data.id,
       itemName: data.itemName,
       estimatedCost: data.estimatedCost,
       savedAmount: data.savedAmount,
       targetDate: data.targetDate,
-      status: data.status,
+      status: status,
       priority: data.priority,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       deletedAt: data.deletedAt,
+      categoryId: data.categoryId,
+      lifeArea: data.lifeArea,
+      needWantType: data.needWantType,
+      shop: data.shop,
+      link: data.link,
+      note: data.note,
+      linkedTransactionId: data.linkedTransactionId,
     );
   }
 
@@ -66,6 +77,13 @@ class DriftWishlistRepository implements WishlistRepository {
       createdAt: Value(model.createdAt),
       updatedAt: Value(model.updatedAt ?? DateTime.now()),
       deletedAt: Value(model.deletedAt),
+      categoryId: Value(model.categoryId),
+      lifeArea: Value(model.lifeArea),
+      needWantType: Value(model.needWantType),
+      shop: Value(model.shop),
+      link: Value(model.link),
+      note: Value(model.note),
+      linkedTransactionId: Value(model.linkedTransactionId),
       remoteId: const Value.absent(),
       deviceId: const Value.absent(),
     );

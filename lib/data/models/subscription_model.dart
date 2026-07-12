@@ -10,6 +10,11 @@ class SubscriptionModel {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final DateTime? deletedAt;
+  final String? categoryId;
+  final String? lifeArea;
+  final String? needWantType;
+  final DateTime? startDate;
+  final DateTime? cancelledDate;
 
   SubscriptionModel({
     required this.id,
@@ -23,6 +28,11 @@ class SubscriptionModel {
     required this.createdAt,
     this.updatedAt,
     this.deletedAt,
+    this.categoryId,
+    this.lifeArea,
+    this.needWantType,
+    this.startDate,
+    this.cancelledDate,
   });
 
   SubscriptionModel copyWith({
@@ -37,6 +47,11 @@ class SubscriptionModel {
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? deletedAt,
+    String? categoryId,
+    String? lifeArea,
+    String? needWantType,
+    DateTime? startDate,
+    DateTime? cancelledDate,
   }) {
     return SubscriptionModel(
       id: id ?? this.id,
@@ -50,6 +65,11 @@ class SubscriptionModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      categoryId: categoryId ?? this.categoryId,
+      lifeArea: lifeArea ?? this.lifeArea,
+      needWantType: needWantType ?? this.needWantType,
+      startDate: startDate ?? this.startDate,
+      cancelledDate: cancelledDate ?? this.cancelledDate,
     );
   }
 }

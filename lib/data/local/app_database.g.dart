@@ -8521,6 +8521,36 @@ class $SubscriptionsTable extends Subscriptions
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+      'category_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _lifeAreaMeta =
+      const VerificationMeta('lifeArea');
+  @override
+  late final GeneratedColumn<String> lifeArea = GeneratedColumn<String>(
+      'life_area', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _needWantTypeMeta =
+      const VerificationMeta('needWantType');
+  @override
+  late final GeneratedColumn<String> needWantType = GeneratedColumn<String>(
+      'need_want_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _startDateMeta =
+      const VerificationMeta('startDate');
+  @override
+  late final GeneratedColumn<DateTime> startDate = GeneratedColumn<DateTime>(
+      'start_date', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _cancelledDateMeta =
+      const VerificationMeta('cancelledDate');
+  @override
+  late final GeneratedColumn<DateTime> cancelledDate =
+      GeneratedColumn<DateTime>('cancelled_date', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _remoteIdMeta =
       const VerificationMeta('remoteId');
   @override
@@ -8565,6 +8595,11 @@ class $SubscriptionsTable extends Subscriptions
         accountId,
         createdAt,
         updatedAt,
+        categoryId,
+        lifeArea,
+        needWantType,
+        startDate,
+        cancelledDate,
         remoteId,
         syncStatus,
         lastSyncedAt,
@@ -8636,6 +8671,32 @@ class $SubscriptionsTable extends Subscriptions
       context.handle(_updatedAtMeta,
           updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
+    if (data.containsKey('category_id')) {
+      context.handle(
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
+    }
+    if (data.containsKey('life_area')) {
+      context.handle(_lifeAreaMeta,
+          lifeArea.isAcceptableOrUnknown(data['life_area']!, _lifeAreaMeta));
+    }
+    if (data.containsKey('need_want_type')) {
+      context.handle(
+          _needWantTypeMeta,
+          needWantType.isAcceptableOrUnknown(
+              data['need_want_type']!, _needWantTypeMeta));
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(_startDateMeta,
+          startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta));
+    }
+    if (data.containsKey('cancelled_date')) {
+      context.handle(
+          _cancelledDateMeta,
+          cancelledDate.isAcceptableOrUnknown(
+              data['cancelled_date']!, _cancelledDateMeta));
+    }
     if (data.containsKey('remote_id')) {
       context.handle(_remoteIdMeta,
           remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta));
@@ -8689,6 +8750,16 @@ class $SubscriptionsTable extends Subscriptions
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id']),
+      lifeArea: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}life_area']),
+      needWantType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}need_want_type']),
+      startDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}start_date']),
+      cancelledDate: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}cancelled_date']),
       remoteId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}remote_id']),
       syncStatus: attachedDatabase.typeMapping
@@ -8719,6 +8790,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
   final String accountId;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? categoryId;
+  final String? lifeArea;
+  final String? needWantType;
+  final DateTime? startDate;
+  final DateTime? cancelledDate;
   final String? remoteId;
   final String syncStatus;
   final DateTime? lastSyncedAt;
@@ -8735,6 +8811,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       required this.accountId,
       required this.createdAt,
       required this.updatedAt,
+      this.categoryId,
+      this.lifeArea,
+      this.needWantType,
+      this.startDate,
+      this.cancelledDate,
       this.remoteId,
       required this.syncStatus,
       this.lastSyncedAt,
@@ -8755,6 +8836,21 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     map['account_id'] = Variable<String>(accountId);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || lifeArea != null) {
+      map['life_area'] = Variable<String>(lifeArea);
+    }
+    if (!nullToAbsent || needWantType != null) {
+      map['need_want_type'] = Variable<String>(needWantType);
+    }
+    if (!nullToAbsent || startDate != null) {
+      map['start_date'] = Variable<DateTime>(startDate);
+    }
+    if (!nullToAbsent || cancelledDate != null) {
+      map['cancelled_date'] = Variable<DateTime>(cancelledDate);
+    }
     if (!nullToAbsent || remoteId != null) {
       map['remote_id'] = Variable<String>(remoteId);
     }
@@ -8783,6 +8879,21 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       accountId: Value(accountId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      lifeArea: lifeArea == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lifeArea),
+      needWantType: needWantType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(needWantType),
+      startDate: startDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startDate),
+      cancelledDate: cancelledDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledDate),
       remoteId: remoteId == null && nullToAbsent
           ? const Value.absent()
           : Value(remoteId),
@@ -8813,6 +8924,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       accountId: serializer.fromJson<String>(json['accountId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      lifeArea: serializer.fromJson<String?>(json['lifeArea']),
+      needWantType: serializer.fromJson<String?>(json['needWantType']),
+      startDate: serializer.fromJson<DateTime?>(json['startDate']),
+      cancelledDate: serializer.fromJson<DateTime?>(json['cancelledDate']),
       remoteId: serializer.fromJson<String?>(json['remoteId']),
       syncStatus: serializer.fromJson<String>(json['syncStatus']),
       lastSyncedAt: serializer.fromJson<DateTime?>(json['lastSyncedAt']),
@@ -8834,6 +8950,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       'accountId': serializer.toJson<String>(accountId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'lifeArea': serializer.toJson<String?>(lifeArea),
+      'needWantType': serializer.toJson<String?>(needWantType),
+      'startDate': serializer.toJson<DateTime?>(startDate),
+      'cancelledDate': serializer.toJson<DateTime?>(cancelledDate),
       'remoteId': serializer.toJson<String?>(remoteId),
       'syncStatus': serializer.toJson<String>(syncStatus),
       'lastSyncedAt': serializer.toJson<DateTime?>(lastSyncedAt),
@@ -8853,6 +8974,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           String? accountId,
           DateTime? createdAt,
           DateTime? updatedAt,
+          Value<String?> categoryId = const Value.absent(),
+          Value<String?> lifeArea = const Value.absent(),
+          Value<String?> needWantType = const Value.absent(),
+          Value<DateTime?> startDate = const Value.absent(),
+          Value<DateTime?> cancelledDate = const Value.absent(),
           Value<String?> remoteId = const Value.absent(),
           String? syncStatus,
           Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -8869,6 +8995,13 @@ class Subscription extends DataClass implements Insertable<Subscription> {
         accountId: accountId ?? this.accountId,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
+        categoryId: categoryId.present ? categoryId.value : this.categoryId,
+        lifeArea: lifeArea.present ? lifeArea.value : this.lifeArea,
+        needWantType:
+            needWantType.present ? needWantType.value : this.needWantType,
+        startDate: startDate.present ? startDate.value : this.startDate,
+        cancelledDate:
+            cancelledDate.present ? cancelledDate.value : this.cancelledDate,
         remoteId: remoteId.present ? remoteId.value : this.remoteId,
         syncStatus: syncStatus ?? this.syncStatus,
         lastSyncedAt:
@@ -8892,6 +9025,16 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      lifeArea: data.lifeArea.present ? data.lifeArea.value : this.lifeArea,
+      needWantType: data.needWantType.present
+          ? data.needWantType.value
+          : this.needWantType,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      cancelledDate: data.cancelledDate.present
+          ? data.cancelledDate.value
+          : this.cancelledDate,
       remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       syncStatus:
           data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
@@ -8916,6 +9059,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           ..write('accountId: $accountId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('lifeArea: $lifeArea, ')
+          ..write('needWantType: $needWantType, ')
+          ..write('startDate: $startDate, ')
+          ..write('cancelledDate: $cancelledDate, ')
           ..write('remoteId: $remoteId, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('lastSyncedAt: $lastSyncedAt, ')
@@ -8937,6 +9085,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       accountId,
       createdAt,
       updatedAt,
+      categoryId,
+      lifeArea,
+      needWantType,
+      startDate,
+      cancelledDate,
       remoteId,
       syncStatus,
       lastSyncedAt,
@@ -8956,6 +9109,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           other.accountId == this.accountId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
+          other.categoryId == this.categoryId &&
+          other.lifeArea == this.lifeArea &&
+          other.needWantType == this.needWantType &&
+          other.startDate == this.startDate &&
+          other.cancelledDate == this.cancelledDate &&
           other.remoteId == this.remoteId &&
           other.syncStatus == this.syncStatus &&
           other.lastSyncedAt == this.lastSyncedAt &&
@@ -8974,6 +9132,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
   final Value<String> accountId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> categoryId;
+  final Value<String?> lifeArea;
+  final Value<String?> needWantType;
+  final Value<DateTime?> startDate;
+  final Value<DateTime?> cancelledDate;
   final Value<String?> remoteId;
   final Value<String> syncStatus;
   final Value<DateTime?> lastSyncedAt;
@@ -8991,6 +9154,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     this.accountId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.lifeArea = const Value.absent(),
+    this.needWantType = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.cancelledDate = const Value.absent(),
     this.remoteId = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
@@ -9009,6 +9177,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     required String accountId,
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.lifeArea = const Value.absent(),
+    this.needWantType = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.cancelledDate = const Value.absent(),
     this.remoteId = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
@@ -9032,6 +9205,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     Expression<String>? accountId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? categoryId,
+    Expression<String>? lifeArea,
+    Expression<String>? needWantType,
+    Expression<DateTime>? startDate,
+    Expression<DateTime>? cancelledDate,
     Expression<String>? remoteId,
     Expression<String>? syncStatus,
     Expression<DateTime>? lastSyncedAt,
@@ -9050,6 +9228,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       if (accountId != null) 'account_id': accountId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (categoryId != null) 'category_id': categoryId,
+      if (lifeArea != null) 'life_area': lifeArea,
+      if (needWantType != null) 'need_want_type': needWantType,
+      if (startDate != null) 'start_date': startDate,
+      if (cancelledDate != null) 'cancelled_date': cancelledDate,
       if (remoteId != null) 'remote_id': remoteId,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
@@ -9070,6 +9253,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       Value<String>? accountId,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
+      Value<String?>? categoryId,
+      Value<String?>? lifeArea,
+      Value<String?>? needWantType,
+      Value<DateTime?>? startDate,
+      Value<DateTime?>? cancelledDate,
       Value<String?>? remoteId,
       Value<String>? syncStatus,
       Value<DateTime?>? lastSyncedAt,
@@ -9087,6 +9275,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       accountId: accountId ?? this.accountId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      categoryId: categoryId ?? this.categoryId,
+      lifeArea: lifeArea ?? this.lifeArea,
+      needWantType: needWantType ?? this.needWantType,
+      startDate: startDate ?? this.startDate,
+      cancelledDate: cancelledDate ?? this.cancelledDate,
       remoteId: remoteId ?? this.remoteId,
       syncStatus: syncStatus ?? this.syncStatus,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
@@ -9129,6 +9322,21 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (lifeArea.present) {
+      map['life_area'] = Variable<String>(lifeArea.value);
+    }
+    if (needWantType.present) {
+      map['need_want_type'] = Variable<String>(needWantType.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<DateTime>(startDate.value);
+    }
+    if (cancelledDate.present) {
+      map['cancelled_date'] = Variable<DateTime>(cancelledDate.value);
+    }
     if (remoteId.present) {
       map['remote_id'] = Variable<String>(remoteId.value);
     }
@@ -9163,6 +9371,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
           ..write('accountId: $accountId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('lifeArea: $lifeArea, ')
+          ..write('needWantType: $needWantType, ')
+          ..write('startDate: $startDate, ')
+          ..write('cancelledDate: $cancelledDate, ')
           ..write('remoteId: $remoteId, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('lastSyncedAt: $lastSyncedAt, ')
@@ -9242,6 +9455,45 @@ class $WishlistTable extends Wishlist
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+      'category_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _lifeAreaMeta =
+      const VerificationMeta('lifeArea');
+  @override
+  late final GeneratedColumn<String> lifeArea = GeneratedColumn<String>(
+      'life_area', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _needWantTypeMeta =
+      const VerificationMeta('needWantType');
+  @override
+  late final GeneratedColumn<String> needWantType = GeneratedColumn<String>(
+      'need_want_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _shopMeta = const VerificationMeta('shop');
+  @override
+  late final GeneratedColumn<String> shop = GeneratedColumn<String>(
+      'shop', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _linkMeta = const VerificationMeta('link');
+  @override
+  late final GeneratedColumn<String> link = GeneratedColumn<String>(
+      'link', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _linkedTransactionIdMeta =
+      const VerificationMeta('linkedTransactionId');
+  @override
+  late final GeneratedColumn<String> linkedTransactionId =
+      GeneratedColumn<String>('linked_transaction_id', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _remoteIdMeta =
       const VerificationMeta('remoteId');
   @override
@@ -9285,6 +9537,13 @@ class $WishlistTable extends Wishlist
         status,
         createdAt,
         updatedAt,
+        categoryId,
+        lifeArea,
+        needWantType,
+        shop,
+        link,
+        note,
+        linkedTransactionId,
         remoteId,
         syncStatus,
         lastSyncedAt,
@@ -9348,6 +9607,40 @@ class $WishlistTable extends Wishlist
       context.handle(_updatedAtMeta,
           updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
+    if (data.containsKey('category_id')) {
+      context.handle(
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
+    }
+    if (data.containsKey('life_area')) {
+      context.handle(_lifeAreaMeta,
+          lifeArea.isAcceptableOrUnknown(data['life_area']!, _lifeAreaMeta));
+    }
+    if (data.containsKey('need_want_type')) {
+      context.handle(
+          _needWantTypeMeta,
+          needWantType.isAcceptableOrUnknown(
+              data['need_want_type']!, _needWantTypeMeta));
+    }
+    if (data.containsKey('shop')) {
+      context.handle(
+          _shopMeta, shop.isAcceptableOrUnknown(data['shop']!, _shopMeta));
+    }
+    if (data.containsKey('link')) {
+      context.handle(
+          _linkMeta, link.isAcceptableOrUnknown(data['link']!, _linkMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('linked_transaction_id')) {
+      context.handle(
+          _linkedTransactionIdMeta,
+          linkedTransactionId.isAcceptableOrUnknown(
+              data['linked_transaction_id']!, _linkedTransactionIdMeta));
+    }
     if (data.containsKey('remote_id')) {
       context.handle(_remoteIdMeta,
           remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta));
@@ -9399,6 +9692,20 @@ class $WishlistTable extends Wishlist
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id']),
+      lifeArea: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}life_area']),
+      needWantType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}need_want_type']),
+      shop: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}shop']),
+      link: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}link']),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      linkedTransactionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}linked_transaction_id']),
       remoteId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}remote_id']),
       syncStatus: attachedDatabase.typeMapping
@@ -9428,6 +9735,13 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
   final String status;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? categoryId;
+  final String? lifeArea;
+  final String? needWantType;
+  final String? shop;
+  final String? link;
+  final String? note;
+  final String? linkedTransactionId;
   final String? remoteId;
   final String syncStatus;
   final DateTime? lastSyncedAt;
@@ -9443,6 +9757,13 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
       required this.status,
       required this.createdAt,
       required this.updatedAt,
+      this.categoryId,
+      this.lifeArea,
+      this.needWantType,
+      this.shop,
+      this.link,
+      this.note,
+      this.linkedTransactionId,
       this.remoteId,
       required this.syncStatus,
       this.lastSyncedAt,
@@ -9462,6 +9783,27 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
     map['status'] = Variable<String>(status);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || lifeArea != null) {
+      map['life_area'] = Variable<String>(lifeArea);
+    }
+    if (!nullToAbsent || needWantType != null) {
+      map['need_want_type'] = Variable<String>(needWantType);
+    }
+    if (!nullToAbsent || shop != null) {
+      map['shop'] = Variable<String>(shop);
+    }
+    if (!nullToAbsent || link != null) {
+      map['link'] = Variable<String>(link);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || linkedTransactionId != null) {
+      map['linked_transaction_id'] = Variable<String>(linkedTransactionId);
+    }
     if (!nullToAbsent || remoteId != null) {
       map['remote_id'] = Variable<String>(remoteId);
     }
@@ -9491,6 +9833,21 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
       status: Value(status),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      lifeArea: lifeArea == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lifeArea),
+      needWantType: needWantType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(needWantType),
+      shop: shop == null && nullToAbsent ? const Value.absent() : Value(shop),
+      link: link == null && nullToAbsent ? const Value.absent() : Value(link),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      linkedTransactionId: linkedTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedTransactionId),
       remoteId: remoteId == null && nullToAbsent
           ? const Value.absent()
           : Value(remoteId),
@@ -9520,6 +9877,14 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
       status: serializer.fromJson<String>(json['status']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      lifeArea: serializer.fromJson<String?>(json['lifeArea']),
+      needWantType: serializer.fromJson<String?>(json['needWantType']),
+      shop: serializer.fromJson<String?>(json['shop']),
+      link: serializer.fromJson<String?>(json['link']),
+      note: serializer.fromJson<String?>(json['note']),
+      linkedTransactionId:
+          serializer.fromJson<String?>(json['linkedTransactionId']),
       remoteId: serializer.fromJson<String?>(json['remoteId']),
       syncStatus: serializer.fromJson<String>(json['syncStatus']),
       lastSyncedAt: serializer.fromJson<DateTime?>(json['lastSyncedAt']),
@@ -9540,6 +9905,13 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
       'status': serializer.toJson<String>(status),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'lifeArea': serializer.toJson<String?>(lifeArea),
+      'needWantType': serializer.toJson<String?>(needWantType),
+      'shop': serializer.toJson<String?>(shop),
+      'link': serializer.toJson<String?>(link),
+      'note': serializer.toJson<String?>(note),
+      'linkedTransactionId': serializer.toJson<String?>(linkedTransactionId),
       'remoteId': serializer.toJson<String?>(remoteId),
       'syncStatus': serializer.toJson<String>(syncStatus),
       'lastSyncedAt': serializer.toJson<DateTime?>(lastSyncedAt),
@@ -9558,6 +9930,13 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
           String? status,
           DateTime? createdAt,
           DateTime? updatedAt,
+          Value<String?> categoryId = const Value.absent(),
+          Value<String?> lifeArea = const Value.absent(),
+          Value<String?> needWantType = const Value.absent(),
+          Value<String?> shop = const Value.absent(),
+          Value<String?> link = const Value.absent(),
+          Value<String?> note = const Value.absent(),
+          Value<String?> linkedTransactionId = const Value.absent(),
           Value<String?> remoteId = const Value.absent(),
           String? syncStatus,
           Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -9573,6 +9952,16 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
         status: status ?? this.status,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
+        categoryId: categoryId.present ? categoryId.value : this.categoryId,
+        lifeArea: lifeArea.present ? lifeArea.value : this.lifeArea,
+        needWantType:
+            needWantType.present ? needWantType.value : this.needWantType,
+        shop: shop.present ? shop.value : this.shop,
+        link: link.present ? link.value : this.link,
+        note: note.present ? note.value : this.note,
+        linkedTransactionId: linkedTransactionId.present
+            ? linkedTransactionId.value
+            : this.linkedTransactionId,
         remoteId: remoteId.present ? remoteId.value : this.remoteId,
         syncStatus: syncStatus ?? this.syncStatus,
         lastSyncedAt:
@@ -9595,6 +9984,18 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      lifeArea: data.lifeArea.present ? data.lifeArea.value : this.lifeArea,
+      needWantType: data.needWantType.present
+          ? data.needWantType.value
+          : this.needWantType,
+      shop: data.shop.present ? data.shop.value : this.shop,
+      link: data.link.present ? data.link.value : this.link,
+      note: data.note.present ? data.note.value : this.note,
+      linkedTransactionId: data.linkedTransactionId.present
+          ? data.linkedTransactionId.value
+          : this.linkedTransactionId,
       remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       syncStatus:
           data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
@@ -9618,6 +10019,13 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('lifeArea: $lifeArea, ')
+          ..write('needWantType: $needWantType, ')
+          ..write('shop: $shop, ')
+          ..write('link: $link, ')
+          ..write('note: $note, ')
+          ..write('linkedTransactionId: $linkedTransactionId, ')
           ..write('remoteId: $remoteId, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('lastSyncedAt: $lastSyncedAt, ')
@@ -9628,21 +10036,29 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
   }
 
   @override
-  int get hashCode => Object.hash(
-      id,
-      itemName,
-      estimatedCost,
-      priority,
-      targetDate,
-      savedAmount,
-      status,
-      createdAt,
-      updatedAt,
-      remoteId,
-      syncStatus,
-      lastSyncedAt,
-      deletedAt,
-      deviceId);
+  int get hashCode => Object.hashAll([
+        id,
+        itemName,
+        estimatedCost,
+        priority,
+        targetDate,
+        savedAmount,
+        status,
+        createdAt,
+        updatedAt,
+        categoryId,
+        lifeArea,
+        needWantType,
+        shop,
+        link,
+        note,
+        linkedTransactionId,
+        remoteId,
+        syncStatus,
+        lastSyncedAt,
+        deletedAt,
+        deviceId
+      ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9656,6 +10072,13 @@ class WishlistData extends DataClass implements Insertable<WishlistData> {
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
+          other.categoryId == this.categoryId &&
+          other.lifeArea == this.lifeArea &&
+          other.needWantType == this.needWantType &&
+          other.shop == this.shop &&
+          other.link == this.link &&
+          other.note == this.note &&
+          other.linkedTransactionId == this.linkedTransactionId &&
           other.remoteId == this.remoteId &&
           other.syncStatus == this.syncStatus &&
           other.lastSyncedAt == this.lastSyncedAt &&
@@ -9673,6 +10096,13 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
   final Value<String> status;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> categoryId;
+  final Value<String?> lifeArea;
+  final Value<String?> needWantType;
+  final Value<String?> shop;
+  final Value<String?> link;
+  final Value<String?> note;
+  final Value<String?> linkedTransactionId;
   final Value<String?> remoteId;
   final Value<String> syncStatus;
   final Value<DateTime?> lastSyncedAt;
@@ -9689,6 +10119,13 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.lifeArea = const Value.absent(),
+    this.needWantType = const Value.absent(),
+    this.shop = const Value.absent(),
+    this.link = const Value.absent(),
+    this.note = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
     this.remoteId = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
@@ -9706,6 +10143,13 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.lifeArea = const Value.absent(),
+    this.needWantType = const Value.absent(),
+    this.shop = const Value.absent(),
+    this.link = const Value.absent(),
+    this.note = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
     this.remoteId = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
@@ -9725,6 +10169,13 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
     Expression<String>? status,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? categoryId,
+    Expression<String>? lifeArea,
+    Expression<String>? needWantType,
+    Expression<String>? shop,
+    Expression<String>? link,
+    Expression<String>? note,
+    Expression<String>? linkedTransactionId,
     Expression<String>? remoteId,
     Expression<String>? syncStatus,
     Expression<DateTime>? lastSyncedAt,
@@ -9742,6 +10193,14 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (categoryId != null) 'category_id': categoryId,
+      if (lifeArea != null) 'life_area': lifeArea,
+      if (needWantType != null) 'need_want_type': needWantType,
+      if (shop != null) 'shop': shop,
+      if (link != null) 'link': link,
+      if (note != null) 'note': note,
+      if (linkedTransactionId != null)
+        'linked_transaction_id': linkedTransactionId,
       if (remoteId != null) 'remote_id': remoteId,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
@@ -9761,6 +10220,13 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
       Value<String>? status,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
+      Value<String?>? categoryId,
+      Value<String?>? lifeArea,
+      Value<String?>? needWantType,
+      Value<String?>? shop,
+      Value<String?>? link,
+      Value<String?>? note,
+      Value<String?>? linkedTransactionId,
       Value<String?>? remoteId,
       Value<String>? syncStatus,
       Value<DateTime?>? lastSyncedAt,
@@ -9777,6 +10243,13 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      categoryId: categoryId ?? this.categoryId,
+      lifeArea: lifeArea ?? this.lifeArea,
+      needWantType: needWantType ?? this.needWantType,
+      shop: shop ?? this.shop,
+      link: link ?? this.link,
+      note: note ?? this.note,
+      linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
       remoteId: remoteId ?? this.remoteId,
       syncStatus: syncStatus ?? this.syncStatus,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
@@ -9816,6 +10289,28 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (lifeArea.present) {
+      map['life_area'] = Variable<String>(lifeArea.value);
+    }
+    if (needWantType.present) {
+      map['need_want_type'] = Variable<String>(needWantType.value);
+    }
+    if (shop.present) {
+      map['shop'] = Variable<String>(shop.value);
+    }
+    if (link.present) {
+      map['link'] = Variable<String>(link.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (linkedTransactionId.present) {
+      map['linked_transaction_id'] =
+          Variable<String>(linkedTransactionId.value);
+    }
     if (remoteId.present) {
       map['remote_id'] = Variable<String>(remoteId.value);
     }
@@ -9849,6 +10344,13 @@ class WishlistCompanion extends UpdateCompanion<WishlistData> {
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('lifeArea: $lifeArea, ')
+          ..write('needWantType: $needWantType, ')
+          ..write('shop: $shop, ')
+          ..write('link: $link, ')
+          ..write('note: $note, ')
+          ..write('linkedTransactionId: $linkedTransactionId, ')
           ..write('remoteId: $remoteId, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('lastSyncedAt: $lastSyncedAt, ')
@@ -19087,6 +19589,11 @@ typedef $$SubscriptionsTableCreateCompanionBuilder = SubscriptionsCompanion
   required String accountId,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<String?> categoryId,
+  Value<String?> lifeArea,
+  Value<String?> needWantType,
+  Value<DateTime?> startDate,
+  Value<DateTime?> cancelledDate,
   Value<String?> remoteId,
   Value<String> syncStatus,
   Value<DateTime?> lastSyncedAt,
@@ -19106,6 +19613,11 @@ typedef $$SubscriptionsTableUpdateCompanionBuilder = SubscriptionsCompanion
   Value<String> accountId,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<String?> categoryId,
+  Value<String?> lifeArea,
+  Value<String?> needWantType,
+  Value<DateTime?> startDate,
+  Value<DateTime?> cancelledDate,
   Value<String?> remoteId,
   Value<String> syncStatus,
   Value<DateTime?> lastSyncedAt,
@@ -19141,6 +19653,11 @@ class $$SubscriptionsTableTableManager extends RootTableManager<
             Value<String> accountId = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            Value<String?> lifeArea = const Value.absent(),
+            Value<String?> needWantType = const Value.absent(),
+            Value<DateTime?> startDate = const Value.absent(),
+            Value<DateTime?> cancelledDate = const Value.absent(),
             Value<String?> remoteId = const Value.absent(),
             Value<String> syncStatus = const Value.absent(),
             Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -19159,6 +19676,11 @@ class $$SubscriptionsTableTableManager extends RootTableManager<
             accountId: accountId,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            categoryId: categoryId,
+            lifeArea: lifeArea,
+            needWantType: needWantType,
+            startDate: startDate,
+            cancelledDate: cancelledDate,
             remoteId: remoteId,
             syncStatus: syncStatus,
             lastSyncedAt: lastSyncedAt,
@@ -19177,6 +19699,11 @@ class $$SubscriptionsTableTableManager extends RootTableManager<
             required String accountId,
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            Value<String?> lifeArea = const Value.absent(),
+            Value<String?> needWantType = const Value.absent(),
+            Value<DateTime?> startDate = const Value.absent(),
+            Value<DateTime?> cancelledDate = const Value.absent(),
             Value<String?> remoteId = const Value.absent(),
             Value<String> syncStatus = const Value.absent(),
             Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -19195,6 +19722,11 @@ class $$SubscriptionsTableTableManager extends RootTableManager<
             accountId: accountId,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            categoryId: categoryId,
+            lifeArea: lifeArea,
+            needWantType: needWantType,
+            startDate: startDate,
+            cancelledDate: cancelledDate,
             remoteId: remoteId,
             syncStatus: syncStatus,
             lastSyncedAt: lastSyncedAt,
@@ -19255,6 +19787,31 @@ class $$SubscriptionsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
       column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get lifeArea => $state.composableBuilder(
+      column: $state.table.lifeArea,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get needWantType => $state.composableBuilder(
+      column: $state.table.needWantType,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get startDate => $state.composableBuilder(
+      column: $state.table.startDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get cancelledDate => $state.composableBuilder(
+      column: $state.table.cancelledDate,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -19337,6 +19894,31 @@ class $$SubscriptionsTableOrderingComposer
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 
+  ColumnOrderings<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get lifeArea => $state.composableBuilder(
+      column: $state.table.lifeArea,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get needWantType => $state.composableBuilder(
+      column: $state.table.needWantType,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get startDate => $state.composableBuilder(
+      column: $state.table.startDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get cancelledDate => $state.composableBuilder(
+      column: $state.table.cancelledDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
   ColumnOrderings<String> get remoteId => $state.composableBuilder(
       column: $state.table.remoteId,
       builder: (column, joinBuilders) =>
@@ -19373,6 +19955,13 @@ typedef $$WishlistTableCreateCompanionBuilder = WishlistCompanion Function({
   Value<String> status,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<String?> categoryId,
+  Value<String?> lifeArea,
+  Value<String?> needWantType,
+  Value<String?> shop,
+  Value<String?> link,
+  Value<String?> note,
+  Value<String?> linkedTransactionId,
   Value<String?> remoteId,
   Value<String> syncStatus,
   Value<DateTime?> lastSyncedAt,
@@ -19390,6 +19979,13 @@ typedef $$WishlistTableUpdateCompanionBuilder = WishlistCompanion Function({
   Value<String> status,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<String?> categoryId,
+  Value<String?> lifeArea,
+  Value<String?> needWantType,
+  Value<String?> shop,
+  Value<String?> link,
+  Value<String?> note,
+  Value<String?> linkedTransactionId,
   Value<String?> remoteId,
   Value<String> syncStatus,
   Value<DateTime?> lastSyncedAt,
@@ -19424,6 +20020,13 @@ class $$WishlistTableTableManager extends RootTableManager<
             Value<String> status = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            Value<String?> lifeArea = const Value.absent(),
+            Value<String?> needWantType = const Value.absent(),
+            Value<String?> shop = const Value.absent(),
+            Value<String?> link = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<String?> linkedTransactionId = const Value.absent(),
             Value<String?> remoteId = const Value.absent(),
             Value<String> syncStatus = const Value.absent(),
             Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -19441,6 +20044,13 @@ class $$WishlistTableTableManager extends RootTableManager<
             status: status,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            categoryId: categoryId,
+            lifeArea: lifeArea,
+            needWantType: needWantType,
+            shop: shop,
+            link: link,
+            note: note,
+            linkedTransactionId: linkedTransactionId,
             remoteId: remoteId,
             syncStatus: syncStatus,
             lastSyncedAt: lastSyncedAt,
@@ -19458,6 +20068,13 @@ class $$WishlistTableTableManager extends RootTableManager<
             Value<String> status = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
+            Value<String?> categoryId = const Value.absent(),
+            Value<String?> lifeArea = const Value.absent(),
+            Value<String?> needWantType = const Value.absent(),
+            Value<String?> shop = const Value.absent(),
+            Value<String?> link = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<String?> linkedTransactionId = const Value.absent(),
             Value<String?> remoteId = const Value.absent(),
             Value<String> syncStatus = const Value.absent(),
             Value<DateTime?> lastSyncedAt = const Value.absent(),
@@ -19475,6 +20092,13 @@ class $$WishlistTableTableManager extends RootTableManager<
             status: status,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            categoryId: categoryId,
+            lifeArea: lifeArea,
+            needWantType: needWantType,
+            shop: shop,
+            link: link,
+            note: note,
+            linkedTransactionId: linkedTransactionId,
             remoteId: remoteId,
             syncStatus: syncStatus,
             lastSyncedAt: lastSyncedAt,
@@ -19530,6 +20154,41 @@ class $$WishlistTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
       column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get lifeArea => $state.composableBuilder(
+      column: $state.table.lifeArea,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get needWantType => $state.composableBuilder(
+      column: $state.table.needWantType,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get shop => $state.composableBuilder(
+      column: $state.table.shop,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get link => $state.composableBuilder(
+      column: $state.table.link,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get linkedTransactionId => $state.composableBuilder(
+      column: $state.table.linkedTransactionId,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -19604,6 +20263,41 @@ class $$WishlistTableOrderingComposer
 
   ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
       column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get categoryId => $state.composableBuilder(
+      column: $state.table.categoryId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get lifeArea => $state.composableBuilder(
+      column: $state.table.lifeArea,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get needWantType => $state.composableBuilder(
+      column: $state.table.needWantType,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get shop => $state.composableBuilder(
+      column: $state.table.shop,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get link => $state.composableBuilder(
+      column: $state.table.link,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get linkedTransactionId => $state.composableBuilder(
+      column: $state.table.linkedTransactionId,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 

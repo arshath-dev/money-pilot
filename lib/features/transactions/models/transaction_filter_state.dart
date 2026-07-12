@@ -43,6 +43,8 @@ class TransactionFilterState {
   final String? lifeArea;
   final String? needWantType;
   final String? spendingNature;
+  final String? projectId;
+  final String? clientId;
   final Set<TransactionLinkedContextFilter> linkedContextFilters;
   final double? minAmount;
   final double? maxAmount;
@@ -62,6 +64,8 @@ class TransactionFilterState {
     this.lifeArea,
     this.needWantType,
     this.spendingNature,
+    this.projectId,
+    this.clientId,
     this.linkedContextFilters = const {},
     this.minAmount,
     this.maxAmount,
@@ -82,6 +86,8 @@ class TransactionFilterState {
     String? lifeArea,
     String? needWantType,
     String? spendingNature,
+    String? projectId,
+    String? clientId,
     Set<TransactionLinkedContextFilter>? linkedContextFilters,
     double? minAmount,
     double? maxAmount,
@@ -101,6 +107,8 @@ class TransactionFilterState {
       lifeArea: lifeArea == '' ? null : (lifeArea ?? this.lifeArea),
       needWantType: needWantType == '' ? null : (needWantType ?? this.needWantType),
       spendingNature: spendingNature == '' ? null : (spendingNature ?? this.spendingNature),
+      projectId: projectId == '' ? null : (projectId ?? this.projectId),
+      clientId: clientId == '' ? null : (clientId ?? this.clientId),
       linkedContextFilters: linkedContextFilters ?? this.linkedContextFilters,
       minAmount: minAmount == -1 ? null : (minAmount ?? this.minAmount),
       maxAmount: maxAmount == -1 ? null : (maxAmount ?? this.maxAmount),

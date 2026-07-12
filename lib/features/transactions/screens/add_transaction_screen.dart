@@ -42,6 +42,8 @@ import '../../calendar/providers/spending_calendar_provider.dart';
 import '../../forecast/providers/forecast_provider.dart';
 import '../../analytics/providers/analytics_provider.dart';
 import '../../business/providers/business_analytics_provider.dart';
+import '../../trading/providers/trading_provider.dart';
+import '../../search/providers/global_search_provider.dart';
 import '../models/money_action_config.dart';
 import '../widgets/action_picker_bottom_sheet.dart';
 import 'smart_add_dialog.dart';
@@ -53,6 +55,7 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
   final String? transactionIdToDuplicate;
   final String? initialMoneyAction;
   final String? initialType;
+  final String? initialContext;
   final String? initialAccountId;
   final String? initialToAccountId;
   final String? initialCategoryId;
@@ -70,6 +73,10 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
   final String? linkedClientId;
   final String? linkedProjectId;
   final String? linkedGoalId;
+  final String? initialPurchaseItemName;
+  final String? initialShop;
+  final String? initialNeedWantType;
+  final String? initialSpendingNature;
 
   const AddTransactionScreen({
     super.key,
@@ -77,6 +84,7 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
     this.transactionIdToDuplicate,
     this.initialMoneyAction,
     this.initialType,
+    this.initialContext,
     this.initialAccountId,
     this.initialToAccountId,
     this.initialCategoryId,
@@ -94,6 +102,10 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
     this.linkedClientId,
     this.linkedProjectId,
     this.linkedGoalId,
+    this.initialPurchaseItemName,
+    this.initialShop,
+    this.initialNeedWantType,
+    this.initialSpendingNature,
   });
 
   @override
@@ -145,11 +157,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (widget.initialAmount != null) _amountController.text = widget.initialAmount.toString();
     if (widget.initialTitle != null) _titleController.text = widget.initialTitle!;
     if (widget.initialNote != null) _noteController.text = widget.initialNote!;
+    if (widget.initialPurchaseItemName != null) _itemNameController.text = widget.initialPurchaseItemName!;
+    if (widget.initialShop != null) _shopController.text = widget.initialShop!;
     
     _accountId = widget.initialAccountId;
     _toAccountId = widget.initialToAccountId;
     _categoryId = widget.initialCategoryId;
     _lifeArea = widget.initialLifeArea ?? (_selectedAction.requiresTravel ? 'Travel' : (_selectedAction.requiresClient ? 'Business' : null));
+    _needWantType = widget.initialNeedWantType;
+    _spendingNature = widget.initialSpendingNature;
     _linkedBillId = widget.linkedBillId;
     _linkedSubscriptionId = widget.linkedSubscriptionId;
     _linkedInvestmentId = widget.linkedInvestmentId;
@@ -166,6 +182,23 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (widget.transactionIdToEdit != null) {
       _loadTransactionToEdit();
     }
+
+    if (_linkedProjectId != null) {
+      _loadProjectContext();
+    }
+  }
+
+  Future<void> _loadProjectContext() async {
+    try {
+      final projectRepo = ref.read(projectRepositoryProvider);
+      final project = await projectRepo.getProjectById(_linkedProjectId!);
+      if (project != null && mounted) {
+        setState(() {
+          _linkedClientId = project.clientId;
+          _lifeArea = 'Business';
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadTransactionToEdit() async {
@@ -337,6 +370,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _showError('Please select a client');
       return;
     }
+    if (_selectedAction.id == 'client_payment' && _linkedProjectId == null) {
+      _showError('Select a project to record this payment.');
+      return;
+    }
     if (_selectedAction.requiresProject && _linkedProjectId == null) {
       _showError('Please select a project');
       return;
@@ -450,6 +487,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     ref.invalidate(cashAuditsProvider);
     ref.invalidate(peopleLedgerProvider);
     ref.invalidate(peopleMoneySummaryProvider);
+    ref.invalidate(tradingAccountsProvider);
+    ref.invalidate(tradingMetricsProvider);
+    ref.invalidate(filteredTradingTransactionsProvider);
+    ref.invalidate(globalSearchProvider);
   }
 
   void _showError(String message) {
@@ -478,28 +519,17 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         actions: [
           IconButton(
             onPressed: () async {
-              final result = await showDialog<Map<String, dynamic>>(
+              final result = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => const VoiceTransactionDialog(),
               );
-              if (result != null && result.isNotEmpty) {
-                setState(() {
-                  if (result['title'] != null) _titleController.text = result['title'];
-                  if (result['amount'] != null) {
-                    _amountController.text = (result['amount'] as num).toDouble().toString();
-                  }
-                  if (result['type'] != null) {
-                    final type = result['type'].toString().toLowerCase();
-                    if (type == 'income') {
-                      _selectedAction = allMoneyActionConfigs.firstWhere((a) => a.id == 'normal_income');
-                    } else if (type == 'transfer') {
-                      _selectedAction = allMoneyActionConfigs.firstWhere((a) => a.id == 'bank_transfer');
-                    } else {
-                      _selectedAction = allMoneyActionConfigs.firstWhere((a) => a.id == 'normal_expense');
-                    }
-                  }
-                  if (result['note'] != null) _noteController.text = result['note'];
-                });
+              if (result == true) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Transaction saved via Voice Add')),
+                  );
+                  context.pop();
+                }
               }
             },
             icon: Icon(FluentIcons.mic_24_regular, color: colors.primary),
@@ -531,6 +561,34 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   builder: (context) => MoneyActionBottomSheet(initialSelectionId: _selectedAction.id),
                 );
                 if (selected != null && selected.id != _selectedAction.id) {
+                  if (selected.requiresTradingAccount) {
+                    final accounts = await ref.read(accountsProvider.future);
+                    final hasTrading = accounts.any((a) => a.type == 'trading');
+                    if (!hasTrading) {
+                      if (!context.mounted) return;
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('No Trading Account found'),
+                          content: const Text('Create a Trading Account first to record trading deposits, withdrawals, profit, loss, or charges.'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                context.push('/accounts/add?type=trading');
+                              },
+                              child: const Text('Create Trading Account'),
+                            ),
+                          ],
+                        ),
+                      );
+                      return; // Do not switch to trading action
+                    }
+                  }
                   setState(() {
                     _selectedAction = selected;
                     _categoryId = null;

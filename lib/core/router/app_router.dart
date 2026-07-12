@@ -170,16 +170,33 @@ final appRouter = GoRouter(
       path: '/add-transaction',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        final linkedTravelId = state.uri.queryParameters['linkedTravelId'];
-        final linkedSubscriptionId = state.uri.queryParameters['linkedSubscriptionId'];
-        final type = state.uri.queryParameters['type'];
-        final moneyAction = state.uri.queryParameters['moneyAction'];
-        
         return AddTransactionScreen(
-          linkedTravelId: linkedTravelId,
-          linkedSubscriptionId: linkedSubscriptionId,
-          initialType: type,
-          initialMoneyAction: moneyAction,
+          transactionIdToEdit: state.uri.queryParameters['transactionIdToEdit'],
+          transactionIdToDuplicate: state.uri.queryParameters['transactionIdToDuplicate'],
+          initialMoneyAction: state.uri.queryParameters['moneyAction'],
+          initialType: state.uri.queryParameters['type'],
+          initialContext: state.uri.queryParameters['context'],
+          initialAccountId: state.uri.queryParameters['accountId'],
+          initialToAccountId: state.uri.queryParameters['toAccountId'],
+          initialCategoryId: state.uri.queryParameters['categoryId'],
+          initialAmount: double.tryParse(state.uri.queryParameters['amount'] ?? ''),
+          initialTitle: state.uri.queryParameters['title'],
+          initialNote: state.uri.queryParameters['note'],
+          initialLifeArea: state.uri.queryParameters['lifeArea'],
+          linkedBillId: state.uri.queryParameters['linkedBillId'],
+          linkedSubscriptionId: state.uri.queryParameters['linkedSubscriptionId'],
+          linkedInvestmentId: state.uri.queryParameters['linkedInvestmentId'],
+          linkedWishlistId: state.uri.queryParameters['linkedWishlistId'],
+          linkedPendingPaymentId: state.uri.queryParameters['linkedPendingPaymentId'],
+          linkedTravelId: state.uri.queryParameters['linkedTravelId'],
+          linkedTravelBookingId: state.uri.queryParameters['linkedTravelBookingId'],
+          linkedClientId: state.uri.queryParameters['linkedClientId'],
+          linkedProjectId: state.uri.queryParameters['linkedProjectId'],
+          linkedGoalId: state.uri.queryParameters['linkedGoalId'],
+          initialPurchaseItemName: state.uri.queryParameters['purchaseItemName'],
+          initialShop: state.uri.queryParameters['shop'],
+          initialNeedWantType: state.uri.queryParameters['needWantType'],
+          initialSpendingNature: state.uri.queryParameters['spendingNature'],
         );
       },
     ),
@@ -187,14 +204,33 @@ final appRouter = GoRouter(
       path: '/add_transaction', // alias used in code
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        final linkedTravelId = state.uri.queryParameters['linkedTravelId'];
-        final type = state.uri.queryParameters['type'];
-        final moneyAction = state.uri.queryParameters['moneyAction'];
-        
         return AddTransactionScreen(
-          linkedTravelId: linkedTravelId,
-          initialType: type,
-          initialMoneyAction: moneyAction,
+          transactionIdToEdit: state.uri.queryParameters['transactionIdToEdit'],
+          transactionIdToDuplicate: state.uri.queryParameters['transactionIdToDuplicate'],
+          initialMoneyAction: state.uri.queryParameters['moneyAction'],
+          initialType: state.uri.queryParameters['type'],
+          initialContext: state.uri.queryParameters['context'],
+          initialAccountId: state.uri.queryParameters['accountId'],
+          initialToAccountId: state.uri.queryParameters['toAccountId'],
+          initialCategoryId: state.uri.queryParameters['categoryId'],
+          initialAmount: double.tryParse(state.uri.queryParameters['amount'] ?? ''),
+          initialTitle: state.uri.queryParameters['title'],
+          initialNote: state.uri.queryParameters['note'],
+          initialLifeArea: state.uri.queryParameters['lifeArea'],
+          linkedBillId: state.uri.queryParameters['linkedBillId'],
+          linkedSubscriptionId: state.uri.queryParameters['linkedSubscriptionId'],
+          linkedInvestmentId: state.uri.queryParameters['linkedInvestmentId'],
+          linkedWishlistId: state.uri.queryParameters['linkedWishlistId'],
+          linkedPendingPaymentId: state.uri.queryParameters['linkedPendingPaymentId'],
+          linkedTravelId: state.uri.queryParameters['linkedTravelId'],
+          linkedTravelBookingId: state.uri.queryParameters['linkedTravelBookingId'],
+          linkedClientId: state.uri.queryParameters['linkedClientId'],
+          linkedProjectId: state.uri.queryParameters['linkedProjectId'],
+          linkedGoalId: state.uri.queryParameters['linkedGoalId'],
+          initialPurchaseItemName: state.uri.queryParameters['purchaseItemName'],
+          initialShop: state.uri.queryParameters['shop'],
+          initialNeedWantType: state.uri.queryParameters['needWantType'],
+          initialSpendingNature: state.uri.queryParameters['spendingNature'],
         );
       },
     ),
@@ -225,7 +261,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/accounts/add',
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const AddAccountScreen(),
+      builder: (context, state) => AddAccountScreen(initialType: state.uri.queryParameters['type']),
     ),
     GoRoute(
       path: '/accounts/edit/:id',
@@ -510,8 +546,17 @@ final appRouter = GoRouter(
       path: '/pending-payments/add',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        final linkedTravelId = state.uri.queryParameters['linkedTravelId'];
-        return AddPendingPaymentScreen(linkedTravelId: linkedTravelId);
+        return AddPendingPaymentScreen(
+          linkedTravelId: state.uri.queryParameters['linkedTravelId'],
+          linkedProjectId: state.uri.queryParameters['linkedProjectId'],
+          linkedClientId: state.uri.queryParameters['linkedClientId'],
+          initialType: state.uri.queryParameters['type'],
+          initialAmount: double.tryParse(state.uri.queryParameters['amount'] ?? ''),
+          initialTitle: state.uri.queryParameters['title'],
+          initialNote: state.uri.queryParameters['note'],
+          initialPersonName: state.uri.queryParameters['personName'],
+          initialDueDate: state.uri.queryParameters['dueDate'] != null ? DateTime.tryParse(state.uri.queryParameters['dueDate']!) : null,
+        );
       },
     ),
     GoRoute(
@@ -530,8 +575,17 @@ final appRouter = GoRouter(
       path: '/add_pending',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        final linkedTravelId = state.uri.queryParameters['linkedTravelId'];
-        return AddPendingPaymentScreen(linkedTravelId: linkedTravelId);
+        return AddPendingPaymentScreen(
+          linkedTravelId: state.uri.queryParameters['linkedTravelId'],
+          linkedProjectId: state.uri.queryParameters['linkedProjectId'],
+          linkedClientId: state.uri.queryParameters['linkedClientId'],
+          initialType: state.uri.queryParameters['type'],
+          initialAmount: double.tryParse(state.uri.queryParameters['amount'] ?? ''),
+          initialTitle: state.uri.queryParameters['title'],
+          initialNote: state.uri.queryParameters['note'],
+          initialPersonName: state.uri.queryParameters['personName'],
+          initialDueDate: state.uri.queryParameters['dueDate'] != null ? DateTime.tryParse(state.uri.queryParameters['dueDate']!) : null,
+        );
       },
     ),
 

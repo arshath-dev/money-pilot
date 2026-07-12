@@ -536,9 +536,9 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                         }
                                       },
                                       itemBuilder: (context) => [
-                                        PopupMenuItem(value: 'edit', child: Row(children: [const Icon(FluentIcons.edit_24_regular, size: 20), const SizedBox(width: 8), const Text('Edit')])),
+                                        const PopupMenuItem(value: 'edit', child: Row(children: [Icon(FluentIcons.edit_24_regular, size: 20), SizedBox(width: 8), Text('Edit')])),
                                         PopupMenuItem(value: 'delete', child: Row(children: [Icon(FluentIcons.delete_24_regular, size: 20, color: colors.expense), const SizedBox(width: 8), Text('Delete', style: TextStyle(color: colors.expense))])),
-                                        PopupMenuItem(value: 'view', child: Row(children: [const Icon(FluentIcons.open_24_regular, size: 20), const SizedBox(width: 8), const Text('View Details')])),
+                                        const PopupMenuItem(value: 'view', child: Row(children: [Icon(FluentIcons.open_24_regular, size: 20), SizedBox(width: 8), Text('View Details')])),
                                       ],
                                     ),
                                   ],
@@ -625,9 +625,9 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                         }
                                       },
                                       itemBuilder: (context) => [
-                                        PopupMenuItem(value: 'edit', child: Row(children: [const Icon(FluentIcons.edit_24_regular, size: 20), const SizedBox(width: 8), const Text('Edit Pending')])),
+                                        const PopupMenuItem(value: 'edit', child: Row(children: [Icon(FluentIcons.edit_24_regular, size: 20), SizedBox(width: 8), Text('Edit Pending')])),
                                         PopupMenuItem(value: 'delete', child: Row(children: [Icon(FluentIcons.delete_24_regular, size: 20, color: colors.expense), const SizedBox(width: 8), Text('Delete Pending', style: TextStyle(color: colors.expense))])),
-                                        PopupMenuItem(value: 'view', child: Row(children: [const Icon(FluentIcons.open_24_regular, size: 20), const SizedBox(width: 8), const Text('View Details')])),
+                                        const PopupMenuItem(value: 'view', child: Row(children: [Icon(FluentIcons.open_24_regular, size: 20), SizedBox(width: 8), Text('View Details')])),
                                         if (pending.status != 'settled' && pending.status != 'paid')
                                           PopupMenuItem(value: 'repay', child: Row(children: [Icon(FluentIcons.money_hand_24_regular, size: 20, color: colors.primary), const SizedBox(width: 8), Text(isPayable ? 'Log Repayment' : 'Log Payment', style: TextStyle(color: colors.primary))])),
                                       ],

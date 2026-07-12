@@ -11,6 +11,11 @@ class Subscriptions extends Table {
   TextColumn get accountId => text()(); // Account to pay from
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get lifeArea => text().nullable()();
+  TextColumn get needWantType => text().nullable()();
+  DateTimeColumn get startDate => dateTime().nullable()();
+  DateTimeColumn get cancelledDate => dateTime().nullable()();
 
   // Sync-ready fields
   TextColumn get remoteId => text().nullable()();

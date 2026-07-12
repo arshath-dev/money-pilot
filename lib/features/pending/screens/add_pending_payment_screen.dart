@@ -14,7 +14,28 @@ import '../../../data/repositories/providers.dart';
 class AddPendingPaymentScreen extends ConsumerStatefulWidget {
   final String? linkedTravelId;
   final String? paymentId;
-  const AddPendingPaymentScreen({super.key, this.linkedTravelId, this.paymentId});
+  final String? linkedProjectId;
+  final String? linkedClientId;
+  final String? initialType;
+  final double? initialAmount;
+  final String? initialTitle;
+  final String? initialNote;
+  final String? initialPersonName;
+  final DateTime? initialDueDate;
+
+  const AddPendingPaymentScreen({
+    super.key,
+    this.linkedTravelId,
+    this.paymentId,
+    this.linkedProjectId,
+    this.linkedClientId,
+    this.initialType,
+    this.initialAmount,
+    this.initialTitle,
+    this.initialNote,
+    this.initialPersonName,
+    this.initialDueDate,
+  });
 
   @override
   ConsumerState<AddPendingPaymentScreen> createState() => _AddPendingPaymentScreenState();
@@ -31,6 +52,48 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
   bool _isLoading = false;
   String? _selectedClientId;
   String? _selectedProjectId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialType != null) _type = widget.initialType!;
+    if (widget.initialAmount != null) _amountController.text = widget.initialAmount.toString();
+    if (widget.initialPersonName != null) _personController.text = widget.initialPersonName!;
+    
+    final noteParts = <String>[];
+    if (widget.initialTitle != null && widget.initialTitle!.isNotEmpty) noteParts.add(widget.initialTitle!);
+    if (widget.initialNote != null && widget.initialNote!.isNotEmpty) noteParts.add(widget.initialNote!);
+    if (noteParts.isNotEmpty) _noteController.text = noteParts.join(' - ');
+    
+    if (widget.initialDueDate != null) _dueDate = widget.initialDueDate!;
+    _selectedClientId = widget.linkedClientId;
+    _selectedProjectId = widget.linkedProjectId;
+
+    if (_selectedProjectId != null) {
+      _loadProjectContext();
+    }
+  }
+
+  Future<void> _loadProjectContext() async {
+    try {
+      final projectRepo = ref.read(projectRepositoryProvider);
+      final project = await projectRepo.getProjectById(_selectedProjectId!);
+      if (project != null && mounted) {
+        setState(() {
+          _selectedClientId = project.clientId;
+          _type = 'receivable';
+        });
+        
+        final clientRepo = ref.read(clientRepositoryProvider);
+        final client = await clientRepo.getClientById(project.clientId);
+        if (client != null && mounted) {
+          setState(() {
+            _personController.text = client.name;
+          });
+        }
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {

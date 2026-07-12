@@ -10,10 +10,13 @@ import 'package:finance_manager/data/models/account_model.dart';
 import 'package:finance_manager/data/repositories/providers.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 
+import '../../../core/constants/account_type.dart';
+
 class AddAccountScreen extends ConsumerStatefulWidget {
   final String? accountId;
+  final String? initialType;
 
-  const AddAccountScreen({super.key, this.accountId});
+  const AddAccountScreen({super.key, this.accountId, this.initialType});
 
   @override
   ConsumerState<AddAccountScreen> createState() => _AddAccountScreenState();
@@ -24,11 +27,9 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   final _nameController = TextEditingController();
   final _openingBalanceController = TextEditingController();
   
-  String _type = 'Cash'; // Default type
+  late String _type;
   int _color = Colors.blue.toARGB32();
   bool _isLoading = false;
-
-  final List<String> _accountTypes = ['Cash', 'Bank', 'Credit Card', 'Mobile Wallet', 'Investment', 'Other'];
   final List<Color> _availableColors = [
     Colors.blue, Colors.red, Colors.green, Colors.orange,
     Colors.purple, Colors.teal, Colors.brown, Colors.blueGrey,
@@ -37,6 +38,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   @override
   void initState() {
     super.initState();
+    _type = AccountType.normalizeType(widget.initialType ?? 'cash');
     if (widget.accountId != null) {
       _loadAccount();
     }
@@ -51,11 +53,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
         setState(() {
           _nameController.text = account.name;
           _openingBalanceController.text = account.openingBalance.toString();
-          if (_accountTypes.contains(account.type)) {
-            _type = account.type;
-          } else {
-            _type = 'Other';
-          }
+          _type = AccountType.normalizeType(account.type);
           _color = account.color;
         });
       }
@@ -186,8 +184,11 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                         fillColor: colors.surface,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       ),
-                      items: _accountTypes.map((type) {
-                        return DropdownMenuItem(value: type, child: Text(type));
+                      items: AccountType.allValues.map((type) {
+                        return DropdownMenuItem(
+                          value: type,
+                          child: Text(AccountType.getDisplayName(type)),
+                        );
                       }).toList(),
                       onChanged: (val) {
                         if (val != null) setState(() => _type = val);

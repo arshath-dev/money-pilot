@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration {
@@ -174,6 +174,22 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(transactions, transactions.repaymentStatus);
           await m.addColumn(transactions, transactions.paidToName);
           await m.addColumn(transactions, transactions.paidToType);
+        }
+        if (from < 10) {
+          // --- Phase 3 & 4: Wishlist and Subscriptions new fields ---
+          await m.addColumn(wishlist, wishlist.categoryId);
+          await m.addColumn(wishlist, wishlist.lifeArea);
+          await m.addColumn(wishlist, wishlist.needWantType);
+          await m.addColumn(wishlist, wishlist.shop);
+          await m.addColumn(wishlist, wishlist.link);
+          await m.addColumn(wishlist, wishlist.note);
+          await m.addColumn(wishlist, wishlist.linkedTransactionId);
+
+          await m.addColumn(subscriptions, subscriptions.categoryId);
+          await m.addColumn(subscriptions, subscriptions.lifeArea);
+          await m.addColumn(subscriptions, subscriptions.needWantType);
+          await m.addColumn(subscriptions, subscriptions.startDate);
+          await m.addColumn(subscriptions, subscriptions.cancelledDate);
         }
       },
       beforeOpen: (details) async {

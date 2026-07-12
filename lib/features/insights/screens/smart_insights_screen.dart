@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../providers/insights_provider.dart';
@@ -108,27 +106,7 @@ class SmartInsightsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          if (insight.actionLabel != null && insight.actionRoute != null && insight.actionRoute!.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  context.push(insight.actionRoute!);
-                },
-                icon: const Icon(FluentIcons.arrow_right_20_regular, size: 16, color: Colors.white),
-                label: Text(insight.actionLabel!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: color,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  minimumSize: Size.zero,
-                  elevation: 0,
-                ),
-              ),
-            ),
-          ],
+          // Removed CTA buttons to keep the UI purely informational
         ],
       ),
     );
