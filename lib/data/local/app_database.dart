@@ -26,6 +26,7 @@ import 'tables/projects_table.dart';
 import 'tables/cash_audits_table.dart';
 import 'tables/backup_logs_table.dart';
 import 'tables/money_rules_table.dart';
+import 'tables/secure_vault_table.dart';
 
 part 'app_database.g.dart';
 
@@ -52,6 +53,7 @@ part 'app_database.g.dart';
   CashAudits,
   BackupLogsTable,
   MoneyRules,
+  SecureVaultItems,
 ])
 class AppDatabase extends _$AppDatabase {
   // Private constructor for singleton pattern
@@ -71,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration {
@@ -80,6 +82,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createAll();
       },
       onUpgrade: (Migrator m, int from, int to) async {
+        if (from < 11) {
+          await m.createTable(secureVaultItems);
+        }
+
         if (from < 2) {
           // --- New tables ---
           await m.createTable(recurringTransactions);

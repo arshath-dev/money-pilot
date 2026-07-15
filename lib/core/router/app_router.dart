@@ -73,6 +73,12 @@ import 'package:finance_manager/features/settings/screens/developer_tools_screen
 import 'package:finance_manager/features/settings/screens/money_rules_screen.dart';
 import 'package:finance_manager/features/ai/screens/ai_settings_screen.dart';
 import 'package:finance_manager/features/ai/screens/ask_moneypilot_screen.dart';
+import 'package:finance_manager/features/secure_vault/screens/secure_vault_screen.dart';
+import 'package:finance_manager/features/secure_vault/screens/vault_setup_screen.dart';
+import 'package:finance_manager/features/secure_vault/screens/vault_unlock_screen.dart';
+import 'package:finance_manager/features/secure_vault/screens/add_vault_item_screen.dart';
+import 'package:finance_manager/features/secure_vault/screens/vault_item_details_screen.dart';
+import 'package:finance_manager/features/secure_vault/screens/vault_settings_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -654,6 +660,43 @@ final appRouter = GoRouter(
       path: '/ask-moneypilot',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AskMoneyPilotScreen(),
+    ),
+
+    // ── Secure Vault ──
+    GoRoute(
+      path: '/secure-vault',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const SecureVaultScreen(),
+    ),
+    GoRoute(
+      path: '/secure-vault/setup',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const VaultSetupScreen(),
+    ),
+    GoRoute(
+      path: '/secure-vault/unlock',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const VaultUnlockScreen(),
+    ),
+    GoRoute(
+      path: '/secure-vault/add',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const AddVaultItemScreen(),
+    ),
+    GoRoute(
+      path: '/secure-vault/edit/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => AddVaultItemScreen(existingId: state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: '/secure-vault/settings',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const VaultSettingsScreen(),
+    ),
+    GoRoute(
+      path: '/secure-vault/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => VaultItemDetailsScreen(itemId: state.pathParameters['id']!),
     ),
 
     // ── Dashboard alias ──

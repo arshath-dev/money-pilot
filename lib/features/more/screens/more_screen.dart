@@ -91,6 +91,7 @@ class MoreScreen extends StatelessWidget {
             [
               _buildTile(context, 'Settings', FluentIcons.settings_24_regular, () => context.push('/settings')),
               _buildTile(context, 'AI Settings', FluentIcons.brain_circuit_24_regular, () => context.push('/settings/ai')),
+              _buildTile(context, 'Secure Vault', FluentIcons.lock_shield_24_regular, () => context.push('/secure-vault')),
             ],
           ),
           const SizedBox(height: 32),

@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'features/settings/providers/settings_provider.dart';
 import 'data/repositories/providers.dart';
 import 'features/settings/widgets/pin_wrapper.dart';
+import 'features/secure_vault/providers/vault_lock_provider.dart';
 
 class FinanceManagerApp extends ConsumerStatefulWidget {
   const FinanceManagerApp({super.key});
@@ -19,6 +20,9 @@ class _FinanceManagerAppState extends ConsumerState<FinanceManagerApp> {
     super.initState();
     // Trigger seed data on first launch
     Future.microtask(() => ref.read(seedDataStatusProvider));
+    
+    // Initialize Vault Lock Lifecycle Service
+    ref.read(vaultLockProvider);
   }
 
   @override

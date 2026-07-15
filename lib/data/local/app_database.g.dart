@@ -16226,6 +16226,777 @@ class MoneyRulesCompanion extends UpdateCompanion<MoneyRule> {
   }
 }
 
+class $SecureVaultItemsTable extends SecureVaultItems
+    with TableInfo<$SecureVaultItemsTable, SecureVaultItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SecureVaultItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+      'title', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+      'type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _categoryMeta =
+      const VerificationMeta('category');
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+      'category', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _websiteMeta =
+      const VerificationMeta('website');
+  @override
+  late final GeneratedColumn<String> website = GeneratedColumn<String>(
+      'website', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _appNameMeta =
+      const VerificationMeta('appName');
+  @override
+  late final GeneratedColumn<String> appName = GeneratedColumn<String>(
+      'app_name', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _encryptedPayloadMeta =
+      const VerificationMeta('encryptedPayload');
+  @override
+  late final GeneratedColumn<String> encryptedPayload = GeneratedColumn<String>(
+      'encrypted_payload', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nonceMeta = const VerificationMeta('nonce');
+  @override
+  late final GeneratedColumn<String> nonce = GeneratedColumn<String>(
+      'nonce', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _macMeta = const VerificationMeta('mac');
+  @override
+  late final GeneratedColumn<String> mac = GeneratedColumn<String>(
+      'mac', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _favoriteMeta =
+      const VerificationMeta('favorite');
+  @override
+  late final GeneratedColumn<bool> favorite = GeneratedColumn<bool>(
+      'favorite', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("favorite" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _tagsJsonMeta =
+      const VerificationMeta('tagsJson');
+  @override
+  late final GeneratedColumn<String> tagsJson = GeneratedColumn<String>(
+      'tags_json', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('[]'));
+  static const VerificationMeta _passwordStrengthMeta =
+      const VerificationMeta('passwordStrength');
+  @override
+  late final GeneratedColumn<String> passwordStrength = GeneratedColumn<String>(
+      'password_strength', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _lastPasswordChangeAtMeta =
+      const VerificationMeta('lastPasswordChangeAt');
+  @override
+  late final GeneratedColumn<DateTime> lastPasswordChangeAt =
+      GeneratedColumn<DateTime>('last_password_change_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        title,
+        type,
+        category,
+        website,
+        appName,
+        encryptedPayload,
+        nonce,
+        mac,
+        favorite,
+        tagsJson,
+        passwordStrength,
+        lastPasswordChangeAt,
+        createdAt,
+        updatedAt,
+        deletedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'secure_vault_items';
+  @override
+  VerificationContext validateIntegrity(Insertable<SecureVaultItem> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(_categoryMeta,
+          category.isAcceptableOrUnknown(data['category']!, _categoryMeta));
+    }
+    if (data.containsKey('website')) {
+      context.handle(_websiteMeta,
+          website.isAcceptableOrUnknown(data['website']!, _websiteMeta));
+    }
+    if (data.containsKey('app_name')) {
+      context.handle(_appNameMeta,
+          appName.isAcceptableOrUnknown(data['app_name']!, _appNameMeta));
+    }
+    if (data.containsKey('encrypted_payload')) {
+      context.handle(
+          _encryptedPayloadMeta,
+          encryptedPayload.isAcceptableOrUnknown(
+              data['encrypted_payload']!, _encryptedPayloadMeta));
+    } else if (isInserting) {
+      context.missing(_encryptedPayloadMeta);
+    }
+    if (data.containsKey('nonce')) {
+      context.handle(
+          _nonceMeta, nonce.isAcceptableOrUnknown(data['nonce']!, _nonceMeta));
+    } else if (isInserting) {
+      context.missing(_nonceMeta);
+    }
+    if (data.containsKey('mac')) {
+      context.handle(
+          _macMeta, mac.isAcceptableOrUnknown(data['mac']!, _macMeta));
+    } else if (isInserting) {
+      context.missing(_macMeta);
+    }
+    if (data.containsKey('favorite')) {
+      context.handle(_favoriteMeta,
+          favorite.isAcceptableOrUnknown(data['favorite']!, _favoriteMeta));
+    }
+    if (data.containsKey('tags_json')) {
+      context.handle(_tagsJsonMeta,
+          tagsJson.isAcceptableOrUnknown(data['tags_json']!, _tagsJsonMeta));
+    }
+    if (data.containsKey('password_strength')) {
+      context.handle(
+          _passwordStrengthMeta,
+          passwordStrength.isAcceptableOrUnknown(
+              data['password_strength']!, _passwordStrengthMeta));
+    }
+    if (data.containsKey('last_password_change_at')) {
+      context.handle(
+          _lastPasswordChangeAtMeta,
+          lastPasswordChangeAt.isAcceptableOrUnknown(
+              data['last_password_change_at']!, _lastPasswordChangeAtMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SecureVaultItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SecureVaultItem(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      title: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
+      type: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      category: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category']),
+      website: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}website']),
+      appName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}app_name']),
+      encryptedPayload: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}encrypted_payload'])!,
+      nonce: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}nonce'])!,
+      mac: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}mac'])!,
+      favorite: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}favorite'])!,
+      tagsJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}tags_json'])!,
+      passwordStrength: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}password_strength']),
+      lastPasswordChangeAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime,
+          data['${effectivePrefix}last_password_change_at']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+    );
+  }
+
+  @override
+  $SecureVaultItemsTable createAlias(String alias) {
+    return $SecureVaultItemsTable(attachedDatabase, alias);
+  }
+}
+
+class SecureVaultItem extends DataClass implements Insertable<SecureVaultItem> {
+  final String id;
+  final String title;
+  final String type;
+  final String? category;
+  final String? website;
+  final String? appName;
+  final String encryptedPayload;
+  final String nonce;
+  final String mac;
+  final bool favorite;
+  final String tagsJson;
+  final String? passwordStrength;
+  final DateTime? lastPasswordChangeAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const SecureVaultItem(
+      {required this.id,
+      required this.title,
+      required this.type,
+      this.category,
+      this.website,
+      this.appName,
+      required this.encryptedPayload,
+      required this.nonce,
+      required this.mac,
+      required this.favorite,
+      required this.tagsJson,
+      this.passwordStrength,
+      this.lastPasswordChangeAt,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    if (!nullToAbsent || website != null) {
+      map['website'] = Variable<String>(website);
+    }
+    if (!nullToAbsent || appName != null) {
+      map['app_name'] = Variable<String>(appName);
+    }
+    map['encrypted_payload'] = Variable<String>(encryptedPayload);
+    map['nonce'] = Variable<String>(nonce);
+    map['mac'] = Variable<String>(mac);
+    map['favorite'] = Variable<bool>(favorite);
+    map['tags_json'] = Variable<String>(tagsJson);
+    if (!nullToAbsent || passwordStrength != null) {
+      map['password_strength'] = Variable<String>(passwordStrength);
+    }
+    if (!nullToAbsent || lastPasswordChangeAt != null) {
+      map['last_password_change_at'] = Variable<DateTime>(lastPasswordChangeAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  SecureVaultItemsCompanion toCompanion(bool nullToAbsent) {
+    return SecureVaultItemsCompanion(
+      id: Value(id),
+      title: Value(title),
+      type: Value(type),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      website: website == null && nullToAbsent
+          ? const Value.absent()
+          : Value(website),
+      appName: appName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(appName),
+      encryptedPayload: Value(encryptedPayload),
+      nonce: Value(nonce),
+      mac: Value(mac),
+      favorite: Value(favorite),
+      tagsJson: Value(tagsJson),
+      passwordStrength: passwordStrength == null && nullToAbsent
+          ? const Value.absent()
+          : Value(passwordStrength),
+      lastPasswordChangeAt: lastPasswordChangeAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPasswordChangeAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory SecureVaultItem.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SecureVaultItem(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      type: serializer.fromJson<String>(json['type']),
+      category: serializer.fromJson<String?>(json['category']),
+      website: serializer.fromJson<String?>(json['website']),
+      appName: serializer.fromJson<String?>(json['appName']),
+      encryptedPayload: serializer.fromJson<String>(json['encryptedPayload']),
+      nonce: serializer.fromJson<String>(json['nonce']),
+      mac: serializer.fromJson<String>(json['mac']),
+      favorite: serializer.fromJson<bool>(json['favorite']),
+      tagsJson: serializer.fromJson<String>(json['tagsJson']),
+      passwordStrength: serializer.fromJson<String?>(json['passwordStrength']),
+      lastPasswordChangeAt:
+          serializer.fromJson<DateTime?>(json['lastPasswordChangeAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'type': serializer.toJson<String>(type),
+      'category': serializer.toJson<String?>(category),
+      'website': serializer.toJson<String?>(website),
+      'appName': serializer.toJson<String?>(appName),
+      'encryptedPayload': serializer.toJson<String>(encryptedPayload),
+      'nonce': serializer.toJson<String>(nonce),
+      'mac': serializer.toJson<String>(mac),
+      'favorite': serializer.toJson<bool>(favorite),
+      'tagsJson': serializer.toJson<String>(tagsJson),
+      'passwordStrength': serializer.toJson<String?>(passwordStrength),
+      'lastPasswordChangeAt':
+          serializer.toJson<DateTime?>(lastPasswordChangeAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  SecureVaultItem copyWith(
+          {String? id,
+          String? title,
+          String? type,
+          Value<String?> category = const Value.absent(),
+          Value<String?> website = const Value.absent(),
+          Value<String?> appName = const Value.absent(),
+          String? encryptedPayload,
+          String? nonce,
+          String? mac,
+          bool? favorite,
+          String? tagsJson,
+          Value<String?> passwordStrength = const Value.absent(),
+          Value<DateTime?> lastPasswordChangeAt = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent()}) =>
+      SecureVaultItem(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        type: type ?? this.type,
+        category: category.present ? category.value : this.category,
+        website: website.present ? website.value : this.website,
+        appName: appName.present ? appName.value : this.appName,
+        encryptedPayload: encryptedPayload ?? this.encryptedPayload,
+        nonce: nonce ?? this.nonce,
+        mac: mac ?? this.mac,
+        favorite: favorite ?? this.favorite,
+        tagsJson: tagsJson ?? this.tagsJson,
+        passwordStrength: passwordStrength.present
+            ? passwordStrength.value
+            : this.passwordStrength,
+        lastPasswordChangeAt: lastPasswordChangeAt.present
+            ? lastPasswordChangeAt.value
+            : this.lastPasswordChangeAt,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+      );
+  SecureVaultItem copyWithCompanion(SecureVaultItemsCompanion data) {
+    return SecureVaultItem(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      type: data.type.present ? data.type.value : this.type,
+      category: data.category.present ? data.category.value : this.category,
+      website: data.website.present ? data.website.value : this.website,
+      appName: data.appName.present ? data.appName.value : this.appName,
+      encryptedPayload: data.encryptedPayload.present
+          ? data.encryptedPayload.value
+          : this.encryptedPayload,
+      nonce: data.nonce.present ? data.nonce.value : this.nonce,
+      mac: data.mac.present ? data.mac.value : this.mac,
+      favorite: data.favorite.present ? data.favorite.value : this.favorite,
+      tagsJson: data.tagsJson.present ? data.tagsJson.value : this.tagsJson,
+      passwordStrength: data.passwordStrength.present
+          ? data.passwordStrength.value
+          : this.passwordStrength,
+      lastPasswordChangeAt: data.lastPasswordChangeAt.present
+          ? data.lastPasswordChangeAt.value
+          : this.lastPasswordChangeAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SecureVaultItem(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('category: $category, ')
+          ..write('website: $website, ')
+          ..write('appName: $appName, ')
+          ..write('encryptedPayload: $encryptedPayload, ')
+          ..write('nonce: $nonce, ')
+          ..write('mac: $mac, ')
+          ..write('favorite: $favorite, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('passwordStrength: $passwordStrength, ')
+          ..write('lastPasswordChangeAt: $lastPasswordChangeAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      title,
+      type,
+      category,
+      website,
+      appName,
+      encryptedPayload,
+      nonce,
+      mac,
+      favorite,
+      tagsJson,
+      passwordStrength,
+      lastPasswordChangeAt,
+      createdAt,
+      updatedAt,
+      deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SecureVaultItem &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.type == this.type &&
+          other.category == this.category &&
+          other.website == this.website &&
+          other.appName == this.appName &&
+          other.encryptedPayload == this.encryptedPayload &&
+          other.nonce == this.nonce &&
+          other.mac == this.mac &&
+          other.favorite == this.favorite &&
+          other.tagsJson == this.tagsJson &&
+          other.passwordStrength == this.passwordStrength &&
+          other.lastPasswordChangeAt == this.lastPasswordChangeAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class SecureVaultItemsCompanion extends UpdateCompanion<SecureVaultItem> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> type;
+  final Value<String?> category;
+  final Value<String?> website;
+  final Value<String?> appName;
+  final Value<String> encryptedPayload;
+  final Value<String> nonce;
+  final Value<String> mac;
+  final Value<bool> favorite;
+  final Value<String> tagsJson;
+  final Value<String?> passwordStrength;
+  final Value<DateTime?> lastPasswordChangeAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const SecureVaultItemsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.type = const Value.absent(),
+    this.category = const Value.absent(),
+    this.website = const Value.absent(),
+    this.appName = const Value.absent(),
+    this.encryptedPayload = const Value.absent(),
+    this.nonce = const Value.absent(),
+    this.mac = const Value.absent(),
+    this.favorite = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.passwordStrength = const Value.absent(),
+    this.lastPasswordChangeAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SecureVaultItemsCompanion.insert({
+    required String id,
+    required String title,
+    required String type,
+    this.category = const Value.absent(),
+    this.website = const Value.absent(),
+    this.appName = const Value.absent(),
+    required String encryptedPayload,
+    required String nonce,
+    required String mac,
+    this.favorite = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.passwordStrength = const Value.absent(),
+    this.lastPasswordChangeAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        title = Value(title),
+        type = Value(type),
+        encryptedPayload = Value(encryptedPayload),
+        nonce = Value(nonce),
+        mac = Value(mac),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<SecureVaultItem> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? type,
+    Expression<String>? category,
+    Expression<String>? website,
+    Expression<String>? appName,
+    Expression<String>? encryptedPayload,
+    Expression<String>? nonce,
+    Expression<String>? mac,
+    Expression<bool>? favorite,
+    Expression<String>? tagsJson,
+    Expression<String>? passwordStrength,
+    Expression<DateTime>? lastPasswordChangeAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (type != null) 'type': type,
+      if (category != null) 'category': category,
+      if (website != null) 'website': website,
+      if (appName != null) 'app_name': appName,
+      if (encryptedPayload != null) 'encrypted_payload': encryptedPayload,
+      if (nonce != null) 'nonce': nonce,
+      if (mac != null) 'mac': mac,
+      if (favorite != null) 'favorite': favorite,
+      if (tagsJson != null) 'tags_json': tagsJson,
+      if (passwordStrength != null) 'password_strength': passwordStrength,
+      if (lastPasswordChangeAt != null)
+        'last_password_change_at': lastPasswordChangeAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SecureVaultItemsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? title,
+      Value<String>? type,
+      Value<String?>? category,
+      Value<String?>? website,
+      Value<String?>? appName,
+      Value<String>? encryptedPayload,
+      Value<String>? nonce,
+      Value<String>? mac,
+      Value<bool>? favorite,
+      Value<String>? tagsJson,
+      Value<String?>? passwordStrength,
+      Value<DateTime?>? lastPasswordChangeAt,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
+      Value<int>? rowid}) {
+    return SecureVaultItemsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      type: type ?? this.type,
+      category: category ?? this.category,
+      website: website ?? this.website,
+      appName: appName ?? this.appName,
+      encryptedPayload: encryptedPayload ?? this.encryptedPayload,
+      nonce: nonce ?? this.nonce,
+      mac: mac ?? this.mac,
+      favorite: favorite ?? this.favorite,
+      tagsJson: tagsJson ?? this.tagsJson,
+      passwordStrength: passwordStrength ?? this.passwordStrength,
+      lastPasswordChangeAt: lastPasswordChangeAt ?? this.lastPasswordChangeAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (website.present) {
+      map['website'] = Variable<String>(website.value);
+    }
+    if (appName.present) {
+      map['app_name'] = Variable<String>(appName.value);
+    }
+    if (encryptedPayload.present) {
+      map['encrypted_payload'] = Variable<String>(encryptedPayload.value);
+    }
+    if (nonce.present) {
+      map['nonce'] = Variable<String>(nonce.value);
+    }
+    if (mac.present) {
+      map['mac'] = Variable<String>(mac.value);
+    }
+    if (favorite.present) {
+      map['favorite'] = Variable<bool>(favorite.value);
+    }
+    if (tagsJson.present) {
+      map['tags_json'] = Variable<String>(tagsJson.value);
+    }
+    if (passwordStrength.present) {
+      map['password_strength'] = Variable<String>(passwordStrength.value);
+    }
+    if (lastPasswordChangeAt.present) {
+      map['last_password_change_at'] =
+          Variable<DateTime>(lastPasswordChangeAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SecureVaultItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('category: $category, ')
+          ..write('website: $website, ')
+          ..write('appName: $appName, ')
+          ..write('encryptedPayload: $encryptedPayload, ')
+          ..write('nonce: $nonce, ')
+          ..write('mac: $mac, ')
+          ..write('favorite: $favorite, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('passwordStrength: $passwordStrength, ')
+          ..write('lastPasswordChangeAt: $lastPasswordChangeAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -16256,6 +17027,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BackupLogsTableTable backupLogsTable =
       $BackupLogsTableTable(this);
   late final $MoneyRulesTable moneyRules = $MoneyRulesTable(this);
+  late final $SecureVaultItemsTable secureVaultItems =
+      $SecureVaultItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -16282,7 +17055,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         projects,
         cashAudits,
         backupLogsTable,
-        moneyRules
+        moneyRules,
+        secureVaultItems
       ];
 }
 
@@ -22670,6 +23444,312 @@ class $$MoneyRulesTableOrderingComposer
           ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
+typedef $$SecureVaultItemsTableCreateCompanionBuilder
+    = SecureVaultItemsCompanion Function({
+  required String id,
+  required String title,
+  required String type,
+  Value<String?> category,
+  Value<String?> website,
+  Value<String?> appName,
+  required String encryptedPayload,
+  required String nonce,
+  required String mac,
+  Value<bool> favorite,
+  Value<String> tagsJson,
+  Value<String?> passwordStrength,
+  Value<DateTime?> lastPasswordChangeAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+typedef $$SecureVaultItemsTableUpdateCompanionBuilder
+    = SecureVaultItemsCompanion Function({
+  Value<String> id,
+  Value<String> title,
+  Value<String> type,
+  Value<String?> category,
+  Value<String?> website,
+  Value<String?> appName,
+  Value<String> encryptedPayload,
+  Value<String> nonce,
+  Value<String> mac,
+  Value<bool> favorite,
+  Value<String> tagsJson,
+  Value<String?> passwordStrength,
+  Value<DateTime?> lastPasswordChangeAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+
+class $$SecureVaultItemsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SecureVaultItemsTable,
+    SecureVaultItem,
+    $$SecureVaultItemsTableFilterComposer,
+    $$SecureVaultItemsTableOrderingComposer,
+    $$SecureVaultItemsTableCreateCompanionBuilder,
+    $$SecureVaultItemsTableUpdateCompanionBuilder> {
+  $$SecureVaultItemsTableTableManager(
+      _$AppDatabase db, $SecureVaultItemsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$SecureVaultItemsTableFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $$SecureVaultItemsTableOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> title = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<String?> category = const Value.absent(),
+            Value<String?> website = const Value.absent(),
+            Value<String?> appName = const Value.absent(),
+            Value<String> encryptedPayload = const Value.absent(),
+            Value<String> nonce = const Value.absent(),
+            Value<String> mac = const Value.absent(),
+            Value<bool> favorite = const Value.absent(),
+            Value<String> tagsJson = const Value.absent(),
+            Value<String?> passwordStrength = const Value.absent(),
+            Value<DateTime?> lastPasswordChangeAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SecureVaultItemsCompanion(
+            id: id,
+            title: title,
+            type: type,
+            category: category,
+            website: website,
+            appName: appName,
+            encryptedPayload: encryptedPayload,
+            nonce: nonce,
+            mac: mac,
+            favorite: favorite,
+            tagsJson: tagsJson,
+            passwordStrength: passwordStrength,
+            lastPasswordChangeAt: lastPasswordChangeAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String title,
+            required String type,
+            Value<String?> category = const Value.absent(),
+            Value<String?> website = const Value.absent(),
+            Value<String?> appName = const Value.absent(),
+            required String encryptedPayload,
+            required String nonce,
+            required String mac,
+            Value<bool> favorite = const Value.absent(),
+            Value<String> tagsJson = const Value.absent(),
+            Value<String?> passwordStrength = const Value.absent(),
+            Value<DateTime?> lastPasswordChangeAt = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SecureVaultItemsCompanion.insert(
+            id: id,
+            title: title,
+            type: type,
+            category: category,
+            website: website,
+            appName: appName,
+            encryptedPayload: encryptedPayload,
+            nonce: nonce,
+            mac: mac,
+            favorite: favorite,
+            tagsJson: tagsJson,
+            passwordStrength: passwordStrength,
+            lastPasswordChangeAt: lastPasswordChangeAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$SecureVaultItemsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $SecureVaultItemsTable> {
+  $$SecureVaultItemsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get title => $state.composableBuilder(
+      column: $state.table.title,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get category => $state.composableBuilder(
+      column: $state.table.category,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get website => $state.composableBuilder(
+      column: $state.table.website,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get appName => $state.composableBuilder(
+      column: $state.table.appName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get encryptedPayload => $state.composableBuilder(
+      column: $state.table.encryptedPayload,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get nonce => $state.composableBuilder(
+      column: $state.table.nonce,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get mac => $state.composableBuilder(
+      column: $state.table.mac,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get favorite => $state.composableBuilder(
+      column: $state.table.favorite,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get tagsJson => $state.composableBuilder(
+      column: $state.table.tagsJson,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get passwordStrength => $state.composableBuilder(
+      column: $state.table.passwordStrength,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get lastPasswordChangeAt => $state.composableBuilder(
+      column: $state.table.lastPasswordChangeAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+}
+
+class $$SecureVaultItemsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $SecureVaultItemsTable> {
+  $$SecureVaultItemsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get title => $state.composableBuilder(
+      column: $state.table.title,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get category => $state.composableBuilder(
+      column: $state.table.category,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get website => $state.composableBuilder(
+      column: $state.table.website,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get appName => $state.composableBuilder(
+      column: $state.table.appName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get encryptedPayload => $state.composableBuilder(
+      column: $state.table.encryptedPayload,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get nonce => $state.composableBuilder(
+      column: $state.table.nonce,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get mac => $state.composableBuilder(
+      column: $state.table.mac,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get favorite => $state.composableBuilder(
+      column: $state.table.favorite,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get tagsJson => $state.composableBuilder(
+      column: $state.table.tagsJson,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get passwordStrength => $state.composableBuilder(
+      column: $state.table.passwordStrength,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get lastPasswordChangeAt =>
+      $state.composableBuilder(
+          column: $state.table.lastPasswordChangeAt,
+          builder: (column, joinBuilders) =>
+              ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
@@ -22718,4 +23798,6 @@ class $AppDatabaseManager {
       $$BackupLogsTableTableTableManager(_db, _db.backupLogsTable);
   $$MoneyRulesTableTableManager get moneyRules =>
       $$MoneyRulesTableTableManager(_db, _db.moneyRules);
+  $$SecureVaultItemsTableTableManager get secureVaultItems =>
+      $$SecureVaultItemsTableTableManager(_db, _db.secureVaultItems);
 }
