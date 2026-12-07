@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/secure_vault_provider.dart';
+import '../../../core/utils/navigation_utils.dart';
 
 class VaultSetupScreen extends ConsumerStatefulWidget {
   const VaultSetupScreen({super.key});
@@ -40,10 +41,19 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Setup Secure Vault'),
-      ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) NavigationUtils.safePopOrGo(context, '/more');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => NavigationUtils.safePopOrGo(context, '/more'),
+          ),
+          title: const Text('Setup Secure Vault'),
+        ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -103,7 +113,7 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.1),
+                    color: Colors.red.withValues(alpha: 0.1),
                     border: Border.all(color: Colors.red),
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -159,6 +169,6 @@ class _VaultSetupScreenState extends ConsumerState<VaultSetupScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }

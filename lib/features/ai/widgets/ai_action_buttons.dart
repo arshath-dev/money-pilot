@@ -18,10 +18,10 @@ class AiActionButtons extends StatelessWidget {
       actions.add({'label': 'Review Subscriptions', 'icon': FluentIcons.arrow_sync_24_regular, 'route': '/subscriptions'});
     }
     if (lower.contains('cut back') || lower.contains('save money') || lower.contains('budget')) {
-      actions.add({'label': 'Check Monthly Plan', 'icon': FluentIcons.calendar_ltr_24_regular, 'route': '/monthly-plan'});
+      actions.add({'label': 'Check Monthly Plan', 'icon': FluentIcons.calendar_ltr_24_regular, 'route': '/monthly-money-plan'});
     }
     if (lower.contains('waste') || lower.contains('unnecessary')) {
-      actions.add({'label': 'Analyze Waste', 'icon': FluentIcons.lightbulb_24_regular, 'route': '/smart-insights'});
+      actions.add({'label': 'Analyze Waste', 'icon': FluentIcons.lightbulb_24_regular, 'route': '/insights'});
     }
     if (lower.contains('owe') || lower.contains('pending')) {
       actions.add({'label': 'Pending Payments', 'icon': FluentIcons.clock_24_regular, 'route': '/pending-payments'});

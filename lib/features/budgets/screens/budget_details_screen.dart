@@ -63,6 +63,7 @@ class BudgetDetailsScreen extends ConsumerWidget {
         ],
       ),
       body: stateAsync.when(
+        skipLoadingOnReload: true,
         loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
         error: (error, stack) => Center(
           child: Text('Error: $error', style: TextStyle(color: context.appColors.expense)),
@@ -313,6 +314,7 @@ class BudgetDetailsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         displayDataAsync.when(
+          skipLoadingOnReload: true,
           data: (displayData) => ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

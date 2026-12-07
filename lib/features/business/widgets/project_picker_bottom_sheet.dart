@@ -66,6 +66,7 @@ class ProjectPickerBottomSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           detailsAsync.when(
+            skipLoadingOnReload: true,
             data: (details) {
               if (details == null || details.projects.isEmpty) {
                 return Padding(

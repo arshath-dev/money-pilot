@@ -8,7 +8,11 @@ import '../../../core/theme/app_colors_extension.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/client_details_provider.dart';
 import '../providers/clients_provider.dart';
+import '../providers/business_analytics_provider.dart';
 import '../widgets/project_picker_bottom_sheet.dart';
+import '../../notes/widgets/linked_notes_widget.dart';
+import '../widgets/linked_followups_widget.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class ClientDetailsScreen extends ConsumerWidget {
   final String clientId;
@@ -39,6 +43,7 @@ class ClientDetailsScreen extends ConsumerWidget {
         ],
       ),
       body: detailsAsync.when(
+        skipLoadingOnReload: true,
         data: (details) {
           if (details == null) return Center(child: Text('Client not found', style: TextStyle(color: colors.textSecondary)));
           final c = details.client;
@@ -192,6 +197,27 @@ class ClientDetailsScreen extends ConsumerWidget {
                   ),
                 ),
 
+              // Linked Memory Notes
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: LinkedNotesWidget(
+                    linkedClientId: clientId,
+                    prefilledType: 'client',
+                  ),
+                ),
+              ),
+
+              // Linked Follow-ups
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: LinkedFollowupsWidget(
+                    linkedClientId: clientId,
+                  ),
+                ),
+              ),
+
               // Projects
               if (details.projects.isNotEmpty)
                 SliverToBoxAdapter(
@@ -246,8 +272,8 @@ class ClientDetailsScreen extends ConsumerWidget {
                           child: ListTile(
                             title: Text(pp.note ?? pp.personOrClient, style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text('Due: ${DateFormat.yMMMd().format(pp.dueDate)}'),
-                            trailing: Text('₹${(pp.remainingAmount ?? pp.amount).toStringAsFixed(0)}', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 16)),
-                            onTap: () => context.push('/pending-payments/details/${pp.id}'),
+                            trailing: Text(CurrencyFormatter.format(pp.remainingAmount ?? pp.amount), style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 16)),
+                            onTap: () => context.push('/pending-payments/${pp.id}'),
                           ),
                         )),
                       ],
@@ -296,7 +322,7 @@ class ClientDetailsScreen extends ConsumerWidget {
                         title: Text(tx.title ?? 'Transaction', style: const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text(DateFormat.yMMMd().format(tx.date)),
                         trailing: Text(
-                          '${isIncome ? "+" : "-"}₹${tx.amount.toStringAsFixed(0)}',
+                          '${isIncome ? "+" : "-"}${CurrencyFormatter.format(tx.amount)}',
                           style: TextStyle(color: isIncome ? colors.income : colors.expense, fontWeight: FontWeight.bold),
                         ),
                         onTap: () => context.push('/transactions/${tx.id}'),
@@ -353,7 +379,7 @@ class ClientDetailsScreen extends ConsumerWidget {
         children: [
           Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
-          Text('₹${amount.toStringAsFixed(0)}', style: TextStyle(color: amountColor, fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(CurrencyFormatter.format(amount), style: TextStyle(color: amountColor, fontSize: 20, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -395,6 +421,7 @@ class ClientDetailsScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               await ref.read(clientRepositoryProvider).deleteClient(clientId);
               ref.invalidate(clientsProvider);
+              ref.invalidate(businessAnalyticsProvider);
               if (context.mounted) {
                 context.pop();
               }

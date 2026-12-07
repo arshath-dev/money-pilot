@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors_extension.dart';
+import '../../core/utils/currency_formatter.dart';
 
 class QuickAmountButtons extends StatelessWidget {
   final List<double> amounts;
@@ -19,7 +20,7 @@ class QuickAmountButtons extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: amounts.map((amount) {
         return ActionChip(
-          label: Text('₹${amount.toInt()}'),
+          label: Text('${CurrencyFormatter.symbol}${amount.toInt()}'),
           backgroundColor: colors.surfaceLight,
           labelStyle: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
           side: BorderSide(color: colors.primary.withValues(alpha: 0.2)),

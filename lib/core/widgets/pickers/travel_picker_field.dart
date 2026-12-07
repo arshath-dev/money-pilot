@@ -21,6 +21,7 @@ class TravelPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return travelsAsync.when(
+      skipLoadingOnReload: true,
       data: (travels) {
         final selectedTravel = travels.where((a) => a.id == selectedTravelId).firstOrNull;
 

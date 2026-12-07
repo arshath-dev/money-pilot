@@ -29,6 +29,7 @@ class AnalyticsScreen extends ConsumerWidget {
         ],
       ),
       body: analyticsAsync.when(
+        skipLoadingOnReload: true,
         data: (data) {
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),

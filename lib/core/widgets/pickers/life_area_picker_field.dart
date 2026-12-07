@@ -21,6 +21,7 @@ class LifeAreaPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return lifeAreasAsync.when(
+      skipLoadingOnReload: true,
       data: (lifeAreas) {
         final selectedLifeArea = lifeAreas.where((a) => a.id == selectedLifeAreaId).firstOrNull;
 

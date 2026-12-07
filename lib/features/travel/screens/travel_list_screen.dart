@@ -101,6 +101,7 @@ class _TravelTabContent extends ConsumerWidget {
     
     final asyncValue = ref.watch(travelsStreamProvider);
     return asyncValue.when(
+      skipLoadingOnReload: true,
       data: (_) {
         final list = provider == 'upcoming' ? ref.watch(upcomingTravelsProvider)
           : provider == 'active' ? ref.watch(activeTravelsProvider)

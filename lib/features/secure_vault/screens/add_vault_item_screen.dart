@@ -222,7 +222,7 @@ class _AddVaultItemScreenState extends ConsumerState<AddVaultItemScreen> {
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: Colors.grey.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                     child: Row(
                       children: [
                         Expanded(child: Text(generated, style: const TextStyle(fontSize: 18, fontFamily: 'monospace'))),

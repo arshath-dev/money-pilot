@@ -24,6 +24,7 @@ class AmountText extends ConsumerWidget {
     if (hideIfZero && amount == 0) return const SizedBox.shrink();
 
     final isPrivate = ref.watch(privacyModeProvider);
+    ref.watch(currencyProvider); // redraw in the new currency after a switch
     if (isPrivate) {
       final formattedAmount = PrivacyFormatter.formatAmount(
         amount: amount, 

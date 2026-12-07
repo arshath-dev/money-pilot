@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors_extension.dart';
+import '../../../core/utils/navigation_utils.dart';
 import '../../../core/widgets/amount_text.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../providers/business_analytics_provider.dart';
 import '../providers/projects_provider.dart';
-import '../providers/clients_provider.dart';
+import '../providers/business_agenda_provider.dart';
 
 class BusinessDashboardScreen extends ConsumerWidget {
   const BusinessDashboardScreen({super.key});
@@ -16,15 +18,30 @@ class BusinessDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final analyticsAsync = ref.watch(businessAnalyticsProvider);
+    final agendaAsync = ref.watch(businessAgendaProvider);
     final projectsAsync = ref.watch(projectsProvider);
-    final clientsAsync = ref.watch(clientsProvider);
     final colors = context.appColors;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.surface,
-        title: Text('Business Center', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) NavigationUtils.safePopOrGo(context, '/more');
+      },
+      child: Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          backgroundColor: colors.surface,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => NavigationUtils.safePopOrGo(context, '/more'),
+          ),
+          title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Business', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 20)),
+            Text('Today\'s business command center', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+          ],
+        ),
         iconTheme: IconThemeData(color: colors.textPrimary),
         actions: [
           IconButton(
@@ -33,171 +50,154 @@ class BusinessDashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: analyticsAsync.when(
-        data: (analytics) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildPnLCard(analytics, colors),
-                const SizedBox(height: 24),
-                _buildReceivablesCard(analytics, colors),
-                const SizedBox(height: 24),
-                _buildSectionHeader('Operations', colors),
-                const SizedBox(height: 12),
-                Row(
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 16),
+            _buildQuickAccess(context, colors),
+            const SizedBox(height: 24),
+            analyticsAsync.when(
+              skipLoadingOnReload: true,
+              data: (analytics) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: _buildOperationCard(context, 'Clients', Icons.business_center, clientsAsync.value?.length ?? 0, colors, '/clients')),
-                    const SizedBox(width: 16),
-                    Expanded(child: _buildOperationCard(context, 'Projects', Icons.work, projectsAsync.value?.length ?? 0, colors, '/projects')),
+                    _buildHealthSummaryCards(analytics, projectsAsync, colors),
                   ],
                 ),
-                const SizedBox(height: 40),
-              ],
+              ),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),
             ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),
-      ),
-    );
-  }
-
-  Widget _buildPnLCard(BusinessAnalyticsData analytics, AppColorsExtension colors) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('MONTHLY P&L', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Income', style: TextStyle(color: colors.textPrimary)),
-              AmountText(amount: analytics.monthlyIncome, style: TextStyle(color: colors.income, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Expenses', style: TextStyle(color: colors.textPrimary)),
-              AmountText(amount: analytics.monthlyExpense, style: TextStyle(color: colors.expense, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Divider(color: colors.border, height: 1),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Net Profit', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
-              AmountText(amount: analytics.monthlyProfit, style: TextStyle(color: analytics.monthlyProfit >= 0 ? colors.income : colors.expense, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Tax Reserve (${analytics.taxReservePercent.toStringAsFixed(0)}%)', style: TextStyle(color: colors.textSecondary)),
-              AmountText(amount: analytics.monthlyTaxReserve, style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Divider(color: colors.border, height: 1),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Profit After Tax', style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold, fontSize: 16)),
-              AmountText(amount: analytics.monthlyProfitAfterTax, style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold, fontSize: 16)),
-            ],
-          ),
-        ],
-      ),
-    ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.1, end: 0, curve: Curves.easeOutCubic);
-  }
-
-  Widget _buildReceivablesCard(BusinessAnalyticsData analytics, AppColorsExtension colors) {
-    final aging = analytics.receivableAging;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('OUTSTANDING RECEIVABLES', style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-          const SizedBox(height: 16),
-          AmountText(amount: aging.totalOutstanding, style: TextStyle(color: colors.textPrimary, fontSize: 32, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _buildReceivableSubCard('Overdue', aging.overdueAmount, colors.expense, colors),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildReceivableSubCard('Due This Week', aging.dueThisWeekAmount, Colors.orange, colors),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ).animate().fadeIn(duration: 500.ms, delay: 100.ms).slideY(begin: 0.1, end: 0, curve: Curves.easeOutCubic);
-  }
-
-  Widget _buildReceivableSubCard(String title, double amount, Color amountColor, AppColorsExtension colors) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-          const SizedBox(height: 4),
-          AmountText(amount: amount, style: TextStyle(color: amountColor, fontWeight: FontWeight.bold, fontSize: 16)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOperationCard(BuildContext context, String title, IconData icon, int count, AppColorsExtension colors, String route) {
-    return InkWell(
-      onTap: () => context.push(route),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: colors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: colors.primary, size: 28),
+            const SizedBox(height: 32),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _buildSectionHeader('TODAY\'S AGENDA', colors),
+            ),
             const SizedBox(height: 12),
-            Text(title, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 4),
-            Text('$count active', style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+            _buildAgendaSection(agendaAsync, colors, context),
+            const SizedBox(height: 40),
           ],
         ),
+      ),
+    ));
+  }
+
+  Widget _buildQuickAccess(BuildContext context, AppColorsExtension colors) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          _buildQuickButton(context, 'Clients', Icons.business_center, '/clients', colors),
+          _buildQuickButton(context, 'Projects', Icons.work, '/projects', colors),
+          _buildQuickButton(context, 'Follow-ups', Icons.pending_actions, '/business/follow-ups', colors),
+          _buildQuickButton(context, 'Pending', Icons.schedule, '/pending-payments', colors),
+          _buildQuickButton(context, 'Transactions', Icons.receipt_long, '/transactions', colors),
+          _buildQuickButton(context, 'Notes', FluentIcons.note_24_regular, '/notes?type=business', colors),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickButton(BuildContext context, String title, IconData icon, String route, AppColorsExtension colors) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: InkWell(
+        onTap: () => context.push(route),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: colors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(title, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHealthSummaryCards(BusinessAnalyticsData analytics, AsyncValue projectsAsync, AppColorsExtension colors) {
+    final activeProjectsCount = projectsAsync.value?.where((p) => p.status == 'active').length ?? 0;
+    
+    // Revenue, expenses and profit are for the current month; receivables
+    // and overdue are everything still owed, whenever it was billed.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSectionHeader('This month', colors),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: _buildMetricCard('Revenue', analytics.monthlyIncome, colors.income, colors)),
+            const SizedBox(width: 12),
+            Expanded(child: _buildMetricCard('Expenses', analytics.monthlyExpense, colors.expense, colors)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _buildMetricCard('Net Profit', analytics.monthlyProfit, analytics.monthlyProfit >= 0 ? colors.income : colors.expense, colors)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Active Projects', style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Text('$activeProjectsCount', style: TextStyle(color: colors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        _buildSectionHeader('Still owed to you', colors),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: _buildMetricCard('Receivables', analytics.receivableAging.totalOutstanding, Colors.orange, colors)),
+            const SizedBox(width: 12),
+            Expanded(child: _buildMetricCard('Overdue', analytics.receivableAging.overdueAmount, colors.expense, colors)),
+          ],
+        ),
+      ],
+    ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.1, end: 0, curve: Curves.easeOutCubic);
+  }
+
+  Widget _buildMetricCard(String title, double amount, Color color, AppColorsExtension colors) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+          const SizedBox(height: 8),
+          AmountText(amount: amount, style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.bold)),
+        ],
       ),
     );
   }
@@ -206,6 +206,113 @@ class BusinessDashboardScreen extends ConsumerWidget {
     return Text(
       title.toUpperCase(),
       style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+    );
+  }
+
+  Widget _buildAgendaSection(AsyncValue<List<BusinessAgendaItem>> agendaAsync, AppColorsExtension colors, BuildContext context) {
+    return agendaAsync.when(
+      skipLoadingOnReload: true,
+      data: (items) {
+        if (items.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              padding: const EdgeInsets.all(32),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+              ),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(Icons.check_circle_outline, color: colors.primary, size: 48),
+                    const SizedBox(height: 16),
+                    Text('No urgent business actions today.', style: TextStyle(color: colors.textSecondary, fontSize: 16)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        final topItems = items.take(5).toList();
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [
+              ...topItems.map((item) => _buildAgendaCard(item, colors, context)),
+              if (items.length > 5)
+                TextButton(
+                  onPressed: () {
+                    // Navigate to full list or expanded view if supported in future
+                  },
+                  child: Text('View All (${items.length})', style: TextStyle(color: colors.primary)),
+                ),
+            ],
+          ),
+        ).animate().fadeIn(duration: 500.ms).slideX(begin: 0.1, end: 0, curve: Curves.easeOutCubic);
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),
+    );
+  }
+
+  Widget _buildAgendaCard(BusinessAgendaItem item, AppColorsExtension colors, BuildContext context) {
+    Color getPriorityColor() {
+      if (item.priority == BusinessAgendaPriority.urgent) return colors.expense;
+      if (item.priority == BusinessAgendaPriority.today) return Colors.orange;
+      return colors.primary;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: () => context.push(item.route),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.02),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: getPriorityColor(),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.title, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+                    const SizedBox(height: 4),
+                    Text(item.description, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                  ],
+                ),
+              ),
+              if (item.amount != null)
+                AmountText(amount: item.amount!, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+              if (item.amount == null)
+                Icon(Icons.chevron_right, color: colors.textSecondary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -244,16 +351,17 @@ class BusinessDashboardScreen extends ConsumerWidget {
                   onPressed: () => Navigator.pop(ctx),
                   child: Text('Cancel', style: TextStyle(color: colors.textSecondary)),
                 ),
-                TextButton(
+                ElevatedButton(
                   onPressed: () {
                     ref.read(businessSettingsProvider.notifier).setTaxReservePercent(tempVal);
                     Navigator.pop(ctx);
                   },
-                  child: Text('Save', style: TextStyle(color: colors.primary)),
+                  style: ElevatedButton.styleFrom(backgroundColor: colors.primary),
+                  child: const Text('Save', style: TextStyle(color: Colors.white)),
                 ),
               ],
             );
-          }
+          },
         );
       },
     );

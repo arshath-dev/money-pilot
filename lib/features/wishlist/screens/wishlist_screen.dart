@@ -43,6 +43,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         ],
       ),
       body: wishlistAsync.when(
+        skipLoadingOnReload: true,
         data: (items) {
           final now = DateTime.now();
           final currentMonth = now.month;

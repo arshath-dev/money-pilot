@@ -25,6 +25,7 @@ class AccountsScreen extends ConsumerWidget {
         ],
       ),
       body: accountsAsync.when(
+        skipLoadingOnReload: true,
         data: (accounts) {
           if (accounts.isEmpty) {
             return Center(
@@ -68,6 +69,7 @@ class AccountsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         totalBalanceAsync.when(
+                          skipLoadingOnReload: true,
                           data: (val) => Text(
                             CurrencyFormatter.format(val),
                             style: TextStyle(

@@ -103,6 +103,7 @@ class _CashAuditScreenState extends ConsumerState<CashAuditScreen> {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: accountsAsync.when(
+                skipLoadingOnReload: true,
                 data: (accounts) {
                   final cashAccounts = accounts.where((a) => a.type.toLowerCase() == 'cash').toList();
                   if (cashAccounts.isEmpty) {
@@ -126,6 +127,7 @@ class _CashAuditScreenState extends ConsumerState<CashAuditScreen> {
                       children: [
                         DropdownButtonFormField<String>(
                           decoration: const InputDecoration(labelText: 'Select Cash Account'),
+                          key: ValueKey('_selectedAccountId-$_selectedAccountId'), // re-key: initialValue is read once
                           initialValue: _selectedAccountId,
                           items: cashAccounts.map((a) {
                             return DropdownMenuItem(value: a.id, child: Text(a.name));
@@ -170,6 +172,7 @@ class _CashAuditScreenState extends ConsumerState<CashAuditScreen> {
             ),
           ),
           auditsAsync.when(
+            skipLoadingOnReload: true,
             data: (audits) {
               if (audits.isEmpty) {
                 return SliverToBoxAdapter(child: Center(child: Text('No past audits.', style: TextStyle(color: context.appColors.textSecondary))));

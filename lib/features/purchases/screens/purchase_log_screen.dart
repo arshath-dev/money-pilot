@@ -21,6 +21,7 @@ class PurchaseLogScreen extends ConsumerWidget {
         iconTheme: IconThemeData(color: context.appColors.textPrimary),
       ),
       body: transactionsAsync.when(
+        skipLoadingOnReload: true,
         data: (transactions) {
           final purchases = transactions.where((t) => t.purchaseItemName != null && t.purchaseItemName!.isNotEmpty).toList()
             ..sort((a, b) => b.date.compareTo(a.date));

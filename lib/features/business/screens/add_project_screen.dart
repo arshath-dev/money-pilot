@@ -11,6 +11,7 @@ import 'package:finance_manager/features/business/providers/clients_provider.dar
 import 'package:finance_manager/data/repositories/providers.dart';
 import 'package:finance_manager/features/business/providers/projects_provider.dart';
 import 'package:finance_manager/features/business/providers/business_analytics_provider.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class AddProjectScreen extends ConsumerStatefulWidget {
   final String? projectId;
@@ -215,6 +216,7 @@ class _AddProjectScreenState extends ConsumerState<AddProjectScreen> {
                     ),
                     const SizedBox(height: 16),
                     clientsAsync.when(
+                      skipLoadingOnReload: true,
                       data: (clients) {
                         if (clients.isEmpty) {
                           return const Text('No clients found. Please add a client first.', style: TextStyle(color: Colors.red));
@@ -254,7 +256,7 @@ class _AddProjectScreenState extends ConsumerState<AddProjectScreen> {
                       label: 'Budget / Quoted Amount (Optional)',
                       colors: colors,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      prefixText: '₹ ',
+                      prefixText: '${CurrencyFormatter.symbol} ',
                     ),
                     const SizedBox(height: 24),
                     Text('Timeline & Status', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),

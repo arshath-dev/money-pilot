@@ -21,6 +21,7 @@ class InvestmentPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return investmentsAsync.when(
+      skipLoadingOnReload: true,
       data: (investments) {
         final selectedInvestment = investments.where((a) => a.id == selectedInvestmentId).firstOrNull;
 

@@ -26,6 +26,7 @@ class BillsScreen extends ConsumerWidget {
         ],
       ),
       body: billsAsync.when(
+        skipLoadingOnReload: true,
         data: (bills) {
           if (bills.isEmpty) {
             return Center(

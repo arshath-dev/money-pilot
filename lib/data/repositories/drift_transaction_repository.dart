@@ -21,6 +21,7 @@ class DriftTransactionRepository implements TransactionRepository {
     String? linkedInvestmentId,
     String? linkedWishlistId,
     String? linkedTravelId,
+    String? linkedGoalId,
   }) async {
     final query = _db.select(_db.transactions);
     
@@ -59,6 +60,9 @@ class DriftTransactionRepository implements TransactionRepository {
     }
     if (linkedTravelId != null) {
       query.where((tbl) => tbl.linkedTravelId.equals(linkedTravelId));
+    }
+    if (linkedGoalId != null) {
+      query.where((tbl) => tbl.linkedGoalId.equals(linkedGoalId));
     }
 
     query.orderBy(
@@ -112,6 +116,23 @@ class DriftTransactionRepository implements TransactionRepository {
           oldTxn.type, oldTxn.amount, oldTxn.accountId, oldTxn.toAccountId);
       await _applyBalanceEffect(
           newTxn.type, newTxn.amount, newTxn.accountId, newTxn.toAccountId);
+
+      // Keep linked pending payments in step with the edited amount.
+      if (oldTxn.linkedPendingPaymentId != null) {
+        await _adjustPendingPaid(oldTxn.linkedPendingPaymentId!, -oldTxn.amount);
+      }
+      if (newTxn.linkedPendingPaymentId != null) {
+        await _adjustPendingPaid(newTxn.linkedPendingPaymentId!, newTxn.amount);
+      }
+
+      // Keep linked goals in step with the edited amount.
+      if (oldTxn.linkedGoalId != null) {
+        await _adjustGoalSaved(oldTxn.linkedGoalId!, -_goalDelta(oldTxn));
+      }
+      if (newTxn.linkedGoalId != null) {
+        await _adjustGoalSaved(newTxn.linkedGoalId!, _goalDelta(newTxn));
+      }
+
       await _db.update(_db.transactions).replace(_mapToCompanion(newTxn));
     });
   }
@@ -125,19 +146,10 @@ class DriftTransactionRepository implements TransactionRepository {
       if (row == null) return;
 
       if (row.linkedPendingPaymentId != null) {
-        final pendingQuery = _db.select(_db.pendingPayments)
-          ..where((tbl) => tbl.id.equals(row.linkedPendingPaymentId!));
-        final pending = await pendingQuery.getSingleOrNull();
-        if (pending != null) {
-          final newRemaining = (pending.remainingAmount ?? pending.amount) + row.amount;
-          final newStatus = newRemaining >= pending.amount ? 'pending' : 'partial';
-          await (_db.update(_db.pendingPayments)..where((tbl) => tbl.id.equals(pending.id)))
-              .write(PendingPaymentsCompanion(
-                remainingAmount: Value(newRemaining),
-                status: Value(newStatus),
-                updatedAt: Value(DateTime.now()),
-              ));
-        }
+        await _adjustPendingPaid(row.linkedPendingPaymentId!, -row.amount);
+      }
+      if (row.linkedGoalId != null) {
+        await _adjustGoalSaved(row.linkedGoalId!, -_goalDelta(_mapToModel(row)));
       }
 
       await _reverseBalanceEffect(
@@ -285,6 +297,49 @@ class DriftTransactionRepository implements TransactionRepository {
     }
   }
 
+  /// Signed effect of a transaction on its goal's saved amount.
+  double _goalDelta(TransactionModel t) {
+    if (t.moneyAction == 'goal_contribution') return t.amount;
+    if (t.moneyAction == 'goal_withdrawal') return -t.amount;
+    return 0;
+  }
+
+  Future<void> _adjustGoalSaved(String goalId, double delta) async {
+    if (delta == 0) return;
+    await _db.customStatement(
+      'UPDATE goals SET saved_amount = saved_amount + ?, '
+      'updated_at = ? WHERE id = ?',
+      [delta, DateTime.now().millisecondsSinceEpoch ~/ 1000, goalId],
+    );
+  }
+
+  /// [paidDelta] > 0 records more money paid against the pending payment;
+  /// < 0 gives it back (on delete / edit).
+  Future<void> _adjustPendingPaid(String pendingId, double paidDelta) async {
+    final pending = await (_db.select(_db.pendingPayments)
+          ..where((tbl) => tbl.id.equals(pendingId)))
+        .getSingleOrNull();
+    if (pending == null) return;
+    final current = pending.remainingAmount ?? pending.amount;
+    final newRemaining =
+        (current - paidDelta).clamp(0.0, pending.amount).toDouble();
+    final String newStatus;
+    if (newRemaining <= 0) {
+      newStatus = 'paid';
+    } else if (newRemaining >= pending.amount) {
+      newStatus = 'pending';
+    } else {
+      newStatus = 'partial';
+    }
+    await (_db.update(_db.pendingPayments)
+          ..where((tbl) => tbl.id.equals(pendingId)))
+        .write(PendingPaymentsCompanion(
+      remainingAmount: Value(newRemaining),
+      status: Value(newStatus),
+      updatedAt: Value(DateTime.now()),
+    ));
+  }
+
   Future<void> _adjustBalance(String accountId, double delta) async {
     await _db.customStatement(
       'UPDATE accounts SET current_balance = current_balance + ?, '
@@ -306,8 +361,16 @@ class DriftTransactionRepository implements TransactionRepository {
       note: t.note,
       linkedClientId: t.linkedClientId,
       linkedProjectId: t.linkedProjectId,
+      linkedGoalId: t.linkedGoalId,
+      originalCurrency: t.originalCurrency,
+      originalAmount: t.originalAmount,
+      exchangeRate: t.exchangeRate,
       receivedFromName: t.receivedFromName,
       receivedFromType: t.receivedFromType,
+      peopleMoneyNature: t.peopleMoneyNature,
+      repaymentStatus: t.repaymentStatus,
+      paidToName: t.paidToName,
+      paidToType: t.paidToType,
       spendingNature: t.spendingNature,
       linkedTravelBookingId: t.linkedTravelBookingId,
       createdAt: t.createdAt,
@@ -350,8 +413,16 @@ class DriftTransactionRepository implements TransactionRepository {
       note: Value(txn.note),
       linkedClientId: Value(txn.linkedClientId),
       linkedProjectId: Value(txn.linkedProjectId),
+      linkedGoalId: Value(txn.linkedGoalId),
+      originalCurrency: Value(txn.originalCurrency),
+      originalAmount: Value(txn.originalAmount),
+      exchangeRate: Value(txn.exchangeRate),
       receivedFromName: Value(txn.receivedFromName),
       receivedFromType: Value(txn.receivedFromType),
+      peopleMoneyNature: Value(txn.peopleMoneyNature),
+      repaymentStatus: Value(txn.repaymentStatus),
+      paidToName: Value(txn.paidToName),
+      paidToType: Value(txn.paidToType),
       spendingNature: Value(txn.spendingNature),
       linkedTravelBookingId: Value(txn.linkedTravelBookingId),
       createdAt: Value(txn.createdAt),

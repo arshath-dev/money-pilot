@@ -169,6 +169,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
         iconTheme: IconThemeData(color: colors.textPrimary),
       ),
       body: settingsAsync.when(
+        skipLoadingOnReload: true,
         data: (settings) => _buildBody(context, settings, colors),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error loading settings.', style: TextStyle(color: colors.expense))),

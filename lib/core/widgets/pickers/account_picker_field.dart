@@ -27,6 +27,7 @@ class AccountPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return accountsAsync.when(
+      skipLoadingOnReload: true,
       data: (accounts) {
         var filteredAccounts = accounts;
         if (filterByType != null) {

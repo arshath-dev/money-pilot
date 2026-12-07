@@ -9,6 +9,7 @@ import '../../../data/services/database_utility_service.dart';
 import '../providers/settings_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
+import '../../../core/currency/currency_catalog.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -155,11 +156,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ListTile(
                     leading: _buildIcon(FluentIcons.money_20_regular),
                     title: Text('Currency', style: TextStyle(color: context.appColors.textPrimary)),
-                    subtitle: Text(settingsAsync.value?.currencyCode ?? 'INR', style: TextStyle(color: context.appColors.textSecondary)),
+                    subtitle: Text(
+                      _currencyLabel(settingsAsync.value?.currencyCode ?? 'INR'),
+                      style: TextStyle(color: context.appColors.textSecondary),
+                    ),
                     trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),
-                    onTap: () {
-                       AppFeedback.info(context, title: 'Info', message: 'Currency selection not available in this version');
-                    },
+                    onTap: () => context.push('/settings/currency'),
+                  ),
+                  Divider(color: context.appColors.border, height: 1),
+                  ListTile(
+                    leading: _buildIcon(FluentIcons.currency_dollar_euro_20_regular),
+                    title: Text('Currency Converter', style: TextStyle(color: context.appColors.textPrimary)),
+                    subtitle: Text('Market rates for any two currencies', style: TextStyle(color: context.appColors.textSecondary)),
+                    trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),
+                    onTap: () => context.push('/currency-converter'),
                   ),
                 ],
               ),
@@ -361,6 +371,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: children,
       ),
     );
+  }
+
+  /// 'INR · Indian Rupee (₹)'.
+  String _currencyLabel(String code) {
+    final info = currencyByCode(code);
+    return info == null ? code : '$code · ${info.name} (${info.symbol})';
   }
 
   Widget _buildIcon(IconData iconData) {

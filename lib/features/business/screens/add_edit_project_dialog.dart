@@ -50,6 +50,7 @@ void showAddEditProjectDialog(BuildContext context, WidgetRef ref, ProjectModel?
                   ),
                   const SizedBox(height: 12),
                   clientsAsync.when(
+                    skipLoadingOnReload: true,
                     data: (clients) {
                       return DropdownButtonFormField<String>(
                         initialValue: selectedClientId,

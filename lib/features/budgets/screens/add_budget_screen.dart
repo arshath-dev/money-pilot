@@ -189,6 +189,7 @@ class _AddBudgetScreenState extends ConsumerState<AddBudgetScreen> {
               const SizedBox(height: 16),
 
               categoriesAsync.when(
+                skipLoadingOnReload: true,
                 data: (categories) => DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     labelText: 'Specific Category',

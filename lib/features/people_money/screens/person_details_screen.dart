@@ -347,6 +347,7 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
     final cardWidth = (screenWidth - 32 - 16) / 3;
 
     return asyncLedgers.when(
+      skipLoadingOnReload: true,
       data: (ledgers) {
         final ledger = ledgers.firstWhere(
           (l) => l.personKey == widget.personKey,

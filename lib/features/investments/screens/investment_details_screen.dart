@@ -29,6 +29,7 @@ class InvestmentDetailsScreen extends ConsumerWidget {
         ],
       ),
       body: detailsAsync.when(
+        skipLoadingOnReload: true,
         data: (details) {
           if (details == null) return const Center(child: Text('Investment not found'));
           final inv = details.investment;

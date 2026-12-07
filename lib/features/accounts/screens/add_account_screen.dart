@@ -11,6 +11,7 @@ import 'package:finance_manager/data/repositories/providers.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 
 import '../../../core/constants/account_type.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class AddAccountScreen extends ConsumerStatefulWidget {
   final String? accountId;
@@ -206,7 +207,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                         filled: true,
                         fillColor: colors.surface,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                        prefixText: '₹ ',
+                        prefixText: '${CurrencyFormatter.symbol} ',
                         prefixStyle: TextStyle(color: colors.textPrimary),
                       ),
                     ),

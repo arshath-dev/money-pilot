@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors_extension.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 
 class SmartAddResult {
@@ -116,7 +117,7 @@ class _SmartAddDialogState extends State<SmartAddDialog> {
                 children: [
                   Text('Suggestion', style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
                   const SizedBox(height: 8),
-                  if (_suggestion!.amount != null) Text('Amount: ₹${_suggestion!.amount}', style: TextStyle(color: colors.textPrimary)),
+                  if (_suggestion!.amount != null) Text('Amount: ${CurrencyFormatter.format(_suggestion!.amount!)}', style: TextStyle(color: colors.textPrimary)),
                   if (_suggestion!.type != null) Text('Type: ${_suggestion!.type}', style: TextStyle(color: colors.textPrimary)),
                   if (_suggestion!.title != null) Text('Title: ${_suggestion!.title}', style: TextStyle(color: colors.textPrimary)),
                 ],

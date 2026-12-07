@@ -248,6 +248,7 @@ class _AddTravelBookingScreenState extends ConsumerState<AddTravelBookingScreen>
               if (_isPaid) ...[
                 const SizedBox(height: 16),
                 accountsAsync.when(
+                  skipLoadingOnReload: true,
                   data: (accounts) {
                     final cashBankAccounts = accounts.where((a) => a.type == 'cash' || a.type == 'bank').toList();
                     final selectedAccount = safeFirstWhere(

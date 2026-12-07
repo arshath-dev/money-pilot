@@ -26,6 +26,7 @@ class GoalsScreen extends ConsumerWidget {
         ],
       ),
       body: goalsAsync.when(
+        skipLoadingOnReload: true,
         data: (goals) {
           if (goals.isEmpty) {
             return Center(

@@ -19,6 +19,7 @@ class SmartInsightsScreen extends ConsumerWidget {
         iconTheme: IconThemeData(color: context.appColors.textPrimary),
       ),
       body: insightsAsync.when(
+        skipLoadingOnReload: true,
         data: (insights) {
           if (insights.isEmpty) {
             return Center(child: Text('No insights available.', style: TextStyle(color: context.appColors.textSecondary)));

@@ -26,6 +26,7 @@ class DataHealthScreen extends ConsumerWidget {
         ],
       ),
       body: healthState.when(
+        skipLoadingOnReload: true,
         data: (items) {
           return ListView.separated(
             padding: const EdgeInsets.all(16),

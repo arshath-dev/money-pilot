@@ -7,6 +7,11 @@ import '../../../core/theme/app_colors_extension.dart';
 
 import '../../../data/repositories/providers.dart';
 import '../providers/project_details_provider.dart';
+import '../providers/projects_provider.dart';
+import '../providers/business_analytics_provider.dart';
+import '../../notes/widgets/linked_notes_widget.dart';
+import '../widgets/linked_followups_widget.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class ProjectDetailsScreen extends ConsumerWidget {
   final String projectId;
@@ -37,6 +42,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
         ],
       ),
       body: detailsAsync.when(
+        skipLoadingOnReload: true,
         data: (details) {
           if (details == null) return Center(child: Text('Project not found', style: TextStyle(color: colors.textSecondary)));
           final p = details.project;
@@ -174,6 +180,29 @@ class ProjectDetailsScreen extends ConsumerWidget {
                   ),
                 ),
 
+              // Linked Memory Notes
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: LinkedNotesWidget(
+                    linkedProjectId: projectId,
+                    linkedClientId: p.clientId,
+                    prefilledType: 'project',
+                  ),
+                ),
+              ),
+
+              // Linked Follow-ups
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: LinkedFollowupsWidget(
+                    linkedProjectId: projectId,
+                    linkedClientId: p.clientId,
+                  ),
+                ),
+              ),
+
               // Pending Receivables
               if (details.pendingPayments.isNotEmpty)
                 SliverToBoxAdapter(
@@ -192,8 +221,8 @@ class ProjectDetailsScreen extends ConsumerWidget {
                           child: ListTile(
                             title: Text(pp.note ?? pp.personOrClient, style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text('Due: ${DateFormat.yMMMd().format(pp.dueDate)}'),
-                            trailing: Text('₹${(pp.remainingAmount ?? pp.amount).toStringAsFixed(0)}', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 16)),
-                            onTap: () => context.push('/pending-payments/details/${pp.id}'),
+                            trailing: Text(CurrencyFormatter.format(pp.remainingAmount ?? pp.amount), style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 16)),
+                            onTap: () => context.push('/pending-payments/${pp.id}'),
                           ),
                         )),
                       ],
@@ -242,7 +271,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
                         title: Text(tx.title ?? 'Transaction', style: const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text(DateFormat.yMMMd().format(tx.date)),
                         trailing: Text(
-                          '${isIncome ? "+" : "-"}₹${tx.amount.toStringAsFixed(0)}',
+                          '${isIncome ? "+" : "-"}${CurrencyFormatter.format(tx.amount)}',
                           style: TextStyle(color: isIncome ? colors.income : colors.expense, fontWeight: FontWeight.bold),
                         ),
                         onTap: () => context.push('/transactions/${tx.id}'),
@@ -305,7 +334,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
         children: [
           Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
-          Text('₹${amount.toStringAsFixed(0)}', style: TextStyle(color: amountColor, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(CurrencyFormatter.format(amount), style: TextStyle(color: amountColor, fontSize: 18, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -326,7 +355,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
         children: [
           Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
-          Text('₹${amount.toStringAsFixed(0)}', style: TextStyle(color: amountColor, fontSize: 24, fontWeight: FontWeight.bold)),
+          Text(CurrencyFormatter.format(amount), style: TextStyle(color: amountColor, fontSize: 24, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -367,6 +396,8 @@ class ProjectDetailsScreen extends ConsumerWidget {
             onPressed: () async {
               Navigator.pop(ctx);
               await ref.read(projectRepositoryProvider).deleteProject(projectId);
+              ref.invalidate(projectsProvider);
+              ref.invalidate(businessAnalyticsProvider);
               if (context.mounted) {
                 context.pop();
               }

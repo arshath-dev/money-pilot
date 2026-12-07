@@ -16,6 +16,10 @@ class TransactionDisplayData {
   final bool isTransfer;
   final String? notePreview;
 
+  /// What the transaction was entered as, when that was another currency
+  /// (before the app's currency changed), e.g. '₹20,000'.
+  final String? originalAmountText;
+
   TransactionDisplayData({
     required this.id,
     required this.title,
@@ -31,6 +35,7 @@ class TransactionDisplayData {
     required this.isExpense,
     required this.isTransfer,
     this.notePreview,
+    this.originalAmountText,
   });
 
   Color get amountColor {

@@ -73,6 +73,7 @@ class _PinWrapperState extends ConsumerState<PinWrapper> with WidgetsBindingObse
     final settingsAsync = ref.watch(appSettingsProvider);
     
     return settingsAsync.when(
+      skipLoadingOnReload: true,
       data: (settings) {
         if (_wasLockEnabled == false && settings.appLockEnabled == true) {
           // The user just turned on the lock in the settings.

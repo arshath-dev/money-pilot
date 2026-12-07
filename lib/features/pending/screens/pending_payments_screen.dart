@@ -41,6 +41,7 @@ class _PendingPaymentsScreenState extends ConsumerState<PendingPaymentsScreen> {
         ],
       ),
       body: pendingAsync.when(
+        skipLoadingOnReload: true,
         data: (payments) => _buildBody(context, payments),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => _buildError(context, err.toString()),

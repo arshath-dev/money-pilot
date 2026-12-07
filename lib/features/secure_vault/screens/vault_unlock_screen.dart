@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../providers/secure_vault_provider.dart';
+import '../../../core/utils/navigation_utils.dart';
 
 class VaultUnlockScreen extends ConsumerStatefulWidget {
   const VaultUnlockScreen({super.key});
@@ -15,22 +15,31 @@ class VaultUnlockScreen extends ConsumerStatefulWidget {
 class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
   final _passwordController = TextEditingController();
   final _localAuth = LocalAuthentication();
-  final _secureStorage = const FlutterSecureStorage();
   
   bool _isObscured = true;
   bool _isSubmitting = false;
   bool _biometricEnabled = false;
+  bool _canBiometricUnlock = false;
 
   @override
   void initState() {
     super.initState();
-    _checkBiometrics();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkBiometrics();
+    });
   }
 
   Future<void> _checkBiometrics() async {
-    final enabledStr = await _secureStorage.read(key: 'vault_biometric_enabled');
-    if (enabledStr == 'true') {
-      setState(() => _biometricEnabled = true);
+    final cryptoService = ref.read(vaultCryptoServiceProvider);
+    final enabled = await cryptoService.isBiometricEnabled();
+    final canUnlock = cryptoService.canBiometricUnlock;
+    
+    setState(() {
+      _biometricEnabled = enabled;
+      _canBiometricUnlock = canUnlock;
+    });
+
+    if (enabled && canUnlock) {
       _attemptBiometricUnlock();
     }
   }
@@ -42,21 +51,16 @@ class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
 
       final didAuthenticate = await _localAuth.authenticate(
         localizedReason: 'Unlock Secure Vault',
-        stickyAuth: true,
-        biometricOnly: true,
       );
 
       if (didAuthenticate) {
-        // Since we don't have the master password here, and cryptography requires the KEK, 
-        // we can't truly decrypt the vault with *just* a biometric boolean unless we stored the master password
-        // encrypted by the device keystore. Let's retrieve the master password from secure storage if biometrics passed.
-        final storedPassword = await _secureStorage.read(key: 'vault_master_password_bio');
-        if (storedPassword != null) {
-          _passwordController.text = storedPassword;
-          await _unlockVault();
-        } else {
-          // Fallback to manual entry if it wasn't saved
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter master password to re-enable biometrics.')));
+        final success = await ref.read(secureVaultProvider.notifier).biometricUnlock();
+        if (success && mounted) {
+          context.go('/secure-vault');
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Failed to unlock vault via biometrics.')),
+          );
         }
       }
     } catch (e) {
@@ -84,14 +88,19 @@ class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Unlock Vault'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => context.pop(), // Go back to where they came from
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) NavigationUtils.safePopOrGo(context, '/more');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Unlock Vault'),
+          leading: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => NavigationUtils.safePopOrGo(context, '/more'),
+          ),
         ),
-      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -135,18 +144,25 @@ class _VaultUnlockScreenState extends ConsumerState<VaultUnlockScreen> {
                     : const Text('Unlock'),
               ),
               
-              if (_biometricEnabled) ...[
+              if (_biometricEnabled && _canBiometricUnlock) ...[
                 const SizedBox(height: 16),
                 TextButton.icon(
                   onPressed: _attemptBiometricUnlock,
                   icon: const Icon(Icons.fingerprint),
                   label: const Text('Use Biometrics'),
                 )
+              ] else if (_biometricEnabled && !_canBiometricUnlock) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Biometrics unavailable. Enter master password once to enable biometrics for this session.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
+                ),
               ]
             ],
           ),
         ),
       ),
-    );
+    ));
   }
 }

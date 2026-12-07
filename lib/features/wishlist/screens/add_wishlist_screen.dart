@@ -245,6 +245,7 @@ class _AddWishlistScreenState extends ConsumerState<AddWishlistScreen> {
                   fillColor: context.appColors.surface,
                   filled: true,
                 ),
+                key: ValueKey('_priority-$_priority'), // re-key: initialValue is read once
                 initialValue: _priority,
                 items: _priorities.map((p) => DropdownMenuItem(value: p, child: Text(p.toUpperCase()))).toList(),
                 onChanged: (val) {

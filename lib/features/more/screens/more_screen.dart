@@ -24,6 +24,8 @@ class MoreScreen extends StatelessWidget {
             'GLOBAL',
             [
               _buildTile(context, 'Search Everywhere', FluentIcons.search_24_regular, () => context.push('/search')),
+              _buildTile(context, 'Notes', FluentIcons.note_24_regular, () => context.push('/notes')),
+              _buildTile(context, 'Currency Converter', FluentIcons.currency_dollar_euro_24_regular, () => context.push('/currency-converter')),
             ],
           ),
           _buildSection(
@@ -80,9 +82,10 @@ class MoreScreen extends StatelessWidget {
             context,
             'INTELLIGENCE',
             [
+              _buildTile(context, 'Ask MoneyPilot', FluentIcons.sparkle_24_regular, () => context.push('/ask-moneypilot')),
               _buildTile(context, 'Smart Insights', FluentIcons.data_trending_24_regular, () => context.push('/insights')),
               _buildTile(context, 'Forecast', FluentIcons.arrow_trending_lines_24_regular, () => context.push('/forecast')),
-              _buildTile(context, 'Ask MoneyPilot', FluentIcons.sparkle_24_regular, () => context.push('/ask-moneypilot')),
+              _buildTile(context, 'AI Settings', FluentIcons.brain_circuit_24_regular, () => context.push('/settings/ai')),
             ],
           ),
           _buildSection(
@@ -90,7 +93,6 @@ class MoreScreen extends StatelessWidget {
             'SETTINGS & DATA',
             [
               _buildTile(context, 'Settings', FluentIcons.settings_24_regular, () => context.push('/settings')),
-              _buildTile(context, 'AI Settings', FluentIcons.brain_circuit_24_regular, () => context.push('/settings/ai')),
               _buildTile(context, 'Secure Vault', FluentIcons.lock_shield_24_regular, () => context.push('/secure-vault')),
             ],
           ),

@@ -23,6 +23,7 @@ class PendingPaymentPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return pendingAsync.when(
+      skipLoadingOnReload: true,
       data: (allPending) {
         // Only show unsettled pending payments
         final activePending = allPending.where((p) => p.status != 'settled').toList();

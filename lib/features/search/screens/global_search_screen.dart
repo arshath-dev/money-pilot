@@ -194,6 +194,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
               child: query.isEmpty
                   ? _buildEmptyState(colors)
                   : searchResultsAsync.when(
+                      skipLoadingOnReload: true,
                       loading: () => _buildLoadingState(colors),
                       error: (err, _) => _buildErrorState(colors, err.toString()),
                       data: (results) {

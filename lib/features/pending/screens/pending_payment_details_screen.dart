@@ -20,6 +20,8 @@ import 'package:uuid/uuid.dart';
 import '../providers/pending_payment_details_provider.dart';
 import '../providers/pending_payments_provider.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../notes/widgets/linked_notes_widget.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class PendingPaymentDetailsScreen extends ConsumerWidget {
   final String paymentId;
@@ -142,6 +144,7 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
         },
       ),
       body: stateAsync.when(
+        skipLoadingOnReload: true,
         data: (state) {
           final p = state.pendingPayment;
           final isReceivable = p.type == 'receivable';
@@ -266,6 +269,19 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
                     childCount: state.payments.length,
                   ),
                 ),
+
+              // Linked Notes
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: LinkedNotesWidget(
+                    linkedPendingPaymentId: paymentId,
+                    linkedClientId: p.linkedClientId,
+                    linkedProjectId: p.linkedProjectId,
+                    prefilledType: p.type == 'receivable' ? 'finance' : 'business',
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -284,7 +300,7 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
         Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
         const SizedBox(height: 4),
         Text(
-          '₹${amount.toStringAsFixed(2)}',
+          CurrencyFormatter.format(amount),
           style: TextStyle(
             color: color ?? colors.textPrimary,
             fontSize: 20,
@@ -337,7 +353,7 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
             ),
           ),
           Text(
-            '₹${txn.amount.toStringAsFixed(2)}',
+            CurrencyFormatter.format(txn.amount),
             style: TextStyle(
               color: isIncome ? colors.income : colors.expense,
               fontWeight: FontWeight.bold,

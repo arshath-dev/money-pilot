@@ -24,6 +24,7 @@ class CashFlowTimelineScreen extends ConsumerWidget {
         centerTitle: true,
       ),
       body: timelineGroupsAsync.when(
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),
         data: (timelineGroups) {

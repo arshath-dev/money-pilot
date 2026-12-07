@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/clients_dashboard_provider.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 enum ClientFilter { all, active, inactive, archived, hasPending, topPaying }
 
@@ -42,6 +43,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
         ],
       ),
       body: dashboardAsync.when(
+        skipLoadingOnReload: true,
         data: (data) {
           // Apply filters
           List<ClientDashboardItem> filtered = data.items.where((item) {
@@ -102,9 +104,9 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(child: _buildSummaryCard(context, 'Total Revenue', '₹${data.totalClientRevenue.toStringAsFixed(0)}', FluentIcons.money_24_regular, color: colors.primary)),
+                          Expanded(child: _buildSummaryCard(context, 'Total Revenue', CurrencyFormatter.format(data.totalClientRevenue), FluentIcons.money_24_regular, color: colors.primary)),
                           const SizedBox(width: 12),
-                          Expanded(child: _buildSummaryCard(context, 'Pending', '₹${data.totalPendingReceivables.toStringAsFixed(0)}', FluentIcons.clock_24_regular, color: Colors.orange)),
+                          Expanded(child: _buildSummaryCard(context, 'Pending', CurrencyFormatter.format(data.totalPendingReceivables), FluentIcons.clock_24_regular, color: Colors.orange)),
                         ],
                       ),
                     ],
@@ -155,6 +157,12 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                                 onSelected: (val) => setState(() => _filter = f),
                                 selectedColor: colors.primary.withValues(alpha: 0.2),
                                 checkmarkColor: colors.primary,
+                                // The theme's selected label is white, made for a solid
+                                // chip; on this light tint it must be dark to be read.
+                                labelStyle: TextStyle(
+                                  color: isSelected ? colors.primaryDark : colors.textPrimary,
+                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                ),
                               ),
                             );
                           }).toList(),
@@ -266,8 +274,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildMetricData(context, 'Received', '₹${item.totalReceived.toStringAsFixed(0)}', colors.primary),
-                  _buildMetricData(context, 'Pending', '₹${item.pendingReceivable.toStringAsFixed(0)}', Colors.orange),
+                  _buildMetricData(context, 'Received', CurrencyFormatter.format(item.totalReceived), colors.primary),
+                  _buildMetricData(context, 'Pending', CurrencyFormatter.format(item.pendingReceivable), Colors.orange),
                   _buildMetricData(context, 'Projects', '${item.projectCount}', colors.textPrimary),
                 ],
               ),

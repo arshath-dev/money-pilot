@@ -13,6 +13,8 @@ import '../providers/travel_providers.dart';
 import '../../../data/models/travel_model.dart';
 import '../../../data/models/travel_booking_model.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
+import '../../notes/widgets/linked_notes_widget.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class TravelDetailsScreen extends ConsumerWidget {
   final String travelId;
@@ -86,6 +88,7 @@ class TravelDetailsScreen extends ConsumerWidget {
         title: Text('Trip Details', style: TextStyle(color: colors.textPrimary)),
       ),
       body: asyncState.when(
+        skipLoadingOnReload: true,
         data: (state) {
           final t = state.travel;
           final expenses = state.transactions.where((tx) => tx.type == 'expense').toList();
@@ -104,6 +107,11 @@ class TravelDetailsScreen extends ConsumerWidget {
                 _buildBookingsSection(context, ref, state.bookings),
                 const SizedBox(height: 24),
                 _buildExpensesSection(context, expenses),
+                const SizedBox(height: 24),
+                LinkedNotesWidget(
+                  linkedTravelId: travelId,
+                  prefilledType: 'finance',
+                ),
               ],
             ),
           );
@@ -166,7 +174,6 @@ class TravelDetailsScreen extends ConsumerWidget {
   Widget _buildHeader(BuildContext context, TravelModel t, double spent, double remaining) {
     final colors = context.appColors;
     final fDate = DateFormat('MMM d, yyyy');
-    final numFmt = NumberFormat.currency(symbol: '₹');
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -190,14 +197,14 @@ class TravelDetailsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Budget', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  Text(numFmt.format(t.budgetAmount), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+                  Text(CurrencyFormatter.format(t.budgetAmount), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
                 ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text('Spent', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  Text(numFmt.format(spent), style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
+                  Text(CurrencyFormatter.format(spent), style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
                 ],
               ),
             ],
@@ -215,7 +222,7 @@ class TravelDetailsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
-            child: Text('${numFmt.format(remaining)} remaining', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+            child: Text('${CurrencyFormatter.format(remaining)} remaining', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           ),
         ],
       ),
@@ -224,7 +231,6 @@ class TravelDetailsScreen extends ConsumerWidget {
 
   Widget _buildBookingsSection(BuildContext context, WidgetRef ref, List<TravelBookingModel> bookings) {
     final colors = context.appColors;
-    final numFmt = NumberFormat.currency(symbol: '₹');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,7 +251,7 @@ class TravelDetailsScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(numFmt.format(b.amount), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+                  Text(CurrencyFormatter.format(b.amount), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
                   Text(b.paidStatus, style: TextStyle(color: b.paidStatus == 'paid' ? colors.income : colors.pending, fontSize: 12)),
                 ],
               ),
@@ -257,7 +263,6 @@ class TravelDetailsScreen extends ConsumerWidget {
 
   Widget _buildExpensesSection(BuildContext context, List<TransactionModel> transactions) {
     final colors = context.appColors;
-    final numFmt = NumberFormat.currency(symbol: '₹');
     final fDate = DateFormat('MMM d');
 
     return Column(
@@ -274,7 +279,7 @@ class TravelDetailsScreen extends ConsumerWidget {
             child: ListTile(
               title: Text(t.title ?? t.moneyAction, style: TextStyle(color: colors.textPrimary)),
               subtitle: Text(fDate.format(t.date), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-              trailing: Text(numFmt.format(t.amount), style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
+              trailing: Text(CurrencyFormatter.format(t.amount), style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
             ),
           )
       ],

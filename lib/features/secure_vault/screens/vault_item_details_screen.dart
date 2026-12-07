@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import '../models/vault_item_model.dart';
 import '../providers/secure_vault_provider.dart';
+import '../../../core/theme/app_colors_extension.dart';
 
 class VaultItemDetailsScreen extends ConsumerStatefulWidget {
   final String itemId;
@@ -101,7 +102,7 @@ class _VaultItemDetailsScreenState extends ConsumerState<VaultItemDetailsScreen>
             onPressed: () async {
               // Just doing a dummy check by trying to unlock the vault again
               final success = await ref.read(secureVaultProvider.notifier).unlockVault(passwordController.text);
-              Navigator.pop(c, success);
+              if (c.mounted) Navigator.pop(c, success);
             }, 
             child: const Text('Verify'),
           ),
@@ -206,13 +207,15 @@ class _VaultItemDetailsScreenState extends ConsumerState<VaultItemDetailsScreen>
         ? '••••••••••••'
         : value;
 
+    final colors = context.appColors;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        title: Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        title: Text(label, style: TextStyle(fontSize: 12, color: colors.textSecondary)),
         subtitle: Text(
           displayValue, 
-          style: const TextStyle(fontSize: 16, color: Colors.white),
+          style: TextStyle(fontSize: 16, color: colors.textPrimary),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

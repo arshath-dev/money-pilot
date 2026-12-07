@@ -26,6 +26,7 @@ class BudgetsScreen extends ConsumerWidget {
         ],
       ),
       body: budgetsAsync.when(
+        skipLoadingOnReload: true,
         data: (budgets) {
           if (budgets.isEmpty) {
             return Center(

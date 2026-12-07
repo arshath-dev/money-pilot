@@ -61,12 +61,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> with Single
           tabs: [
             Tab(
               text: categoriesAsync.maybeWhen(
+                skipLoadingOnReload: true,
                 data: (cats) => 'Expense (${cats.where((c) => c.type.toLowerCase() == 'expense').length})',
                 orElse: () => 'Expense',
               ),
             ),
             Tab(
               text: categoriesAsync.maybeWhen(
+                skipLoadingOnReload: true,
                 data: (cats) => 'Income (${cats.where((c) => c.type.toLowerCase() == 'income').length})',
                 orElse: () => 'Income',
               ),
@@ -96,6 +98,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> with Single
           ),
           Expanded(
             child: categoriesAsync.when(
+              skipLoadingOnReload: true,
               data: (categories) {
                 // Filter by search query (case-insensitive substring)
                 final filtered = categories.where((c) {

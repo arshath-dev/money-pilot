@@ -35,6 +35,7 @@ class _MoneyRulesScreenState extends ConsumerState<MoneyRulesScreen> {
         iconTheme: IconThemeData(color: context.appColors.textPrimary),
       ),
       body: rulesAsync.when(
+        skipLoadingOnReload: true,
         data: (rules) {
           if (rules.isEmpty) {
             return Center(

@@ -170,6 +170,7 @@ class _AskMoneyPilotScreenState extends ConsumerState<AskMoneyPilotScreen> {
         iconTheme: IconThemeData(color: colors.textPrimary),
       ),
       body: settingsAsync.when(
+        skipLoadingOnReload: true,
         data: (settings) {
           if (!settings.isEnabled || settings.apiKey == null || settings.apiKey!.isEmpty) {
             return _buildSetupPrompt(context, colors);

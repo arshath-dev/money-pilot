@@ -31,6 +31,7 @@ class AccountDetailsScreen extends ConsumerWidget {
         backgroundColor: context.appColors.background,
         elevation: 0,
         actions: detailsAsync.when(
+          skipLoadingOnReload: true,
           data: (details) => details == null ? [] : [
             IconButton(
               icon: const Icon(Icons.edit),
@@ -46,6 +47,7 @@ class AccountDetailsScreen extends ConsumerWidget {
         ),
       ),
       body: detailsAsync.when(
+        skipLoadingOnReload: true,
         data: (details) {
           if (details == null) return const Center(child: Text('Account not found.'));
 
@@ -113,6 +115,7 @@ class AccountDetailsScreen extends ConsumerWidget {
                 )
               else
                 ref.watch(transactionsDisplayProvider(details.transactions)).when(
+                  skipLoadingOnReload: true,
                   data: (displayData) => SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     sliver: SliverList(

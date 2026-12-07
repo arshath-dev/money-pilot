@@ -21,6 +21,7 @@ class GoalPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return goalsAsync.when(
+      skipLoadingOnReload: true,
       data: (goals) {
         final selectedGoal = goals.where((a) => a.id == selectedGoalId).firstOrNull;
 

@@ -23,6 +23,7 @@ class InvestmentsScreen extends ConsumerWidget {
         ],
       ),
       body: investmentsAsync.when(
+        skipLoadingOnReload: true,
         data: (investments) {
           if (investments.isEmpty) {
             return Center(

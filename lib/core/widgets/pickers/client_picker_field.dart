@@ -21,6 +21,7 @@ class ClientPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return clientsAsync.when(
+      skipLoadingOnReload: true,
       data: (clients) {
         final selectedClient = clients.where((a) => a.id == selectedClientId).firstOrNull;
 

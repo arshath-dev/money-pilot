@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import '../../../data/local/app_database.dart';
 import '../../../data/repositories/providers.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/currency/currency_rebase_service.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../transactions/providers/transactions_provider.dart';
 import '../../analytics/providers/analytics_provider.dart';
@@ -34,7 +35,27 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsTableData> {
     }
     
     CurrencyFormatter.isPrivacyModeEnabled = settings.privacyModeEnabled;
+    CurrencyFormatter.setCurrency(settings.currencyCode);
     return settings;
+  }
+
+  /// Switches the app to [to], converting every saved amount at [rate]
+  /// (1 current = [rate] [to]). All or nothing; throws on failure.
+  Future<void> changeCurrency({required String to, required double rate}) async {
+    final current = state.value;
+    if (current == null) return;
+    if (current.currencyCode.toUpperCase() == to.toUpperCase()) return;
+
+    await ref.read(currencyRebaseServiceProvider).rebase(
+          from: current.currencyCode,
+          to: to,
+          rate: rate,
+        );
+
+    CurrencyFormatter.setCurrency(to);
+    state = AsyncData(current.copyWith(currencyCode: to.toUpperCase(), updatedAt: DateTime.now()));
+    // Every amount on screen changes symbol: reload them all at once.
+    ref.read(dbRevisionProvider.notifier).bump();
   }
 
   Future<void> togglePrivacyMode() async {

@@ -21,6 +21,7 @@ class SubscriptionPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return subscriptionsAsync.when(
+      skipLoadingOnReload: true,
       data: (subscriptions) {
         final selectedSubscription = subscriptions.where((a) => a.id == selectedSubscriptionId).firstOrNull;
 

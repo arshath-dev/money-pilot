@@ -6,6 +6,7 @@ import '../../bills/providers/bills_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../pending/providers/pending_payments_provider.dart';
 import '../../travel/providers/travel_providers.dart';
+import '../../business/followups/providers/business_followups_provider.dart';
 
 class TodayActionItem {
   final String id;
@@ -95,6 +96,38 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
           route: '/travel',
         ));
       }
+    }
+  } catch (_) {}
+
+  try {
+    final overdueFollowups = await ref.watch(overdueBusinessFollowupsProvider.future);
+    final todayFollowups = await ref.watch(todayBusinessFollowupsProvider.future);
+    
+    final addedFollowupIds = <String>{};
+
+    for (var f in overdueFollowups) {
+      if (addedFollowupIds.contains(f.id)) continue;
+      addedFollowupIds.add(f.id);
+      items.add(TodayActionItem(
+        id: 'followup_${f.id}',
+        title: 'Overdue: ${f.title}',
+        subtitle: f.typeLabel,
+        icon: FluentIcons.person_clock_24_regular,
+        color: Colors.red,
+        route: '/business/follow-ups/${f.id}',
+      ));
+    }
+    for (var f in todayFollowups) {
+      if (addedFollowupIds.contains(f.id)) continue;
+      addedFollowupIds.add(f.id);
+      items.add(TodayActionItem(
+        id: 'followup_${f.id}',
+        title: 'Today: ${f.title}',
+        subtitle: f.typeLabel,
+        icon: FluentIcons.person_clock_24_regular,
+        color: Colors.orange,
+        route: '/business/follow-ups/${f.id}',
+      ));
     }
   } catch (_) {}
 

@@ -12,6 +12,7 @@ import '../providers/wishlist_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
 import '../../categories/providers/categories_provider.dart';
+import '../../notes/widgets/linked_notes_widget.dart';
 
 
 class WishlistDetailsScreen extends ConsumerWidget {
@@ -64,6 +65,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
         ],
       ),
       body: stateAsync.when(
+        skipLoadingOnReload: true,
         loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
         error: (error, stack) => Center(
           child: Text('Error: $error', style: TextStyle(color: context.appColors.expense)),
@@ -126,6 +128,11 @@ class WishlistDetailsScreen extends ConsumerWidget {
           ],
           
           _buildDetailsList(context, state.wishlist, ref),
+          const SizedBox(height: 32),
+          LinkedNotesWidget(
+            linkedWishlistId: wishlistId,
+            prefilledType: 'finance',
+          ),
           if (state.transactions.isNotEmpty) ...[
             const SizedBox(height: 32),
             _buildTransactionsList(context, ref, state.transactions),
@@ -372,6 +379,7 @@ class WishlistDetailsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         displayDataAsync.when(
+          skipLoadingOnReload: true,
           data: (displayData) => ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

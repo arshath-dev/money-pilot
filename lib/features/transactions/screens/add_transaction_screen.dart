@@ -49,6 +49,7 @@ import '../widgets/action_picker_bottom_sheet.dart';
 import 'smart_add_dialog.dart';
 import '../../voice/widgets/voice_transaction_dialog.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class AddTransactionScreen extends ConsumerStatefulWidget {
   final String? transactionIdToEdit;
@@ -210,7 +211,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (mounted) {
         setState(() {
           _oldTxn = tx;
-          _amountController.text = tx.amount.toString();
+          // Converted amounts can carry long decimals: show the currency's.
+          _amountController.text = _amountForField(tx.amount);
           _titleController.text = tx.title ?? '';
           _noteController.text = tx.note ?? '';
           _selectedAction = MoneyActionConfig.getActionById(tx.moneyAction) 
@@ -318,6 +320,21 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     super.dispose();
   }
 
+  /// [value] as typed in the amount field: no trailing zeros, at most the
+  /// currency's decimals.
+  static String _amountForField(double value) {
+    final digits = CurrencyFormatter.decimalDigits;
+    final rounded = value.toStringAsFixed(digits < 2 ? 2 : digits);
+    return rounded.contains('.') ? rounded.replaceFirst(RegExp(r'\.?0+$'), '') : rounded;
+  }
+
+  /// Whether the action's (from) account picker lists trading accounts.
+  static bool _pickerFromIsTrading(MoneyActionConfig action) =>
+      action.requiresTradingAccount && action.id != 'trading_deposit';
+
+  /// Whether the action's destination picker lists trading accounts.
+  static bool _pickerToIsTrading(MoneyActionConfig action) => action.id == 'trading_deposit';
+
   Future<void> _saveTransaction() async {
     final amount = double.tryParse(_amountController.text) ?? 0.0;
     
@@ -391,11 +408,18 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
     try {
       final txnRepo = ref.read(transactionRepositoryProvider);
+      // Editing without touching the amount keeps the exact stored amount
+      // and what it was first entered as (before a currency change).
+      final old = _oldTxn;
+      final amountUnchanged = old != null && _amountForField(old.amount) == _amountController.text.trim();
       final newTxn = TransactionModel(
         id: widget.transactionIdToEdit ?? const Uuid().v4(),
         type: _selectedAction.type,
         moneyAction: _selectedAction.id,
-        amount: amount,
+        amount: amountUnchanged ? old.amount : amount,
+        originalCurrency: amountUnchanged ? old.originalCurrency : null,
+        originalAmount: amountUnchanged ? old.originalAmount : null,
+        exchangeRate: amountUnchanged ? old.exchangeRate : null,
         accountId: _accountId!,
         toAccountId: (_selectedAction.requiresToAccount || _selectedAction.id == 'trading_deposit' || _selectedAction.id == 'trading_withdrawal') ? _toAccountId : null,
         categoryId: _categoryId,
@@ -561,9 +585,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   builder: (context) => MoneyActionBottomSheet(initialSelectionId: _selectedAction.id),
                 );
                 if (selected != null && selected.id != _selectedAction.id) {
+                  final accounts = await ref.read(accountsProvider.future);
+                  bool isTrading(String? id) =>
+                      accounts.any((a) => a.id == id && a.type.toLowerCase() == 'trading');
                   if (selected.requiresTradingAccount) {
-                    final accounts = await ref.read(accountsProvider.future);
-                    final hasTrading = accounts.any((a) => a.type == 'trading');
+                    final hasTrading = accounts.any((a) => a.type.toLowerCase() == 'trading');
                     if (!hasTrading) {
                       if (!context.mounted) return;
                       showDialog(
@@ -589,9 +615,18 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       return; // Do not switch to trading action
                     }
                   }
+                  if (!mounted) return;
                   setState(() {
                     _selectedAction = selected;
                     _categoryId = null;
+                    // Drop an account the new action's picker would not offer
+                    // (a bank account for Trading Profit, say).
+                    if (_accountId != null && isTrading(_accountId) != _pickerFromIsTrading(selected)) {
+                      _accountId = null;
+                    }
+                    if (_toAccountId != null && isTrading(_toAccountId) != _pickerToIsTrading(selected)) {
+                      _toAccountId = null;
+                    }
                     if (_selectedAction.requiresTravel) _lifeArea = 'Travel';
                     if (_selectedAction.requiresClient) _lifeArea = 'Business';
                   });
@@ -632,7 +667,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   child: OutlinedButton(
                     onPressed: () {
                       final current = double.tryParse(_amountController.text) ?? 0.0;
-                      _amountController.text = (current + val).toStringAsFixed(0);
+                      final total = current + val;
+                      // Keep cents typed before (12.50 + 100 = 112.50).
+                      _amountController.text = total == total.roundToDouble()
+                          ? total.toStringAsFixed(0)
+                          : total.toStringAsFixed(2);
                     },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: actionColor,
@@ -640,7 +679,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     ),
-                    child: Text('+₹$val'),
+                    child: Text('+${CurrencyFormatter.symbol}$val'),
                   ),
                 )).toList(),
               ),
@@ -687,6 +726,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 excludeType: 'trading',
               ),
               const SizedBox(height: 16),
+            ] else if (_selectedAction.requiresTradingAccount) ...[
+              // Trading profit, loss and charges change the trading account.
+              AccountPickerField(
+                label: 'Trading Account',
+                selectedAccountId: _accountId,
+                onChanged: (val) => setState(() => _accountId = val),
+                filterByType: 'trading',
+              ),
+              const SizedBox(height: 16),
             ] else ...[
               AccountPickerField(
                 label: _selectedAction.requiresToAccount ? 'From Account' : 'Account',
@@ -714,6 +762,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
+                key: ValueKey('_needWantType-$_needWantType'), // re-key: initialValue is read once
                 initialValue: _needWantType,
                 decoration: InputDecoration(labelText: 'Need / Want', prefixIcon: Icon(FluentIcons.heart_24_regular, color: colors.textSecondary), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border))),
                 items: ['Need', 'Want', 'Waste', 'Growth'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
@@ -721,6 +770,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
+                key: ValueKey('_spendingNature-$_spendingNature'), // re-key: initialValue is read once
                 initialValue: _spendingNature,
                 decoration: InputDecoration(labelText: 'Spending Nature', prefixIcon: Icon(FluentIcons.money_24_regular, color: colors.textSecondary), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border))),
                 items: ['Fixed', 'Variable'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),

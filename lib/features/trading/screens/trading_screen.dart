@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors_extension.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../../data/models/account_model.dart';
 import '../providers/trading_provider.dart';
 
 class TradingScreen extends ConsumerWidget {
@@ -13,7 +16,10 @@ class TradingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final accountsAsync = ref.watch(tradingAccountsProvider);
-    const capitalAsync = AsyncValue.data(0.0);
+    // Capital is what the trading accounts hold right now.
+    final capitalAsync = accountsAsync.whenData(
+      (accounts) => accounts.fold<double>(0, (sum, a) => sum + a.currentBalance),
+    );
     final metricsAsync = ref.watch(tradingMetricsProvider);
     final transactionsAsync = ref.watch(filteredTradingTransactionsProvider);
     
@@ -27,6 +33,11 @@ class TradingScreen extends ConsumerWidget {
         centerTitle: true,
         backgroundColor: colors.background,
         elevation: 0,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showAddRecordSheet(context, ref, accountsAsync.valueOrNull ?? const []),
+        icon: const Icon(FluentIcons.add_24_regular),
+        label: const Text('Add record'),
       ),
       body: CustomScrollView(
         slivers: [
@@ -57,7 +68,7 @@ class TradingScreen extends ConsumerWidget {
           ),
 
           // 5. Trading Accounts List
-          _buildAccountsList(accountsAsync, colors),
+          _buildAccountsList(context, accountsAsync, colors),
           
           // 6. Trading Records Title
           SliverToBoxAdapter(
@@ -71,7 +82,7 @@ class TradingScreen extends ConsumerWidget {
           ),
           
           // 7. Trading Records List
-          _buildTransactionsList(transactionsAsync, colors),
+          _buildTransactionsList(context, transactionsAsync, colors),
           
           const SliverToBoxAdapter(child: SizedBox(height: 80)), // Bottom padding
         ],
@@ -79,6 +90,77 @@ class TradingScreen extends ConsumerWidget {
     );
   }
   
+  /// Deposit, withdraw, profit, loss or charges: opens Add Transaction with
+  /// the action chosen and, when there is one trading account, that account.
+  void _showAddRecordSheet(BuildContext context, WidgetRef ref, List<AccountModel> accounts) {
+    final colors = context.appColors;
+    if (accounts.isEmpty) {
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('No trading account yet'),
+          content: const Text('Add a trading account first, then record deposits, withdrawals, profit, loss and charges.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                context.push('/accounts/add?type=trading');
+              },
+              child: const Text('Add trading account'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    // The account the screen is filtered to, else the only one there is.
+    final filtered = ref.read(tradingAccountFilterProvider);
+    final String? tradingId = filtered ?? (accounts.length == 1 ? accounts.first.id : null);
+
+    String route(String action) {
+      final params = <String, String>{'moneyAction': action};
+      if (tradingId != null) {
+        // A deposit moves money *into* the trading account.
+        params[action == 'trading_deposit' ? 'toAccountId' : 'accountId'] = tradingId;
+      }
+      return Uri(path: '/add-transaction', queryParameters: params).toString();
+    }
+
+    const actions = [
+      ('trading_deposit', 'Deposit', 'Move money from a bank into trading', FluentIcons.arrow_download_24_regular),
+      ('trading_withdrawal', 'Withdraw', 'Move money from trading to a bank', FluentIcons.arrow_upload_24_regular),
+      ('trading_profit', 'Profit', 'A profit booked in the trading account', FluentIcons.arrow_up_24_regular),
+      ('trading_loss', 'Loss', 'A loss booked in the trading account', FluentIcons.arrow_down_24_regular),
+      ('trading_charges', 'Charges', 'Brokerage, taxes and other fees', FluentIcons.receipt_24_regular),
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.surface,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (id, title, subtitle, icon) in actions)
+              ListTile(
+                leading: Icon(icon, color: colors.primary),
+                title: Text(title, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                subtitle: Text(subtitle, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  context.push(route(id));
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTimeFilters(BuildContext context, WidgetRef ref, TradingTimeRange currentRange, dynamic colors) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -108,7 +190,7 @@ class TradingScreen extends ConsumerWidget {
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: ChoiceChip(
-              label: Text(label, style: TextStyle(color: isSelected ? context.appColors.textPrimary : colors.textSecondary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+              label: Text(label, style: TextStyle(color: isSelected ? Colors.white : colors.textSecondary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
               selected: isSelected,
               onSelected: (selected) async {
                 if (selected) {
@@ -163,7 +245,7 @@ class TradingScreen extends ConsumerWidget {
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: ChoiceChip(
-              label: Text(label, style: TextStyle(color: isSelected ? context.appColors.textPrimary : colors.textSecondary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+              label: Text(label, style: TextStyle(color: isSelected ? Colors.white : colors.textSecondary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
               selected: isSelected,
               onSelected: (selected) {
                 if (selected) {
@@ -192,6 +274,7 @@ class TradingScreen extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: metricsAsync.when(
+                  skipLoadingOnReload: true,
                   data: (m) => _buildSimpleMetricCardStatic(context, 'Net P&L', m.netPnl, FluentIcons.arrow_trending_lines_24_regular, m.netPnl >= 0 ? colors.income : colors.expense, colors),
                   loading: () => _buildLoadingCard(colors),
                   error: (_, __) => _buildErrorCard(colors),
@@ -201,6 +284,7 @@ class TradingScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           metricsAsync.when(
+            skipLoadingOnReload: true,
             data: (m) => Column(
               children: [
                 Row(
@@ -238,6 +322,7 @@ class TradingScreen extends ConsumerWidget {
 
   Widget _buildSimpleMetricCard(BuildContext context, String title, AsyncValue<double> valueAsync, IconData icon, Color color, dynamic colors) {
     return valueAsync.when(
+      skipLoadingOnReload: true,
       data: (val) => _buildSimpleMetricCardStatic(context, title, val, icon, color, colors),
       loading: () => _buildLoadingCard(colors),
       error: (_, __) => _buildErrorCard(colors),
@@ -272,7 +357,7 @@ class TradingScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '$prefix₹${val.abs().toStringAsFixed(0)}',
+            '$prefix${CurrencyFormatter.format(val.abs())}',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -303,7 +388,7 @@ class TradingScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '₹${val.toStringAsFixed(0)}',
+            CurrencyFormatter.format(val),
             style: TextStyle(color: colors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -369,19 +454,28 @@ class TradingScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAccountsList(AsyncValue<List<dynamic>> accountsAsync, dynamic colors) {
+  Widget _buildAccountsList(BuildContext context, AsyncValue<List<AccountModel>> accountsAsync, dynamic colors) {
     return accountsAsync.when(
+      skipLoadingOnReload: true,
       data: (accounts) {
         if (accounts.isEmpty) {
           return SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(24.0),
-              child: Center(
-                child: Text(
-                  'No trading accounts found.\nCreate one from Accounts screen.',
-                  style: TextStyle(color: colors.textSecondary),
-                  textAlign: TextAlign.center,
-                ),
+              child: Column(
+                children: [
+                  Text(
+                    'No trading accounts yet.',
+                    style: TextStyle(color: colors.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/accounts/add?type=trading'),
+                    icon: const Icon(FluentIcons.add_24_regular),
+                    label: const Text('Add trading account'),
+                  ),
+                ],
               ),
             ),
           );
@@ -397,15 +491,17 @@ class TradingScreen extends ConsumerWidget {
                   color: colors.surface,
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  clipBehavior: Clip.antiAlias,
                   child: ListTile(
+                    onTap: () => context.push('/accounts/${account.id}'),
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(color: colors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
                       child: Icon(FluentIcons.wallet_24_regular, color: colors.primary),
                     ),
-                    title: Text(account.name, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
+                    title: Text(account.name, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text(account.type.toUpperCase(), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                    trailing: Text('₹${account.currentBalance.toStringAsFixed(2)}', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+                    trailing: Text(CurrencyFormatter.format(account.currentBalance), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
                   ),
                 );
               },
@@ -419,8 +515,9 @@ class TradingScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTransactionsList(AsyncValue<List<dynamic>> transactionsAsync, dynamic colors) {
+  Widget _buildTransactionsList(BuildContext context, AsyncValue<List<dynamic>> transactionsAsync, dynamic colors) {
     return transactionsAsync.when(
+      skipLoadingOnReload: true,
       data: (transactions) {
         if (transactions.isEmpty) {
           return SliverToBoxAdapter(
@@ -487,7 +584,9 @@ class TradingScreen extends ConsumerWidget {
                   color: colors.surface,
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  clipBehavior: Clip.antiAlias,
                   child: ListTile(
+                    onTap: () => context.push('/transactions/${t.id}'),
                     leading: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
@@ -503,7 +602,7 @@ class TradingScreen extends ConsumerWidget {
                       ],
                     ),
                     trailing: Text(
-                      '$sign₹${t.amount.toStringAsFixed(2)}',
+                      '$sign${CurrencyFormatter.format(t.amount)}',
                       style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                   ),

@@ -5,6 +5,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/projects_dashboard_provider.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 enum ProjectFilter { all, active, planned, completed, cancelled, hasPending, profitable, loss }
 
@@ -43,6 +44,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         ],
       ),
       body: dashboardAsync.when(
+        skipLoadingOnReload: true,
         data: (data) {
           // Apply filters
           List<ProjectDashboardItem> filtered = data.items.where((item) {
@@ -98,15 +100,15 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                         children: [
                           Expanded(child: _buildSummaryCard(context, 'Active', '${data.activeProjects}', FluentIcons.briefcase_24_regular)),
                           const SizedBox(width: 12),
-                          Expanded(child: _buildSummaryCard(context, 'Net Profit', '₹${data.netProfit.toStringAsFixed(0)}', FluentIcons.arrow_up_24_regular, color: data.netProfit >= 0 ? colors.income : colors.expense)),
+                          Expanded(child: _buildSummaryCard(context, 'Net Profit', CurrencyFormatter.format(data.netProfit), FluentIcons.arrow_up_24_regular, color: data.netProfit >= 0 ? colors.income : colors.expense)),
                         ],
                       ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(child: _buildSummaryCard(context, 'Revenue', '₹${data.totalRevenue.toStringAsFixed(0)}', FluentIcons.money_24_regular, color: colors.primary)),
+                          Expanded(child: _buildSummaryCard(context, 'Revenue', CurrencyFormatter.format(data.totalRevenue), FluentIcons.money_24_regular, color: colors.primary)),
                           const SizedBox(width: 12),
-                          Expanded(child: _buildSummaryCard(context, 'Pending', '₹${data.totalPendingPayments.toStringAsFixed(0)}', FluentIcons.clock_24_regular, color: Colors.orange)),
+                          Expanded(child: _buildSummaryCard(context, 'Pending', CurrencyFormatter.format(data.totalPendingPayments), FluentIcons.clock_24_regular, color: Colors.orange)),
                         ],
                       ),
                     ],
@@ -159,6 +161,12 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                                 onSelected: (val) => setState(() => _filter = f),
                                 selectedColor: colors.primary.withValues(alpha: 0.2),
                                 checkmarkColor: colors.primary,
+                                // The theme's selected label is white, made for a solid
+                                // chip; on this light tint it must be dark to be read.
+                                labelStyle: TextStyle(
+                                  color: isSelected ? colors.primaryDark : colors.textPrimary,
+                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                ),
                               ),
                             );
                           }).toList(),
@@ -257,11 +265,11 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                       } else if (val == 'view') {
                         context.push('/projects/${p.id}');
                       } else if (val == 'payment') {
-                        context.push('/transactions/add?type=income&action=client_payment&clientId=${p.clientId}&projectId=${p.id}&area=Business');
+                        context.push('/add-transaction?type=income&moneyAction=client_payment&linkedClientId=${p.clientId}&linkedProjectId=${p.id}&lifeArea=Business');
                       } else if (val == 'expense') {
-                        context.push('/transactions/add?type=expense&action=project_expense&clientId=${p.clientId}&projectId=${p.id}&area=Business');
+                        context.push('/add-transaction?type=expense&moneyAction=project_expense&linkedClientId=${p.clientId}&linkedProjectId=${p.id}&lifeArea=Business');
                       } else if (val == 'receivable') {
-                        context.push('/pending/add?type=receivable&clientId=${p.clientId}&projectId=${p.id}');
+                        context.push('/pending-payments/add?type=receivable&linkedClientId=${p.clientId}&linkedProjectId=${p.id}');
                       }
                     },
                     itemBuilder: (context) => [
@@ -283,7 +291,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                   child: Row(
                     children: [
                       Text('Quoted / Budget: ', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                      Text('₹${p.budgetAmount.toStringAsFixed(0)}', style: TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
+                      Text(CurrencyFormatter.format(p.budgetAmount), style: TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -291,9 +299,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildMetricData(context, 'Received', '₹${item.totalReceived.toStringAsFixed(0)}', colors.income),
-                  _buildMetricData(context, 'Expenses', '₹${item.totalExpenses.toStringAsFixed(0)}', colors.expense),
-                  _buildMetricData(context, 'Profit', '₹${item.profit.toStringAsFixed(0)}', item.profit >= 0 ? colors.income : colors.expense),
+                  _buildMetricData(context, 'Received', CurrencyFormatter.format(item.totalReceived), colors.income),
+                  _buildMetricData(context, 'Expenses', CurrencyFormatter.format(item.totalExpenses), colors.expense),
+                  _buildMetricData(context, 'Profit', CurrencyFormatter.format(item.profit), item.profit >= 0 ? colors.income : colors.expense),
                 ],
               ),
               const SizedBox(height: 12),
@@ -301,7 +309,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   if (item.pendingReceivable > 0)
-                    Text('Pending: ₹${item.pendingReceivable.toStringAsFixed(0)}', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 13))
+                    Text('Pending: ${CurrencyFormatter.format(item.pendingReceivable)}', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 13))
                   else
                     const SizedBox(),
                     

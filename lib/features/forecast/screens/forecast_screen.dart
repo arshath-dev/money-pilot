@@ -20,6 +20,7 @@ class ForecastScreen extends ConsumerWidget {
         iconTheme: IconThemeData(color: colors.textPrimary),
       ),
       body: forecastAsync.when(
+        skipLoadingOnReload: true,
         data: (forecast) => _buildBody(context, forecast, colors),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),

@@ -47,7 +47,7 @@ final clientDetailsProvider = FutureProvider.family<ClientDetails?, String>((ref
   final allProjects = await projectRepo.getProjects();
   final projects = allProjects.where((p) => p.clientId == id && p.deletedAt == null).toList();
 
-  final allTx = await ref.watch(filteredTransactionsProvider.future);
+  final allTx = await ref.watch(transactionsProvider.future);
   final transactions = allTx.where((tx) => tx.linkedClientId == id && tx.deletedAt == null).toList();
   
   final allPp = await ref.watch(pendingPaymentsProvider.future);

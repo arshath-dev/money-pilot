@@ -24,6 +24,7 @@ class CategoryPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return categoriesAsync.when(
+      skipLoadingOnReload: true,
       data: (allCategories) {
         final categories = allCategories.where((c) => c.type == type).toList();
         final selectedCategory = categories.where((c) => c.id == selectedCategoryId).firstOrNull;

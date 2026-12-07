@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/secure_vault_provider.dart';
+import '../../../core/utils/navigation_utils.dart';
 
 class VaultSettingsScreen extends ConsumerStatefulWidget {
   const VaultSettingsScreen({super.key});
@@ -11,69 +12,50 @@ class VaultSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _VaultSettingsScreenState extends ConsumerState<VaultSettingsScreen> {
-  final _secureStorage = const FlutterSecureStorage();
   bool _biometricEnabled = false;
 
   @override
   void initState() {
     super.initState();
-    _loadSettings();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadSettings();
+    });
   }
 
   Future<void> _loadSettings() async {
-    final bioStr = await _secureStorage.read(key: 'vault_biometric_enabled');
+    final cryptoService = ref.read(vaultCryptoServiceProvider);
+    final enabled = await cryptoService.isBiometricEnabled();
     if (mounted) {
-      setState(() => _biometricEnabled = bioStr == 'true');
+      setState(() => _biometricEnabled = enabled);
     }
   }
 
   Future<void> _toggleBiometric(bool enable) async {
-    if (enable) {
-      // Need master password to cache it for biometric unlock
-      final pwdController = TextEditingController();
-      final authed = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Enable Biometrics'),
-          content: TextField(
-            controller: pwdController,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Confirm Master Password'),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            TextButton(
-              onPressed: () async {
-                final success = await ref.read(secureVaultProvider.notifier).unlockVault(pwdController.text);
-                Navigator.pop(c, success);
-              }, 
-              child: const Text('Verify'),
-            ),
-          ],
-        ),
-      );
-
-      if (authed == true) {
-        await _secureStorage.write(key: 'vault_biometric_enabled', value: 'true');
-        await _secureStorage.write(key: 'vault_master_password_bio', value: pwdController.text);
-        setState(() => _biometricEnabled = true);
-      }
-    } else {
-      await _secureStorage.delete(key: 'vault_biometric_enabled');
-      await _secureStorage.delete(key: 'vault_master_password_bio');
-      setState(() => _biometricEnabled = false);
-    }
+    final cryptoService = ref.read(vaultCryptoServiceProvider);
+    await cryptoService.setBiometricEnabled(enable);
+    setState(() => _biometricEnabled = enable);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Vault Settings')),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) NavigationUtils.safePopOrGo(context, '/secure-vault');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Vault Settings'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => NavigationUtils.safePopOrGo(context, '/secure-vault'),
+          ),
+        ),
       body: ListView(
         children: [
           SwitchListTile(
             title: const Text('Biometric Unlock'),
-            subtitle: const Text('Use fingerprint/face to unlock the vault'),
+            subtitle: const Text('Use fingerprint/face to unlock the vault during session'),
             value: _biometricEnabled,
             onChanged: _toggleBiometric,
           ),
@@ -81,7 +63,7 @@ class _VaultSettingsScreenState extends ConsumerState<VaultSettingsScreen> {
             title: const Text('Change Master Password'),
             leading: const Icon(Icons.password),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not implemented yet')));
+              context.push('/secure-vault/change-password');
             },
           ),
           ListTile(
@@ -89,18 +71,18 @@ class _VaultSettingsScreenState extends ConsumerState<VaultSettingsScreen> {
             subtitle: const Text('Creates a backup file'),
             leading: const Icon(Icons.file_download),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not implemented yet')));
+              context.push('/secure-vault/export');
             },
           ),
           ListTile(
             title: const Text('Import Vault Backup'),
             leading: const Icon(Icons.file_upload),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not implemented yet')));
+              context.push('/secure-vault/import');
             },
           ),
         ],
       ),
-    );
+    ));
   }
 }

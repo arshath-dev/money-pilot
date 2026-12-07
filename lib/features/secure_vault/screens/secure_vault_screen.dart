@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/secure_vault_provider.dart';
+import '../../../core/utils/navigation_utils.dart';
 
 class SecureVaultScreen extends ConsumerStatefulWidget {
   const SecureVaultScreen({super.key});
@@ -22,6 +23,10 @@ class _SecureVaultScreenState extends ConsumerState<SecureVaultScreen> {
 
   void _checkVaultState() {
     final state = ref.read(secureVaultProvider);
+    if (state.error == "RECOVERY_NEEDED") {
+      // Don't redirect, we'll show recovery UI in build()
+      return;
+    }
     if (!state.isSetup) {
       context.go('/secure-vault/setup');
     } else if (!state.isUnlocked) {
@@ -36,16 +41,33 @@ class _SecureVaultScreenState extends ConsumerState<SecureVaultScreen> {
     if (state.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-
-    if (!state.isUnlocked) {
-      // Just an empty scaffold while it redirects
-      return const Scaffold();
+    
+    if (state.error == "RECOVERY_NEEDED") {
+      return _buildRecoveryScreen(context);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Secure Vault'),
-        actions: [
+    if (!state.isUnlocked) {
+      // Vault got locked (or isn't set up) while this screen is shown, e.g.
+      // by the auto-lock: redirect instead of leaving a blank page.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkVaultState();
+      });
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) NavigationUtils.safePopOrGo(context, '/more');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => NavigationUtils.safePopOrGo(context, '/more'),
+          ),
+          title: const Text('Secure Vault'),
+          actions: [
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () => context.push('/secure-vault/settings'),
@@ -101,7 +123,7 @@ class _SecureVaultScreenState extends ConsumerState<SecureVaultScreen> {
                     final item = state.items[index];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: Colors.green.withOpacity(0.2),
+                        backgroundColor: Colors.green.withValues(alpha: 0.2),
                         child: Icon(_getIconForType(item.type), color: Colors.green),
                       ),
                       title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -120,7 +142,7 @@ class _SecureVaultScreenState extends ConsumerState<SecureVaultScreen> {
         foregroundColor: Colors.white,
         child: const Icon(Icons.add),
       ),
-    );
+    ));
   }
 
   IconData _getIconForType(String type) {
@@ -135,5 +157,67 @@ class _SecureVaultScreenState extends ConsumerState<SecureVaultScreen> {
       case 'wifi': return Icons.wifi;
       default: return Icons.lock;
     }
+  }
+
+  Widget _buildRecoveryScreen(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Vault Recovery Needed')),
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.warning_amber_rounded, size: 64, color: Colors.red),
+            const SizedBox(height: 24),
+            Text(
+              'Secure Vault setup data is missing. Existing vault items may not be recoverable. You may need to reset Secure Vault.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 32),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => _showResetDialog(context),
+              child: const Text('Reset Secure Vault', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showResetDialog(BuildContext context) {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset Vault?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('This will delete all existing vault items permanently. Type RESET VAULT to confirm.'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'RESET VAULT'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              if (controller.text == 'RESET VAULT') {
+                Navigator.pop(ctx);
+                await ref.read(secureVaultProvider.notifier).resetVault();
+                if (context.mounted) context.go('/secure-vault/setup');
+              }
+            },
+            child: const Text('Confirm', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 }

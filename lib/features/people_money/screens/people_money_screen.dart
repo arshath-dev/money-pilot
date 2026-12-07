@@ -51,6 +51,7 @@ class PeopleMoneyScreen extends ConsumerWidget {
     final colors = context.appColors;
 
     return summaryAsync.when(
+      skipLoadingOnReload: true,
       data: (summary) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -147,6 +148,7 @@ class PeopleMoneyScreen extends ConsumerWidget {
     final colors = context.appColors;
 
     return ledgersAsync.when(
+      skipLoadingOnReload: true,
       data: (ledgers) {
         if (ledgers.isEmpty) {
           return SliverToBoxAdapter(

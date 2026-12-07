@@ -30,6 +30,14 @@ class Transactions extends Table {
   TextColumn get linkedTravelBookingId => text().nullable()();
   TextColumn get linkedClientId => text().nullable()();
   TextColumn get linkedProjectId => text().nullable()();
+  TextColumn get linkedGoalId => text().nullable()();
+
+  // Multi-currency: when a transaction was entered in a currency other than the
+  // app's base currency, [amount] holds the converted base-currency value and
+  // these columns keep what the user actually paid/received.
+  TextColumn get originalCurrency => text().nullable()(); // ISO code, e.g. 'USD'
+  RealColumn get originalAmount => real().nullable()();
+  RealColumn get exchangeRate => real().nullable()(); // base units per 1 original unit
   TextColumn get receivedFromName => text().nullable()();
   TextColumn get receivedFromType => text().nullable()(); // friend, family, client, etc.
   TextColumn get peopleMoneyNature => text().nullable()(); // support, gift, borrowed, repayment_received, etc.

@@ -20,6 +20,7 @@ class MonthlyMoneyPlanScreen extends ConsumerWidget {
         iconTheme: IconThemeData(color: colors.textPrimary),
       ),
       body: planAsync.when(
+        skipLoadingOnReload: true,
         data: (plan) => _buildBody(context, plan, colors),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),

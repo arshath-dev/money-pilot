@@ -57,6 +57,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
         ],
       ),
       body: subscriptionsAsync.when(
+        skipLoadingOnReload: true,
         data: (subscriptions) {
           // Calculate stats
           final activeSubs = subscriptions.where((s) => s.status == 'active').toList();

@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/client_model.dart';
-import '../../../data/repositories/providers.dart';
+import '../../transactions/providers/transactions_provider.dart';
+import '../../pending/providers/pending_payments_provider.dart';
+import 'clients_provider.dart';
+import 'projects_provider.dart';
 
 class ClientDashboardItem {
   final ClientModel client;
@@ -37,15 +40,14 @@ class ClientsDashboardData {
 }
 
 final clientsDashboardProvider = FutureProvider<ClientsDashboardData>((ref) async {
-  final clientRepo = ref.watch(clientRepositoryProvider);
-  final projectRepo = ref.watch(projectRepositoryProvider);
-  final txRepo = ref.watch(transactionRepositoryProvider);
-  final ppRepo = ref.watch(pendingPaymentRepositoryProvider);
-
-  final clients = await clientRepo.getClients();
-  final allProjects = await projectRepo.getProjects();
-  final allTx = await txRepo.getTransactions(); // already filters deletedAt.isNull()
-  final allPp = await ppRepo.getPendingPayments(); // already filters deletedAt.isNull()
+  // Watching the shared list providers (rather than hitting the repositories
+  // directly) means this dashboard automatically refreshes whenever a client,
+  // project, transaction, or pending payment is added/edited/deleted anywhere
+  // in the app invalidates those providers.
+  final clients = await ref.watch(clientsProvider.future);
+  final allProjects = await ref.watch(projectsProvider.future);
+  final allTx = await ref.watch(transactionsProvider.future); // already filters deletedAt.isNull()
+  final allPp = await ref.watch(pendingPaymentsProvider.future); // already filters deletedAt.isNull()
 
   List<ClientDashboardItem> items = [];
   double totalRevenue = 0.0;

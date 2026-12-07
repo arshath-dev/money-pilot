@@ -28,6 +28,12 @@ class TransactionModel {
   final String? linkedTravelBookingId;
   final String? linkedClientId;
   final String? linkedProjectId;
+  final String? linkedGoalId;
+  // Multi-currency: [amount] is always in the base currency; these keep the
+  // original entry when the transaction was made in another currency.
+  final String? originalCurrency;
+  final double? originalAmount;
+  final double? exchangeRate; // base units per 1 original unit
   final String? receivedFromName;
   final String? receivedFromType;
   final String? peopleMoneyNature;
@@ -75,6 +81,10 @@ class TransactionModel {
     this.linkedTravelBookingId,
     this.linkedClientId,
     this.linkedProjectId,
+    this.linkedGoalId,
+    this.originalCurrency,
+    this.originalAmount,
+    this.exchangeRate,
     this.receivedFromName,
     this.receivedFromType,
     this.peopleMoneyNature,
@@ -92,6 +102,10 @@ class TransactionModel {
     this.deletedAt,
     this.deviceId,
   });
+
+  /// True when the transaction was entered in a currency other than the base.
+  bool get isForeignCurrency =>
+      originalCurrency != null && originalAmount != null;
 
   TransactionModel copyWith({
     String? id,
@@ -121,6 +135,10 @@ class TransactionModel {
     String? linkedTravelBookingId,
     String? linkedClientId,
     String? linkedProjectId,
+    String? linkedGoalId,
+    String? originalCurrency,
+    double? originalAmount,
+    double? exchangeRate,
     String? receivedFromName,
     String? receivedFromType,
     String? peopleMoneyNature,
@@ -161,6 +179,10 @@ class TransactionModel {
       linkedTravelBookingId: linkedTravelBookingId ?? this.linkedTravelBookingId,
       linkedClientId: linkedClientId ?? this.linkedClientId,
       linkedProjectId: linkedProjectId ?? this.linkedProjectId,
+      linkedGoalId: linkedGoalId ?? this.linkedGoalId,
+      originalCurrency: originalCurrency ?? this.originalCurrency,
+      originalAmount: originalAmount ?? this.originalAmount,
+      exchangeRate: exchangeRate ?? this.exchangeRate,
       receivedFromName: receivedFromName ?? this.receivedFromName,
       receivedFromType: receivedFromType ?? this.receivedFromType,
       peopleMoneyNature: peopleMoneyNature ?? this.peopleMoneyNature,

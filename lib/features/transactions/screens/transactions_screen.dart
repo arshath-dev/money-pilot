@@ -137,6 +137,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             
           Expanded(
             child: transactionsAsync.when(
+              skipLoadingOnReload: true,
               data: (transactions) {
                 if (transactions.isEmpty) {
                   return Center(
@@ -164,6 +165,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 }
                 final displayDataAsync = ref.watch(transactionsDisplayProvider(transactions));
                 return displayDataAsync.when(
+                  skipLoadingOnReload: true,
                   data: (displayData) {
                     return ListView.separated(
                       padding: const EdgeInsets.all(16),

@@ -23,6 +23,7 @@ class ProjectPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return projectsAsync.when(
+      skipLoadingOnReload: true,
       data: (allProjects) {
         final projects = clientId != null 
           ? allProjects.where((p) => p.clientId == clientId).toList()

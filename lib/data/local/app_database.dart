@@ -27,6 +27,10 @@ import 'tables/cash_audits_table.dart';
 import 'tables/backup_logs_table.dart';
 import 'tables/money_rules_table.dart';
 import 'tables/secure_vault_table.dart';
+import 'tables/secure_vault_metadata_table.dart';
+import 'tables/notes_table.dart';
+import 'tables/business_followups_table.dart';
+import 'tables/exchange_rates_table.dart';
 
 part 'app_database.g.dart';
 
@@ -54,6 +58,10 @@ part 'app_database.g.dart';
   BackupLogsTable,
   MoneyRules,
   SecureVaultItems,
+  SecureVaultMetadata,
+  Notes,
+  BusinessFollowups,
+  ExchangeRates,
 ])
 class AppDatabase extends _$AppDatabase {
   // Private constructor for singleton pattern
@@ -73,7 +81,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration {
@@ -82,9 +90,6 @@ class AppDatabase extends _$AppDatabase {
         await m.createAll();
       },
       onUpgrade: (Migrator m, int from, int to) async {
-        if (from < 11) {
-          await m.createTable(secureVaultItems);
-        }
 
         if (from < 2) {
           // --- New tables ---
@@ -196,6 +201,27 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(subscriptions, subscriptions.needWantType);
           await m.addColumn(subscriptions, subscriptions.startDate);
           await m.addColumn(subscriptions, subscriptions.cancelledDate);
+        }
+
+        if (from < 11) {
+          await m.createTable(secureVaultItems);
+        }
+        if (from < 12) {
+          await m.createTable(notes);
+        }
+        if (from < 13) {
+          await m.createTable(businessFollowups);
+        }
+        if (from < 14) {
+          await m.createTable(secureVaultMetadata);
+        }
+        if (from < 15) {
+          // --- Multi-currency + goal linking ---
+          await m.addColumn(transactions, transactions.linkedGoalId);
+          await m.addColumn(transactions, transactions.originalCurrency);
+          await m.addColumn(transactions, transactions.originalAmount);
+          await m.addColumn(transactions, transactions.exchangeRate);
+          await m.createTable(exchangeRates);
         }
       },
       beforeOpen: (details) async {

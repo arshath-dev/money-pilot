@@ -204,12 +204,14 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
               const SizedBox(height: 16),
 
               accountsAsync.when(
+                skipLoadingOnReload: true,
                 data: (accounts) => DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     labelText: 'Account to Pay From',
                     prefixIcon: const Icon(FluentIcons.wallet_24_regular),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
+                  key: ValueKey('_selectedAccountId-$_selectedAccountId'), // re-key: initialValue is read once
                   initialValue: _selectedAccountId,
                   items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
                   onChanged: (val) => setState(() => _selectedAccountId = val),
@@ -225,6 +227,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
                   prefixIcon: const Icon(FluentIcons.arrow_repeat_all_24_regular),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
+                key: ValueKey('_billingCycle-$_billingCycle'), // re-key: initialValue is read once
                 initialValue: _billingCycle,
                 items: _cycles.map((f) => DropdownMenuItem(value: f, child: Text(f.toUpperCase()))).toList(),
                 onChanged: (val) {
@@ -262,12 +265,14 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
               const SizedBox(height: 16),
 
               categoriesAsync.when(
+                skipLoadingOnReload: true,
                 data: (categories) => DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     labelText: 'Category',
                     prefixIcon: const Icon(FluentIcons.folder_24_regular),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
+                  key: ValueKey('_selectedCategoryId-$_selectedCategoryId'), // re-key: initialValue is read once
                   initialValue: _selectedCategoryId,
                   items: categories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(),
                   onChanged: (val) => setState(() => _selectedCategoryId = val),
@@ -283,6 +288,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
                   prefixIcon: const Icon(FluentIcons.earth_24_regular),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
+                key: ValueKey('_selectedLifeArea-$_selectedLifeArea'), // re-key: initialValue is read once
                 initialValue: _selectedLifeArea,
                 items: _lifeAreas.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
                 onChanged: (val) {
@@ -297,6 +303,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
                   prefixIcon: const Icon(FluentIcons.target_24_regular),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
+                key: ValueKey('_selectedNeedWantType-$_selectedNeedWantType'), // re-key: initialValue is read once
                 initialValue: _selectedNeedWantType,
                 items: _needWantTypes.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
                 onChanged: (val) {

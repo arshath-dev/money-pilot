@@ -7,10 +7,12 @@ import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../data/models/investment_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/investments_provider.dart';
+import '../providers/investment_details_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 
 class AddInvestmentScreen extends ConsumerStatefulWidget {
-  const AddInvestmentScreen({super.key});
+  final String? investmentId;
+  const AddInvestmentScreen({super.key, this.investmentId});
 
   @override
   ConsumerState<AddInvestmentScreen> createState() => _AddInvestmentScreenState();
@@ -24,8 +26,34 @@ class _AddInvestmentScreenState extends ConsumerState<AddInvestmentScreen> {
   
   String _type = 'stocks';
   bool _isLoading = false;
+  InvestmentModel? _existing;
 
-  final List<String> _types = ['stocks', 'crypto', 'real_estate', 'mutual_funds', 'bonds', 'other'];
+  bool get _isEditing => widget.investmentId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isEditing) _loadExisting();
+  }
+
+  Future<void> _loadExisting() async {
+    final inv = await ref.read(investmentRepositoryProvider).getInvestmentById(widget.investmentId!);
+    if (!mounted || inv == null) return;
+    setState(() {
+      _existing = inv;
+      _nameController.text = inv.name;
+      _amountInvestedController.text = inv.amountInvested.toStringAsFixed(2);
+      _currentValueController.text = inv.currentValue.toStringAsFixed(2);
+      final t = _typeAliases[inv.type] ?? inv.type;
+      if (!_types.contains(t)) _types.add(t); // keep unknown types instead of overwriting them
+      _type = t;
+    });
+  }
+
+  final List<String> _types = ['stocks', 'mutual_funds', 'crypto', 'gold', 'fd', 'real_estate', 'bonds', 'business', 'other'];
+
+  // Older rows / seed data use singular names (see investments_table.dart).
+  static const _typeAliases = {'stock': 'stocks', 'mutual_fund': 'mutual_funds'};
 
   @override
   void dispose() {
@@ -49,18 +77,29 @@ class _AddInvestmentScreenState extends ConsumerState<AddInvestmentScreen> {
     setState(() => _isLoading = true);
     
     try {
-      final investment = InvestmentModel(
-        id: const Uuid().v4(),
-        name: _nameController.text.trim(),
-        type: _type,
-        amountInvested: amountInvested,
-        currentValue: currentValue ?? amountInvested,
-        status: 'active',
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-
-      await ref.read(investmentRepositoryProvider).insertInvestment(investment);
+      final repo = ref.read(investmentRepositoryProvider);
+      if (_existing != null) {
+        await repo.updateInvestment(_existing!.copyWith(
+          name: _nameController.text.trim(),
+          type: _type,
+          amountInvested: amountInvested,
+          currentValue: currentValue ?? amountInvested,
+          updatedAt: DateTime.now(),
+        ));
+        ref.invalidate(investmentDetailsProvider(_existing!.id));
+      } else {
+        final investment = InvestmentModel(
+          id: const Uuid().v4(),
+          name: _nameController.text.trim(),
+          type: _type,
+          amountInvested: amountInvested,
+          currentValue: currentValue ?? amountInvested,
+          status: 'active',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        await repo.insertInvestment(investment);
+      }
       ref.invalidate(investmentsProvider);
       
       if (mounted) {
@@ -81,7 +120,7 @@ class _AddInvestmentScreenState extends ConsumerState<AddInvestmentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Investment', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(_isEditing ? 'Edit Investment' : 'Add Investment', style: TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -103,13 +142,16 @@ class _AddInvestmentScreenState extends ConsumerState<AddInvestmentScreen> {
               const SizedBox(height: 16),
               
               DropdownButtonFormField<String>(
+                // initialValue is only read once; re-key so it reflects the
+                // investment type after it loads in edit mode.
+                key: ValueKey(_type),
                 decoration: InputDecoration(
                   labelText: 'Asset Type',
                   prefixIcon: const Icon(FluentIcons.building_24_regular),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 initialValue: _type,
-                items: _types.map((t) => DropdownMenuItem(value: t, child: Text(t.toUpperCase()))).toList(),
+                items: _types.map((t) => DropdownMenuItem(value: t, child: Text(t.replaceAll('_', ' ').toUpperCase()))).toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _type = val);
                 },

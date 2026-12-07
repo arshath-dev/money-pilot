@@ -179,12 +179,14 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
               const SizedBox(height: 16),
 
               accountsAsync.when(
+                skipLoadingOnReload: true,
                 data: (accounts) => DropdownButtonFormField<String>(
                   decoration: InputDecoration(
                     labelText: 'Account to Pay From',
                     prefixIcon: const Icon(FluentIcons.wallet_24_regular),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
+                  key: ValueKey('_selectedAccountId-$_selectedAccountId'), // re-key: initialValue is read once
                   initialValue: _selectedAccountId,
                   items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
                   onChanged: (val) => setState(() => _selectedAccountId = val),
@@ -200,6 +202,7 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
                   prefixIcon: const Icon(FluentIcons.arrow_repeat_all_24_regular),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
+                key: ValueKey('_frequency-$_frequency'), // re-key: initialValue is read once
                 initialValue: _frequency,
                 items: _frequencies.map((f) => DropdownMenuItem(value: f, child: Text(f.toUpperCase()))).toList(),
                 onChanged: (val) {

@@ -148,6 +148,7 @@ class DashboardScreen extends ConsumerWidget {
                            ),
                            const SizedBox(height: 8),
                            totalBalanceAsync.when(
+                             skipLoadingOnReload: true,
                              data: (balance) => Text(
                                CurrencyFormatter.format(balance),
                                style: const TextStyle(
@@ -179,6 +180,7 @@ class DashboardScreen extends ConsumerWidget {
                              children: [
                                const Text('Expected Net Worth', style: TextStyle(color: Colors.white70, fontSize: 12)),
                                totalBalanceAsync.when(
+                                 skipLoadingOnReload: true,
                                  data: (balance) => Text(CurrencyFormatter.format(balance), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
                                  loading: () => const SizedBox.shrink(),
                                  error: (_, __) => const SizedBox.shrink(),
@@ -190,6 +192,7 @@ class DashboardScreen extends ConsumerWidget {
                              children: [
                                const Text('Daily Safe Spend', style: TextStyle(color: Colors.white70, fontSize: 12)),
                                dailySafeSpendAsync.when(
+                                 skipLoadingOnReload: true,
                                  data: (val) => Text(CurrencyFormatter.format(val), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
                                  loading: () => const SizedBox.shrink(),
                                  error: (_, __) => const SizedBox.shrink(),
@@ -229,6 +232,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               todayActionsAsync.when(
+                skipLoadingOnReload: true,
                 data: (items) {
                   if (items.isEmpty) {
                     return Container(
@@ -311,6 +315,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               ref.watch(recentTransactionsDisplayProvider).when(
+                skipLoadingOnReload: true,
                 data: (displayData) {
                   if (displayData.isEmpty) {
                     return Center(
@@ -469,6 +474,7 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           asyncVal.when(
+            skipLoadingOnReload: true,
             data: (val) => Text(
               CurrencyFormatter.format(val),
               style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),

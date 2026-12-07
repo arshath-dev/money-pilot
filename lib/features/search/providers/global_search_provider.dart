@@ -12,6 +12,8 @@ final searchFilterProvider = StateProvider<String>((ref) => 'All');
 final globalSearchProvider = FutureProvider.autoDispose<List<SearchResult>>((ref) async {
   final query = ref.watch(searchQueryProvider).toLowerCase().trim();
   final filter = ref.watch(searchFilterProvider);
+  // Search again after a save, so results never show deleted or stale rows.
+  ref.watch(dbRevisionProvider);
   
   if (query.isEmpty) return [];
 
@@ -112,7 +114,7 @@ final globalSearchProvider = FutureProvider.autoDispose<List<SearchResult>>((ref
             subtitle: c.companyName ?? 'No company',
             icon: FluentIcons.building_24_regular,
             group: 'Clients',
-            route: '/business/client/${c.id}',
+            route: '/clients/${c.id}',
           ));
         }
       }
@@ -133,7 +135,7 @@ final globalSearchProvider = FutureProvider.autoDispose<List<SearchResult>>((ref
             subtitle: 'Project',
             icon: FluentIcons.briefcase_24_regular,
             group: 'Projects',
-            route: '/business/project/${p.id}',
+            route: '/projects/${p.id}',
           ));
         }
       }
@@ -221,7 +223,7 @@ final globalSearchProvider = FutureProvider.autoDispose<List<SearchResult>>((ref
             amount: a.currentBalance,
             icon: FluentIcons.wallet_24_regular,
             group: 'Accounts',
-            route: '/accounts', 
+            route: '/accounts/${a.id}',
           ));
         }
       }
@@ -265,7 +267,7 @@ final globalSearchProvider = FutureProvider.autoDispose<List<SearchResult>>((ref
             amount: i.amountInvested,
             icon: FluentIcons.arrow_trending_lines_24_regular,
             group: 'Investments',
-            route: '/investments',
+            route: '/investments/${i.id}',
           ));
         }
       }

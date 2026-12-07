@@ -21,6 +21,7 @@ class BillPickerField extends ConsumerWidget {
     final colors = context.appColors;
 
     return billsAsync.when(
+      skipLoadingOnReload: true,
       data: (bills) {
         final selectedBill = bills.where((a) => a.id == selectedBillId).firstOrNull;
 

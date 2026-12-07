@@ -30,6 +30,7 @@ class LifeAreasScreen extends ConsumerWidget {
         child: Icon(Icons.add, color: context.appColors.textPrimary),
       ),
       body: lifeAreasAsync.when(
+        skipLoadingOnReload: true,
         data: (areas) {
           if (areas.isEmpty) {
             return Center(

@@ -23,6 +23,7 @@ import '../../investments/providers/investments_provider.dart';
 import '../../life_areas/providers/life_areas_provider.dart';
 import '../../people_money/providers/people_money_provider.dart';
 import '../../search/providers/global_search_provider.dart';
+import '../../notes/widgets/linked_notes_widget.dart';
 import '../providers/transactions_provider.dart';
 import '../utils/transaction_mapper.dart';
 import '../../../data/models/category_model.dart';
@@ -168,6 +169,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
         ],
       ),
       body: asyncData.when(
+        skipLoadingOnReload: true,
         data: (data) => _buildContent(context, data),
         loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
         error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: context.appColors.expense))),
@@ -268,6 +270,14 @@ class TransactionDetailsScreen extends ConsumerWidget {
                   amountText,
                   style: TextStyle(color: amountColor, fontSize: 32, fontWeight: FontWeight.w800),
                 ),
+                if (originalAmountLabel(t) case final original?) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Entered as $original',
+                    style: TextStyle(color: context.appColors.textSecondary, fontSize: 14, fontWeight: FontWeight.w600),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 32),
                 
                 Container(
@@ -372,6 +382,11 @@ class TransactionDetailsScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 24),
+                LinkedNotesWidget(
+                  linkedTransactionId: t.id,
+                  prefilledType: 'finance',
+                ),
                 const SizedBox(height: 48),
               ],
             ),

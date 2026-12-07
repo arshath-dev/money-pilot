@@ -37,6 +37,7 @@ class _SpendingCalendarScreenState extends ConsumerState<SpendingCalendarScreen>
         centerTitle: true,
       ),
       body: entriesMapAsync.when(
+        skipLoadingOnReload: true,
         data: (entriesMap) {
           final allEntriesForMonth = entriesMap.entries
               .where((e) => e.key.year == _focusedDay.year && e.key.month == _focusedDay.month)

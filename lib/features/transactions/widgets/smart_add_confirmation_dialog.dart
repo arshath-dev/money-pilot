@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../models/parsed_transaction_draft.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class SmartAddConfirmationDialog extends ConsumerStatefulWidget {
   final ParsedTransactionDraft draft;
@@ -74,7 +75,7 @@ class _SmartAddConfirmationDialogState extends ConsumerState<SmartAddConfirmatio
                 children: [
                   _buildPreviewRow('Title', _draft.title.isEmpty ? 'Missing' : _draft.title, _draft.title.isEmpty),
                   const Divider(),
-                  _buildPreviewRow('Amount', _draft.amount <= 0 ? 'Missing' : '₹${_draft.amount}', _draft.amount <= 0),
+                  _buildPreviewRow('Amount', _draft.amount <= 0 ? 'Missing' : CurrencyFormatter.format(_draft.amount), _draft.amount <= 0),
                   const Divider(),
                   _buildPreviewRow('Type', _draft.type, false),
                   const Divider(),

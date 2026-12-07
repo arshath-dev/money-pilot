@@ -121,6 +121,11 @@ class TransactionCard extends StatelessWidget {
                   isPrivacyMode ? '****' : data.amountText,
                   style: context.amountMedium.copyWith(color: data.amountColor),
                 ),
+                if (!isPrivacyMode && data.originalAmountText != null)
+                  Text(
+                    data.originalAmountText!,
+                    style: TextStyle(color: colors.textSecondary, fontSize: 11),
+                  ),
                 const SizedBox(height: 4),
                 Text(
                   data.dateText,

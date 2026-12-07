@@ -4,6 +4,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../providers/pending_payments_provider.dart';
+import '../providers/pending_payment_details_provider.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../data/models/pending_payment_model.dart';
@@ -52,10 +53,16 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
   bool _isLoading = false;
   String? _selectedClientId;
   String? _selectedProjectId;
+  PendingPaymentModel? _existing;
+
+  bool get _isEditing => widget.paymentId != null;
 
   @override
   void initState() {
     super.initState();
+    if (_isEditing) {
+      _loadExisting();
+    }
     if (widget.initialType != null) _type = widget.initialType!;
     if (widget.initialAmount != null) _amountController.text = widget.initialAmount.toString();
     if (widget.initialPersonName != null) _personController.text = widget.initialPersonName!;
@@ -72,6 +79,23 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
     if (_selectedProjectId != null) {
       _loadProjectContext();
     }
+  }
+
+  Future<void> _loadExisting() async {
+    final existing = await ref
+        .read(pendingPaymentRepositoryProvider)
+        .getPendingPaymentById(widget.paymentId!);
+    if (existing == null || !mounted) return;
+    setState(() {
+      _existing = existing;
+      _type = existing.type;
+      _amountController.text = existing.amount.toString();
+      _personController.text = existing.personOrClient;
+      _noteController.text = existing.note ?? '';
+      _dueDate = existing.dueDate;
+      _selectedClientId = existing.linkedClientId;
+      _selectedProjectId = existing.linkedProjectId;
+    });
   }
 
   Future<void> _loadProjectContext() async {
@@ -119,31 +143,63 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
     setState(() => _isLoading = true);
     
     try {
-      final payment = PendingPaymentModel(
-        id: const Uuid().v4(),
-        type: _type,
-        personOrClient: _personController.text.trim(),
-        amount: amount,
-        
-        dueDate: _dueDate,
-        status: 'pending',
-        linkedTravelId: widget.linkedTravelId,
-        linkedClientId: _selectedClientId,
-        linkedProjectId: _selectedProjectId,
-        note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-        syncStatus: 'pending',
-      );
-
       final repo = ref.read(pendingPaymentRepositoryProvider);
-      await repo.insertPendingPayment(payment);
-      
+      final note = _noteController.text.trim().isEmpty ? null : _noteController.text.trim();
+      final existing = _existing;
+
+      if (existing != null) {
+        // Keep what has already been paid: shift the remaining balance by the
+        // change in the total amount.
+        final alreadyPaid = existing.amount - (existing.remainingAmount ?? existing.amount);
+        final newRemaining = (amount - alreadyPaid).clamp(0.0, double.infinity).toDouble();
+        final newStatus = newRemaining == 0
+            ? 'paid'
+            : (alreadyPaid > 0 ? 'partial' : (existing.status == 'paid' ? 'pending' : existing.status));
+        await repo.updatePendingPayment(PendingPaymentModel(
+          id: existing.id,
+          type: _type,
+          personOrClient: _personController.text.trim(),
+          amount: amount,
+          remainingAmount: alreadyPaid > 0 ? newRemaining : null,
+          dueDate: _dueDate,
+          status: newStatus,
+          linkedTransactionId: existing.linkedTransactionId,
+          linkedTravelId: existing.linkedTravelId,
+          linkedClientId: _selectedClientId,
+          linkedProjectId: _selectedProjectId,
+          note: note,
+          createdAt: existing.createdAt,
+          updatedAt: DateTime.now(),
+          remoteId: existing.remoteId,
+          syncStatus: existing.syncStatus,
+          lastSyncedAt: existing.lastSyncedAt,
+          deletedAt: existing.deletedAt,
+          deviceId: existing.deviceId,
+        ));
+      } else {
+        await repo.insertPendingPayment(PendingPaymentModel(
+          id: const Uuid().v4(),
+          type: _type,
+          personOrClient: _personController.text.trim(),
+          amount: amount,
+          dueDate: _dueDate,
+          status: 'pending',
+          linkedTravelId: widget.linkedTravelId,
+          linkedClientId: _selectedClientId,
+          linkedProjectId: _selectedProjectId,
+          note: note,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+          syncStatus: 'pending',
+        ));
+      }
+
       ref.invalidate(pendingPaymentsProvider);
+      if (existing != null) ref.invalidate(pendingPaymentDetailsProvider(existing.id));
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: const Text('Pending payment saved successfully'), backgroundColor: context.appColors.income),
+          SnackBar(content: Text(_isEditing ? 'Pending payment updated' : 'Pending payment saved successfully'), backgroundColor: context.appColors.income),
         );
         context.pop();
       }
@@ -192,7 +248,7 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
     
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Pending Payment', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(_isEditing ? 'Edit Pending Payment' : 'Add Pending Payment', style: TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -323,7 +379,7 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
                   ),
                   child: _isLoading
                       ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.appColors.textPrimary))
-                      : const Text('Save Pending Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      : Text(_isEditing ? 'Update Pending Payment' : 'Save Pending Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

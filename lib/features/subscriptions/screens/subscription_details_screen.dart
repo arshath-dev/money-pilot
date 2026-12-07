@@ -12,6 +12,7 @@ import '../providers/subscription_details_provider.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
 import '../providers/subscriptions_provider.dart';
 import '../../categories/providers/categories_provider.dart';
+import '../../notes/widgets/linked_notes_widget.dart';
 
 
 class SubscriptionDetailsScreen extends ConsumerWidget {
@@ -68,6 +69,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
         },
       ),
       body: stateAsync.when(
+        skipLoadingOnReload: true,
         loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
         error: (error, stack) => Center(
           child: Text('Error: $error', style: TextStyle(color: context.appColors.expense)),
@@ -90,6 +92,11 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
           _buildActionButtons(context, ref, state.subscription),
           const SizedBox(height: 32),
           _buildDetailsList(context, ref, state.subscription),
+          const SizedBox(height: 32),
+          LinkedNotesWidget(
+            linkedSubscriptionId: subscriptionId,
+            prefilledType: 'finance',
+          ),
           const SizedBox(height: 32),
           _buildTransactionsList(context, ref, state.transactions),
         ],
@@ -402,6 +409,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         displayDataAsync.when(
+          skipLoadingOnReload: true,
           data: (displayData) => ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

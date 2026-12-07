@@ -12,6 +12,17 @@ import 'package:finance_manager/data/models/wishlist_model.dart';
 import 'package:finance_manager/data/models/investment_model.dart';
 import '../models/transaction_display_data.dart';
 
+/// What [transaction] was entered as, e.g. '₹20,000', when the app's
+/// currency has changed since; null when it reads the same as its amount.
+String? originalAmountLabel(TransactionModel transaction) {
+  final currency = transaction.originalCurrency;
+  final original = transaction.originalAmount;
+  if (currency == null || original == null) return null;
+  final sameCurrency = currency.toUpperCase() == CurrencyFormatter.currencyCode;
+  if (sameCurrency && (original - transaction.amount).abs() < 0.005) return null;
+  return CurrencyFormatter.formatIn(currency, original);
+}
+
 class TransactionMapper {
   static String mapMoneyActionLabel(String? moneyAction) {
     switch (moneyAction) {
@@ -65,6 +76,7 @@ class TransactionMapper {
 
     final String amountPrefix = isIncome ? '+' : (isTransfer ? '' : '-');
     final String amountText = '$amountPrefix${CurrencyFormatter.format(transaction.amount)}';
+    final String? originalAmountText = originalAmountLabel(transaction);
     
     final String dateText = DateFormatter.formatTransactionDate(transaction.date);
     
@@ -143,6 +155,7 @@ class TransactionMapper {
       isExpense: isExpense,
       isTransfer: isTransfer,
       notePreview: transaction.note,
+      originalAmountText: originalAmountText,
     );
   }
 }

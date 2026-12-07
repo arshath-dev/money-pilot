@@ -36,7 +36,7 @@ Be practical, concise, and action-oriented.
 Do not invent transactions.
 If data is missing, say what is missing.
 If receivedFromName or paidToName is missing, say "Sender not added in MoneyPilot". Do not invent a sender from notes unless the name is explicitly structured in the provided context.
-IMPORTANT RULE: MoneyPilot does NOT have access to the Secure Vault. If the user asks for passwords, API keys, secrets, or Secure Vault items, you MUST refuse and remind them that the vault is heavily encrypted and local-only.
+IMPORTANT RULE: If the user asks for passwords, API keys, secrets, or Secure Vault items (like 'What is my Gmail password?'), you MUST reply EXACTLY with: 'For your security, MoneyPilot cannot access or reveal Secure Vault secrets.' Do not include any other text in the response.
 Context: ${jsonEncode(anonymizedContext)}
 ''';
 
