@@ -36,6 +36,7 @@ import '../../../data/models/investment_model.dart';
 import '../../../data/models/life_area_model.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/utils/spending_nature.dart';
 
 class TransactionDetailsViewModel {
   final TransactionModel transaction;
@@ -315,7 +316,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
                       ],
                       if (t.spendingNature != null) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.shopping_bag_24_regular, 'Spending', _capitalize(t.spendingNature!)),
+                        _buildRow(context, FluentIcons.shopping_bag_24_regular, 'Spending', SpendingNature.labels[normalizeSpendingNature(t.spendingNature)] ?? _capitalize(t.spendingNature!)),
                       ],
                       if (t.note != null && t.note!.trim().isNotEmpty) ...[
                         _buildDivider(context),

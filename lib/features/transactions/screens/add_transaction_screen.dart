@@ -54,6 +54,7 @@ import 'smart_add_dialog.dart';
 import '../../voice/widgets/voice_transaction_dialog.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/spending_nature.dart';
 import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddTransactionScreen extends ConsumerStatefulWidget {
@@ -171,7 +172,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     _categoryId = widget.initialCategoryId;
     _lifeArea = widget.initialLifeArea ?? (_selectedAction.requiresTravel ? 'Travel' : (_selectedAction.requiresClient ? 'Business' : null));
     _needWantType = widget.initialNeedWantType;
-    _spendingNature = widget.initialSpendingNature;
+    _spendingNature = normalizeSpendingNature(widget.initialSpendingNature);
     _linkedBillId = widget.linkedBillId;
     _linkedSubscriptionId = widget.linkedSubscriptionId;
     _linkedInvestmentId = widget.linkedInvestmentId;
@@ -228,7 +229,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           _categoryId = tx.categoryId;
           _lifeArea = tx.lifeArea;
           _needWantType = tx.needWantType;
-          _spendingNature = tx.spendingNature;
+          _spendingNature = normalizeSpendingNature(tx.spendingNature);
           _satisfaction = tx.satisfaction;
           
           _linkedBillId = tx.linkedBillId;
@@ -269,7 +270,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (_currentSuggestion!.categoryId != null) _categoryId = _currentSuggestion!.categoryId;
       if (_currentSuggestion!.lifeArea != null) _lifeArea = _currentSuggestion!.lifeArea;
       if (_currentSuggestion!.needWantType != null) _needWantType = _currentSuggestion!.needWantType;
-      if (_currentSuggestion!.spendingNature != null) _spendingNature = _currentSuggestion!.spendingNature;
+      if (_currentSuggestion!.spendingNature != null) _spendingNature = normalizeSpendingNature(_currentSuggestion!.spendingNature);
       if (_currentSuggestion!.accountId != null) _accountId = _currentSuggestion!.accountId;
       if (_currentSuggestion!.linkedClientId != null) _linkedClientId = _currentSuggestion!.linkedClientId;
       if (_currentSuggestion!.linkedProjectId != null) _linkedProjectId = _currentSuggestion!.linkedProjectId;
@@ -829,7 +830,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               key: ValueKey('_spendingNature-$_spendingNature'), // re-key: initialValue is read once
               initialValue: _spendingNature,
               decoration: const InputDecoration(labelText: 'Spending'),
-              items: ['Fixed', 'Variable'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+              items: SpendingNature.labels.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
               onChanged: (val) => setState(() => _spendingNature = val),
             ),
             const SizedBox(height: 18),

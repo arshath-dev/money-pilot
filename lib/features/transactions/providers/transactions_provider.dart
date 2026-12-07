@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../models/transaction_filter_state.dart';
+import '../../../core/utils/spending_nature.dart';
 
 final transactionFilterProvider = NotifierProvider<TransactionFilterNotifier, TransactionFilterState>(TransactionFilterNotifier.new);
 
@@ -71,7 +72,9 @@ final filteredTransactionsProvider = FutureProvider<List<TransactionModel>>((ref
 
   // Spending Nature
   if (filterState.spendingNature != null) {
-    transactions = transactions.where((t) => t.spendingNature == filterState.spendingNature).toList();
+    // Old records may say 'Fixed' or 'Variable'; compare normalized values.
+    final wanted = normalizeSpendingNature(filterState.spendingNature) ?? filterState.spendingNature;
+    transactions = transactions.where((t) => (normalizeSpendingNature(t.spendingNature) ?? t.spendingNature) == wanted).toList();
   }
 
   // Business Only

@@ -3,6 +3,7 @@ import '../../transactions/providers/transactions_provider.dart';
 import '../../categories/providers/categories_provider.dart';
 import '../../life_areas/providers/life_areas_provider.dart';
 import '../../../data/models/life_area_model.dart';
+import '../../../core/utils/spending_nature.dart';
 
 enum AnalyticsRange {
   thisWeek,
@@ -21,7 +22,7 @@ class AnalyticsData {
   final double savingsRate;
   
   final Map<String, double> needWantWaste;
-  final Map<String, double> fixedFlexibleGrowth;
+  final Map<String, double> fixedFlexible;
   final Map<String, double> lifeAreas;
   final Map<String, double> categoryBreakdown;
   
@@ -38,7 +39,7 @@ class AnalyticsData {
     required this.saved,
     required this.savingsRate,
     required this.needWantWaste,
-    required this.fixedFlexibleGrowth,
+    required this.fixedFlexible,
     required this.lifeAreas,
     required this.categoryBreakdown,
     required this.businessProfit,
@@ -62,7 +63,7 @@ final analyticsProvider = FutureProvider<AnalyticsData>((ref) async {
   double expense = 0;
   
   final Map<String, double> needWantWaste = {'need': 0, 'want': 0, 'waste': 0};
-  final Map<String, double> fixedFlexibleGrowth = {'fixed': 0, 'flexible': 0, 'waste': 0, 'growth': 0};
+  final Map<String, double> fixedFlexible = {SpendingNature.fixed: 0, SpendingNature.flexible: 0};
   final Map<String, double> lifeAreas = {};
   final Map<String, double> categoryBreakdown = {};
 
@@ -118,9 +119,9 @@ final analyticsProvider = FutureProvider<AnalyticsData>((ref) async {
         needWantWaste[nww] = (needWantWaste[nww] ?? 0) + t.amount;
       }
       
-      final nature = t.spendingNature?.toLowerCase();
-      if (nature != null && fixedFlexibleGrowth.containsKey(nature)) {
-        fixedFlexibleGrowth[nature] = (fixedFlexibleGrowth[nature] ?? 0) + t.amount;
+      final nature = normalizeSpendingNature(t.spendingNature);
+      if (nature != null) {
+        fixedFlexible[nature] = (fixedFlexible[nature] ?? 0) + t.amount;
       }
 
       final la = t.lifeArea;
@@ -164,7 +165,7 @@ final analyticsProvider = FutureProvider<AnalyticsData>((ref) async {
     saved: saved,
     savingsRate: savingsRate < 0 ? 0 : savingsRate,
     needWantWaste: needWantWaste,
-    fixedFlexibleGrowth: fixedFlexibleGrowth,
+    fixedFlexible: fixedFlexible,
     lifeAreas: lifeAreas,
     categoryBreakdown: categoryBreakdown,
     businessProfit: businessIncome - businessExpense,
