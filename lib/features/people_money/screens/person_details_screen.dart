@@ -387,72 +387,80 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                       child: SafeArea(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 56, 16, 24),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              CircleAvatar(
-                                radius: 40,
-                                backgroundColor: Colors.white24,
-                                child: Text(
-                                  ledger.displayName.isNotEmpty ? ledger.displayName[0].toUpperCase() : '?',
-                                  style: const TextStyle(fontSize: 32, color: Colors.white, fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                ledger.displayName,
-                                style: const TextStyle(fontSize: 22, color: Colors.white, fontWeight: FontWeight.bold),
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (ledger.personType != 'other') ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  ledger.personType[0].toUpperCase() + ledger.personType.substring(1),
-                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 14),
-                                ),
-                              ],
-                              const SizedBox(height: 16),
-                              if (ledger.netBalance != 0) ...[
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  decoration: BoxDecoration(
-                                    color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.5)),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        ledger.netBalance > 0 ? 'OWES YOU' : 'YOU OWE',
-                                        style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
+                          // Shrinks the header a little instead of overflowing
+                          // on short screens or with large system text.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SizedBox(
+                              width: screenWidth - 32,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 40,
+                                      backgroundColor: Colors.white24,
+                                      child: Text(
+                                        ledger.displayName.isNotEmpty ? ledger.displayName[0].toUpperCase() : '?',
+                                        style: const TextStyle(fontSize: 32, color: Colors.white, fontWeight: FontWeight.bold),
                                       ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      ledger.displayName,
+                                      style: const TextStyle(fontSize: 22, color: Colors.white, fontWeight: FontWeight.bold),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (ledger.personType != 'other') ...[
                                       const SizedBox(height: 4),
-                                      MoneyText(ledger.netBalance.abs(),
-                                        style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+                                      Text(
+                                        ledger.personType[0].toUpperCase() + ledger.personType.substring(1),
+                                        style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 14),
                                       ),
                                     ],
-                                  ),
+                                    const SizedBox(height: 16),
+                                    if (ledger.netBalance != 0) ...[
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(vertical: 16),
+                                        decoration: BoxDecoration(
+                                          color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.2),
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.5)),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            Text(
+                                              ledger.netBalance > 0 ? 'OWES YOU' : 'YOU OWE',
+                                              style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            MoneyText(ledger.netBalance.abs(),
+                                              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                    ],
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.center,
+                                      children: [
+                                        _buildSummaryCard('I Owe', ledger.iOwe, colors.expense, colors, cardWidth),
+                                        _buildSummaryCard('Owes Me', ledger.owesMe, colors.income, colors, cardWidth),
+                                        _buildSummaryCard('Uncertain', ledger.uncertain, Colors.orange, colors, cardWidth),
+                                        _buildSummaryCard('Received', ledger.totalReceived, colors.income, colors, cardWidth),
+                                        _buildSummaryCard('Given', ledger.totalGiven, colors.expense, colors, cardWidth),
+                                        _buildSummaryCard('Repaid', ledger.repaid, colors.primary, colors, cardWidth),
+                                      ],
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 16),
-                              ],
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                alignment: WrapAlignment.center,
-                                children: [
-                                  _buildSummaryCard('I Owe', ledger.iOwe, colors.expense, colors, cardWidth),
-                                  _buildSummaryCard('Owes Me', ledger.owesMe, colors.income, colors, cardWidth),
-                                  _buildSummaryCard('Uncertain', ledger.uncertain, Colors.orange, colors, cardWidth),
-                                  _buildSummaryCard('Received', ledger.totalReceived, colors.income, colors, cardWidth),
-                                  _buildSummaryCard('Given', ledger.totalGiven, colors.expense, colors, cardWidth),
-                                  _buildSummaryCard('Repaid', ledger.repaid, colors.primary, colors, cardWidth),
-                                ],
                               ),
-                            ],
-                          ),
+                            ),
                         ),
                       ),
                     ),
