@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../local/app_database.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/text_utils.dart';
 import '../models/travel_booking_model.dart';
 import '../models/transaction_model.dart';
@@ -52,11 +53,15 @@ class DriftTravelBookingRepository implements TravelBookingRepository {
       return; // Already paid
     }
 
+    final entry = transaction.entryFor(CurrencyFormatter.currencyCode);
     await _db.transaction(() async {
       // 1. Insert transaction
       await _db.into(_db.transactions).insert(
         TransactionsCompanion(
           id: Value(transaction.id),
+          originalCurrency: Value(entry.currency),
+          originalAmount: Value(entry.amount),
+          exchangeRate: Value(entry.rate),
           title: Value(tidyText(transaction.title)),
           type: Value(transaction.type),
           amount: Value(transaction.amount),

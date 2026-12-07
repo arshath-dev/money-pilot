@@ -36,6 +36,7 @@ import '../../../data/models/investment_model.dart';
 import '../../../data/models/life_area_model.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/spending_nature.dart';
 
 class TransactionDetailsViewModel {
@@ -233,6 +234,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
     final bool isIncome = t.type == 'income';
     final bool isTransfer = t.type == 'transfer';
     final String prefix = isIncome ? '+' : (isTransfer ? '' : '-');
+    final String? foreign = foreignCurrencyOf(t);
     final Color amountColor = isTransfer 
         ? context.appColors.transfer 
         : (isIncome ? context.appColors.income : context.appColors.expense);
@@ -263,11 +265,23 @@ class TransactionDetailsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 MoneyText(
-                  t.amount,
+                  foreign == null ? t.amount : t.originalAmount!,
                   sign: prefix,
+                  currencyCode: foreign,
                   tone: isIncome || isTransfer ? MoneyTone.income : MoneyTone.expense,
                   style: TextStyle(color: amountColor, fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: -0.5),
                 ),
+                // Entered in another currency: what it comes to in the app's
+                // currency, and the rate used.
+                if (foreign != null && !CurrencyFormatter.isPrivacyModeEnabled) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '≈ ${CurrencyFormatter.format(t.amount)}'
+                    '${t.originalAmount! != 0 ? ' · 1 $foreign = ${formatRate(t.amount / t.originalAmount!)} ${CurrencyFormatter.currencyCode}' : ''}',
+                    style: TextStyle(color: context.appColors.textSecondary, fontSize: 14, fontWeight: FontWeight.w600),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 8),
                 StatusPill(label: TransactionMapper.mapMoneyActionLabel(t.moneyAction), color: amountColor),
                 if (originalAmountLabel(t) case final original?) ...[

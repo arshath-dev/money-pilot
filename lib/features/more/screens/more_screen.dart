@@ -12,6 +12,7 @@ import '../../goals/providers/goals_provider.dart';
 import '../../pending/providers/pending_payments_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
+import '../../todo/providers/todo_provider.dart';
 
 /// One place in the app the More screen links to.
 class _Entry {
@@ -95,6 +96,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final subs = ref.watch(subscriptionsProvider).valueOrNull;
     final pendings = ref.watch(pendingPaymentsProvider).valueOrNull;
     final goals = ref.watch(goalsProvider).valueOrNull;
+    final todos = ref.watch(todosProvider).valueOrNull;
+    final todoAttention = ref.watch(todoAttentionProvider);
 
     Widget? billsStatus;
     if (bills != null) {
@@ -144,8 +147,21 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         ? null
         : _status(goals.isEmpty ? 'No goals yet' : _count(goals.where((g) => g.status != 'completed').length, 'active goal'));
 
+    Widget? todoStatus;
+    if (todos != null) {
+      final open = todos.where((t) => !t.isDone).length;
+      final (:overdue, :dueToday) = todoAttention;
+      todoStatus = overdue > 0
+          ? _status(dueToday > 0 ? '$dueToday due today · $overdue overdue' : '$overdue overdue', color: colors.expense)
+          : dueToday > 0
+              ? _status('$dueToday due today', color: colors.pending)
+              : _status(open == 0 ? 'No open tasks' : _count(open, 'open task'));
+    }
+
     final groups = <(String, List<_Entry>)>[
       ('Everyday', [
+        _Entry('To-do', FluentIcons.task_list_square_ltr_24_regular, colors.primary, '/todo',
+            keywords: 'task todo reminder checklist', subtitle: todoStatus),
         _Entry('Search everywhere', FluentIcons.search_24_regular, colors.primary, '/search', keywords: 'find'),
         _Entry('Notes', FluentIcons.note_24_regular, Colors.amber.shade700, '/notes'),
         _Entry('Currency converter', FluentIcons.currency_dollar_euro_24_regular, colors.transfer, '/currency-converter',

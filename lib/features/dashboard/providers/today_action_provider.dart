@@ -7,6 +7,8 @@ import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../pending/providers/pending_payments_provider.dart';
 import '../../travel/providers/travel_providers.dart';
 import '../../business/followups/providers/business_followups_provider.dart';
+import '../../todo/models/todo_item.dart';
+import '../../todo/providers/todo_provider.dart';
 
 class TodayActionItem {
   final String id;
@@ -156,6 +158,29 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
         icon: FluentIcons.person_clock_24_regular,
         color: Colors.orange,
         route: '/business/follow-ups/${f.id}',
+      ));
+    }
+  } catch (_) {}
+
+  try {
+    // Open to-do tasks that are overdue or due today, most urgent first.
+    final tasks = (await ref.watch(todosProvider.future))
+        .where((t) => !t.isDone && (t.isOverdue || t.isDueToday))
+        .toList()
+      ..sort((a, b) => TodoPriority.rank(b.priority).compareTo(TodoPriority.rank(a.priority)));
+    for (final t in tasks) {
+      items.add(TodayActionItem(
+        id: 'todo_${t.id}',
+        title: t.title,
+        subtitle: [
+          'Task',
+          if (t.priority != TodoPriority.none) '${TodoPriority.labels[t.priority]} priority',
+          if (!t.isOverdue) 'due today',
+        ].join(' · '),
+        icon: FluentIcons.task_list_square_ltr_24_regular,
+        color: Colors.indigo,
+        route: '/todo/${t.id}',
+        overdue: t.isOverdue,
       ));
     }
   } catch (_) {}

@@ -40,6 +40,7 @@ class DataManagementService {
       'Clients': (await db.select(db.clients).get()).map((e) => e.toJson()).toList(),
       'Projects': (await db.select(db.projects).get()).map((e) => e.toJson()).toList(),
       'CashAudits': (await db.select(db.cashAudits).get()).map((e) => e.toJson()).toList(),
+      'Todos': (await db.select(db.todos).get()).map((e) => e.toJson()).toList(),
     };
 
     final jsonStr = jsonEncode(exportData);
@@ -168,6 +169,11 @@ class DataManagementService {
       if (json['CashAudits'] != null) {
         for (var item in json['CashAudits']) {
           await db.into(db.cashAudits).insert(CashAudit.fromJson(item), mode: InsertMode.insertOrReplace);
+        }
+      }
+      if (json['Todos'] != null) {
+        for (var item in json['Todos']) {
+          await db.into(db.todos).insert(Todo.fromJson(item), mode: InsertMode.insertOrReplace);
         }
       }
       
@@ -431,6 +437,7 @@ class DataManagementService {
       await db.delete(db.clients).go();
       await db.delete(db.projects).go();
       await db.delete(db.cashAudits).go();
+      await db.delete(db.todos).go();
       await db.delete(db.backupLogsTable).go();
 
       await _reseedAppSettings(db);

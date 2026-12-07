@@ -107,6 +107,16 @@ class TransactionModel {
   bool get isForeignCurrency =>
       originalCurrency != null && originalAmount != null;
 
+  /// The currency, amount and rate to save with it: what it was entered as,
+  /// or, with none recorded, the app's currency [mainCode] at rate 1.
+  ({String currency, double amount, double rate}) entryFor(String mainCode) {
+    if (originalCurrency != null && originalAmount != null) {
+      final rate = exchangeRate ?? (originalAmount != 0 ? amount / originalAmount! : 1.0);
+      return (currency: originalCurrency!.toUpperCase(), amount: originalAmount!, rate: rate);
+    }
+    return (currency: mainCode.toUpperCase(), amount: amount, rate: 1.0);
+  }
+
   TransactionModel copyWith({
     String? id,
     String? title,

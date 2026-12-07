@@ -54,6 +54,9 @@ import 'smart_add_dialog.dart';
 import '../../voice/widgets/voice_transaction_dialog.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/currency/exchange_rate_service.dart';
+import '../../currency/widgets/currency_list.dart';
+import '../utils/transaction_mapper.dart';
 import '../../../core/utils/spending_nature.dart';
 import '../../../core/utils/need_want_type.dart';
 import '../../../core/utils/text_utils.dart';
@@ -152,6 +155,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   bool _isSaving = false;
   TransactionModel? _oldTxn;
+
+  /// The currency the amount is typed in; null means the app's currency.
+  String? _entryCurrency;
+
+  /// 1 [_entryCurrency] in the app's currency, and where that rate came from.
+  double? _rate;
+  String? _rateNote;
+  bool _rateLoading = false;
   
   Timer? _debounce;
   TransactionSuggestion? _currentSuggestion;
@@ -219,8 +230,18 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (mounted) {
         setState(() {
           _oldTxn = tx;
-          // Converted amounts can carry long decimals: show the currency's.
-          _amountController.text = _amountForField(tx.amount);
+          final foreign = foreignCurrencyOf(tx);
+          if (foreign != null) {
+            // Entered in another currency: it is edited in that currency,
+            // at the rate it was saved with unless the currency changes.
+            _entryCurrency = foreign;
+            _rate = tx.exchangeRate ?? (tx.originalAmount! != 0 ? tx.amount / tx.originalAmount! : null);
+            _rateNote = 'Rate used when saved';
+            _amountController.text = _amountForField(tx.originalAmount!, foreign);
+          } else {
+            // Converted amounts can carry long decimals: show the currency's.
+            _amountController.text = _amountForField(tx.amount);
+          }
           _titleController.text = tx.title ?? '';
           _noteController.text = tx.note ?? '';
           _selectedAction = MoneyActionConfig.getActionById(tx.moneyAction) 
@@ -331,8 +352,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   /// [value] as typed in the amount field: no trailing zeros, at most the
   /// currency's decimals.
-  static String _amountForField(double value) {
-    final digits = CurrencyFormatter.decimalDigits;
+  static String _amountForField(double value, [String? code]) {
+    final digits = code == null ? CurrencyFormatter.decimalDigits : CurrencyFormatter.decimalDigitsOf(code);
     final rounded = value.toStringAsFixed(digits < 2 ? 2 : digits);
     return rounded.contains('.') ? rounded.replaceFirst(RegExp(r'\.?0+$'), '') : rounded;
   }
@@ -419,23 +440,35 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _showError('Please select a pending payment to settle');
       return;
     }
+    if (_entryCurrency != null && (_rate == null || _rate! <= 0)) {
+      _showError('Enter the exchange rate for $_entryCurrency first');
+      return;
+    }
 
     setState(() => _isSaving = true);
 
     try {
       final txnRepo = ref.read(transactionRepositoryProvider);
-      // Editing without touching the amount keeps the exact stored amount
-      // and what it was first entered as (before a currency change).
+      // The amount is typed in [entry]; totals use it converted to the
+      // app's currency. Editing without touching the amount or currency
+      // keeps exactly what is stored.
+      final main = CurrencyFormatter.currencyCode;
+      final entry = _entryCurrency ?? main;
+      final rate = _entryCurrency == null ? 1.0 : _rate!;
       final old = _oldTxn;
-      final amountUnchanged = old != null && _amountForField(old.amount) == _amountController.text.trim();
+      final oldForeign = old == null ? null : foreignCurrencyOf(old);
+      final amountUnchanged = old != null &&
+          (oldForeign ?? main) == entry &&
+          (oldForeign == null ? _amountForField(old.amount) : _amountForField(old.originalAmount!, oldForeign)) ==
+              _amountController.text.trim();
       final newTxn = TransactionModel(
         id: widget.transactionIdToEdit ?? const Uuid().v4(),
         type: _selectedAction.type,
         moneyAction: _selectedAction.id,
-        amount: amountUnchanged ? old.amount : amount,
-        originalCurrency: amountUnchanged ? old.originalCurrency : null,
-        originalAmount: amountUnchanged ? old.originalAmount : null,
-        exchangeRate: amountUnchanged ? old.exchangeRate : null,
+        amount: amountUnchanged ? old.amount : amount * rate,
+        originalCurrency: amountUnchanged ? old.originalCurrency : entry,
+        originalAmount: amountUnchanged ? old.originalAmount : amount,
+        exchangeRate: amountUnchanged ? old.exchangeRate : rate,
         accountId: _accountId!,
         toAccountId: usesToAccount ? _toAccountId : null,
         categoryId: _categoryId,
@@ -618,6 +651,111 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     }
   }
 
+  Future<void> _pickEntryCurrency() async {
+    final main = CurrencyFormatter.currencyCode;
+    final current = _entryCurrency ?? main;
+    final code = await showCurrencyPickerSheet(context, selectedCode: current, title: 'Currency of this transaction');
+    if (code == null || !mounted || code.toUpperCase() == current) return;
+    final picked = code.toUpperCase();
+    setState(() {
+      _entryCurrency = picked == main ? null : picked;
+      _rate = null;
+      _rateNote = null;
+    });
+    await _loadRate();
+  }
+
+  /// Today's rate for [_entryCurrency]: live when online, else the last
+  /// saved one; none at all leaves the user to type it in.
+  Future<void> _loadRate() async {
+    final code = _entryCurrency;
+    if (code == null) return;
+    setState(() => _rateLoading = true);
+    RateQuote? quote;
+    try {
+      quote = await ref.read(exchangeRateServiceProvider).quote(code, CurrencyFormatter.currencyCode);
+    } catch (_) {}
+    if (!mounted || _entryCurrency != code) return;
+    setState(() {
+      _rateLoading = false;
+      _rate = quote?.rate;
+      _rateNote = quote == null
+          ? null
+          : quote.source == 'manual'
+              ? 'Your rate'
+              : quote.isLive
+                  ? 'Live rate'
+                  : 'Saved rate from ${DateFormat('d MMM').format(quote.asOf)}';
+    });
+  }
+
+  Future<void> _editRate() async {
+    final code = _entryCurrency;
+    if (code == null) return;
+    final main = CurrencyFormatter.currencyCode;
+    final typed = await showDialog<double>(
+      context: context,
+      builder: (_) => _RateDialog(from: code, to: main, initial: _rate),
+    );
+    if (typed == null || !mounted) return;
+    setState(() {
+      _rate = typed;
+      _rateNote = 'Your rate';
+    });
+    try {
+      await ref.read(exchangeRateServiceProvider).saveManualRate(code, main, typed);
+    } catch (_) {
+      // Still used for this transaction; just not kept for offline use.
+    }
+  }
+
+  /// "1 USD = 83.42 INR · ≈ ₹1,043" under the amount, with a way to change
+  /// the rate.
+  Widget _rateLine(BuildContext context) {
+    final colors = context.appColors;
+    final code = _entryCurrency!;
+    final main = CurrencyFormatter.currencyCode;
+    final style = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.textSecondary);
+    if (_rateLoading) {
+      return Text('Getting the $code rate…', textAlign: TextAlign.center, style: style);
+    }
+    if (_rate == null) {
+      return Center(
+        child: TextButton.icon(
+          onPressed: _editRate,
+          icon: const Icon(FluentIcons.edit_16_regular, size: 16),
+          label: Text('No $code rate yet · Enter rate'),
+        ),
+      );
+    }
+    return ListenableBuilder(
+      listenable: _amountController,
+      builder: (context, _) {
+        final typed = double.tryParse(_amountController.text) ?? 0;
+        return Column(
+          children: [
+            Text(
+              '1 $code = ${formatRate(_rate!)} $main${typed > 0 ? '  ·  ≈ ${CurrencyFormatter.format(typed * _rate!)}' : ''}',
+              textAlign: TextAlign.center,
+              style: style,
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_rateNote != null) Text(_rateNote!, style: style.copyWith(color: colors.textDisabled, fontSize: 12)),
+                TextButton(
+                  onPressed: _editRate,
+                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  child: const Text('Change rate'),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _addQuickAmount(double value) {
     final current = double.tryParse(_amountController.text) ?? 0.0;
     final total = current + value;
@@ -709,7 +847,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             Text('Save $kindLabel', style: style),
                             if (amount > 0) ...[
                               const SizedBox(width: 8),
-                              Flexible(child: MoneyText(amount, style: style, currencyColor: Colors.white70)),
+                              Flexible(
+                                child: MoneyText(amount, style: style, currencyColor: Colors.white70, currencyCode: _entryCurrency),
+                              ),
                             ],
                           ],
                         );
@@ -745,9 +885,19 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             color: actionColor,
             textAlign: TextAlign.center,
             tone: _selectedAction.type == 'expense' ? MoneyTone.expense : MoneyTone.income,
+            currencyCode: _entryCurrency,
+            onCurrencyTap: _pickEntryCurrency,
           ),
+          if (_entryCurrency != null) ...[
+            const SizedBox(height: 6),
+            _rateLine(context),
+          ],
           const SizedBox(height: 14),
-          QuickAmountButtons(amounts: const [50, 100, 200, 500], onAmountSelected: _addQuickAmount),
+          QuickAmountButtons(
+            amounts: const [50, 100, 200, 500],
+            currencyCode: _entryCurrency,
+            onAmountSelected: _addQuickAmount,
+          ),
           const SizedBox(height: 24),
 
           AppSelectField(
@@ -987,6 +1137,56 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Asks for "1 [from] = ? [to]".
+class _RateDialog extends StatefulWidget {
+  final String from;
+  final String to;
+  final double? initial;
+  const _RateDialog({required this.from, required this.to, this.initial});
+
+  @override
+  State<_RateDialog> createState() => _RateDialogState();
+}
+
+class _RateDialogState extends State<_RateDialog> {
+  late final _controller = TextEditingController(text: widget.initial == null ? '' : formatRate(widget.initial!));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double? get _value {
+    final v = double.tryParse(_controller.text.trim());
+    return v != null && v.isFinite && v > 0 ? v : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Exchange rate'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) {
+          if (_value != null) Navigator.pop(context, _value);
+        },
+        decoration: InputDecoration(prefixText: '1 ${widget.from} = ', suffixText: widget.to),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: _value == null ? null : () => Navigator.pop(context, _value),
+          child: const Text('Use rate'),
+        ),
+      ],
     );
   }
 }

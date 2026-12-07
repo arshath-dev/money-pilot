@@ -5,6 +5,7 @@ import '../theme/app_colors_extension.dart';
 import '../theme/app_theme.dart';
 import 'app_ui.dart';
 import 'money_text.dart';
+import '../utils/currency_formatter.dart';
 
 /// One transaction: a tinted icon tile, title and details, and the amount
 /// with its small coloured currency. Drawn as its own card, or as a flat row
@@ -106,11 +107,20 @@ class TransactionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               MoneyText(
-                data.amount,
+                data.foreignAmount ?? data.amount,
                 sign: data.amountSign,
+                currencyCode: data.foreignCurrency,
                 tone: data.isExpense ? MoneyTone.expense : MoneyTone.income,
                 style: context.amountMedium.copyWith(color: tone, fontSize: 16),
               ),
+              // Entered in another currency: the app-currency figure, small.
+              if (!isPrivacyMode && data.foreignCurrency != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '≈ ${CurrencyFormatter.format(data.amount)}',
+                  style: TextStyle(color: colors.textDisabled, fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ],
               if (!isPrivacyMode && data.originalAmountText != null) ...[
                 const SizedBox(height: 2),
                 Text(

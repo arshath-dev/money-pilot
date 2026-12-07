@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import '../models/transaction_model.dart';
 import '../local/app_database.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/text_utils.dart';
 import 'transaction_repository.dart';
 
@@ -424,6 +425,9 @@ class DriftTransactionRepository implements TransactionRepository {
   }
 
   TransactionsCompanion _mapToCompanion(TransactionModel txn) {
+    // Every transaction keeps the currency it was entered in, so it still
+    // reads the same after the app's currency changes.
+    final entry = txn.entryFor(CurrencyFormatter.currencyCode);
     return TransactionsCompanion(
       id: Value(txn.id),
       // Titles and notes are saved trimmed, starting with a capital letter.
@@ -438,9 +442,9 @@ class DriftTransactionRepository implements TransactionRepository {
       linkedClientId: Value(txn.linkedClientId),
       linkedProjectId: Value(txn.linkedProjectId),
       linkedGoalId: Value(txn.linkedGoalId),
-      originalCurrency: Value(txn.originalCurrency),
-      originalAmount: Value(txn.originalAmount),
-      exchangeRate: Value(txn.exchangeRate),
+      originalCurrency: Value(entry.currency),
+      originalAmount: Value(entry.amount),
+      exchangeRate: Value(entry.rate),
       receivedFromName: Value(txn.receivedFromName),
       receivedFromType: Value(txn.receivedFromType),
       peopleMoneyNature: Value(txn.peopleMoneyNature),

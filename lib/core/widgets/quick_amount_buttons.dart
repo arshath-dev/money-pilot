@@ -7,10 +7,14 @@ class QuickAmountButtons extends StatelessWidget {
   final List<double> amounts;
   final ValueChanged<double> onAmountSelected;
 
+  /// Another currency than the app's, e.g. what the amount is typed in.
+  final String? currencyCode;
+
   const QuickAmountButtons({
     super.key,
     this.amounts = const [100, 500, 1000, 5000],
     required this.onAmountSelected,
+    this.currencyCode,
   });
 
   @override
@@ -19,7 +23,10 @@ class QuickAmountButtons extends StatelessWidget {
       alignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
-      children: [for (final amount in amounts) QuickAmountChip(amount: amount, onTap: () => onAmountSelected(amount))],
+      children: [
+        for (final amount in amounts)
+          QuickAmountChip(amount: amount, currencyCode: currencyCode, onTap: () => onAmountSelected(amount)),
+      ],
     );
   }
 }
@@ -28,8 +35,9 @@ class QuickAmountButtons extends StatelessWidget {
 class QuickAmountChip extends StatelessWidget {
   final double amount;
   final VoidCallback onTap;
+  final String? currencyCode;
 
-  const QuickAmountChip({super.key, required this.amount, required this.onTap});
+  const QuickAmountChip({super.key, required this.amount, required this.onTap, this.currencyCode});
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +53,7 @@ class QuickAmountChip extends StatelessWidget {
           child: MoneyText(
             amount,
             sign: '+',
+            currencyCode: currencyCode,
             tone: MoneyTone.income,
             dropZeroCents: true,
             style: TextStyle(color: colors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800),

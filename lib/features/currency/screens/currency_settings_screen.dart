@@ -151,9 +151,7 @@ class _ConvertCurrencyDialogState extends ConsumerState<ConvertCurrencyDialog> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final rate = _typedRate;
-    final fromInfo = currencyByCode(widget.from);
     final toInfo = currencyByCode(widget.to);
-    final fromSymbol = fromInfo?.symbol ?? widget.from;
     final textStyle = TextStyle(color: colors.textSecondary, fontSize: 13, height: 1.35);
 
     return AlertDialog(
@@ -203,9 +201,9 @@ class _ConvertCurrencyDialogState extends ConsumerState<ConvertCurrencyDialog> {
               ],
               const SizedBox(height: 12),
               Text('• Balances, budgets, bills, goals and other saved amounts are converted at this rate.', style: textStyle),
-              Text('• Past transactions also keep showing what you entered in $fromSymbol.', style: textStyle),
-              Text('• New transactions are in ${toInfo?.name ?? widget.to}.', style: textStyle),
-              Text('• You can switch back later; amounts are converted again at that day\'s rate.', style: textStyle),
+              Text('• Transactions stay in the currency they were entered in; totals count them in ${widget.to}.', style: textStyle),
+              Text('• New transactions are in ${toInfo?.name ?? widget.to}, or pick another currency when adding one.', style: textStyle),
+              Text('• You can switch back later. Transactions return to exactly what you typed; other amounts are converted at that day\'s rate.', style: textStyle),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(_error!, style: TextStyle(color: colors.expense, fontWeight: FontWeight.w600)),

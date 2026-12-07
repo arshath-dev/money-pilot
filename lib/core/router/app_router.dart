@@ -15,6 +15,8 @@ import 'package:finance_manager/features/monthly_plan/screens/monthly_money_plan
 import 'package:finance_manager/features/income_calendar/screens/income_calendar_screen.dart';
 import 'package:finance_manager/features/more/screens/more_screen.dart';
 import 'package:finance_manager/features/search/screens/global_search_screen.dart';
+import 'package:finance_manager/features/todo/screens/todo_list_screen.dart';
+import 'package:finance_manager/features/todo/screens/todo_details_screen.dart';
 import '../widgets/app_bottom_nav.dart';
 
 import 'package:flutter/foundation.dart';
@@ -764,6 +766,17 @@ final appRouter = GoRouter(
       builder: (context, state) => const AskMoneyPilotScreen(),
     ),
 
+    // ── To-do ──
+    GoRoute(
+      path: '/todo',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const TodoListScreen(),
+    ),
+    GoRoute(
+      path: '/todo/:id',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => TodoDetailsScreen(taskId: state.pathParameters['id']!),
+    ),
     // ── Notes ──
     GoRoute(
       path: '/notes',

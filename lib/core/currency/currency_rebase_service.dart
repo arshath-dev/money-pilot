@@ -10,8 +10,8 @@ final currencyRebaseServiceProvider = Provider<CurrencyRebaseService>((ref) {
 
 /// Changes the app's currency. Every saved amount is multiplied by one
 /// exchange rate, so balances, budgets, bills, goals and totals keep adding
-/// up. Transactions also keep the amount and currency they were entered in,
-/// to show next to the converted amount.
+/// up. Transactions keep the amount and currency they were entered in and
+/// are shown in it; only their converted amount (used for totals) changes.
 class CurrencyRebaseService {
   CurrencyRebaseService(this._db);
 
@@ -65,19 +65,52 @@ class CurrencyRebaseService {
         );
       }
 
-      // Transactions: remember what was entered the first time it is
-      // converted, then convert the amount. SQLite reads the old row values
-      // on the right-hand side of every assignment.
+      // Transactions entered in [to] go back to exactly what was typed,
+      // with no drift from converting there and back. Their accounts move
+      // by the same small difference, so balances still add up.
+      final balanceFix = <String, double>{};
+      void shift(String accountId, double by) => balanceFix[accountId] = (balanceFix[accountId] ?? 0) + by;
+      final returning = await (_db.select(_db.transactions)
+            ..where((t) => t.originalCurrency.upper().equals(to) & t.originalAmount.isNotNull() & t.deletedAt.isNull()))
+          .get();
+      for (final t in returning) {
+        final diff = t.originalAmount! - t.amount * rate;
+        if (diff.abs() < 1e-9) continue;
+        switch (t.type) {
+          case 'income':
+            shift(t.accountId, diff);
+          case 'expense':
+            shift(t.accountId, -diff);
+          case 'transfer':
+            shift(t.accountId, -diff);
+            if (t.toAccountId != null) shift(t.toAccountId!, diff);
+        }
+      }
+
+      // Remember what was entered the first time it is converted, then
+      // convert the amount. SQLite reads the old row values on the
+      // right-hand side of every assignment.
       await _db.customUpdate(
         'UPDATE transactions SET '
         'original_currency = COALESCE(original_currency, ?1), '
         'original_amount = COALESCE(original_amount, amount), '
-        'exchange_rate = COALESCE(exchange_rate, 1.0) * ?2, '
-        'amount = amount * ?2',
-        variables: [Variable.withString(from), Variable.withReal(rate)],
+        'exchange_rate = CASE WHEN UPPER(original_currency) = ?3 AND original_amount IS NOT NULL '
+        'THEN 1.0 ELSE COALESCE(exchange_rate, 1.0) * ?2 END, '
+        'amount = CASE WHEN UPPER(original_currency) = ?3 AND original_amount IS NOT NULL '
+        'THEN original_amount ELSE amount * ?2 END',
+        variables: [Variable.withString(from), Variable.withReal(rate), Variable.withString(to)],
         updates: {_db.transactions},
         updateKind: UpdateKind.update,
       );
+
+      for (final fix in balanceFix.entries) {
+        await _db.customUpdate(
+          'UPDATE accounts SET current_balance = current_balance + ?1 WHERE id = ?2',
+          variables: [Variable.withReal(fix.value), Variable.withString(fix.key)],
+          updates: {_db.accounts},
+          updateKind: UpdateKind.update,
+        );
+      }
 
       final changed = await (_db.update(_db.appSettingsTable)..where((s) => s.id.equals(_settingsId)))
           .write(AppSettingsTableCompanion(currencyCode: Value(to), updatedAt: Value(DateTime.now())));

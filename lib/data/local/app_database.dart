@@ -31,6 +31,7 @@ import 'tables/secure_vault_metadata_table.dart';
 import 'tables/notes_table.dart';
 import 'tables/business_followups_table.dart';
 import 'tables/exchange_rates_table.dart';
+import 'tables/todos_table.dart';
 
 part 'app_database.g.dart';
 
@@ -62,6 +63,7 @@ part 'app_database.g.dart';
   Notes,
   BusinessFollowups,
   ExchangeRates,
+  Todos,
 ])
 class AppDatabase extends _$AppDatabase {
   // Private constructor for singleton pattern
@@ -81,7 +83,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration {
@@ -222,6 +224,10 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(transactions, transactions.originalAmount);
           await m.addColumn(transactions, transactions.exchangeRate);
           await m.createTable(exchangeRates);
+        }
+        if (from < 16) {
+          // --- To-do module ---
+          await m.createTable(todos);
         }
       },
       beforeOpen: (details) async {

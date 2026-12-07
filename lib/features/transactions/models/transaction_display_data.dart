@@ -23,9 +23,15 @@ class TransactionDisplayData {
   final bool isTransfer;
   final String? notePreview;
 
-  /// What the transaction was entered as, when that was another currency
-  /// (before the app's currency changed), e.g. '₹20,000'.
+  /// What it was typed as, when its saved amount drifted from that,
+  /// e.g. '₹20,000'.
   final String? originalAmountText;
+
+  /// The currency it was entered in, when not the app's (e.g. 'USD'), and
+  /// the amount in it. It is shown in that currency; [amount] is the
+  /// converted figure in the app's currency.
+  final String? foreignCurrency;
+  final double? foreignAmount;
 
   TransactionDisplayData({
     required this.id,
@@ -46,6 +52,8 @@ class TransactionDisplayData {
     required this.isTransfer,
     this.notePreview,
     this.originalAmountText,
+    this.foreignCurrency,
+    this.foreignAmount,
   });
 
   Color get amountColor {

@@ -12,14 +12,31 @@ import 'package:finance_manager/data/models/wishlist_model.dart';
 import 'package:finance_manager/data/models/investment_model.dart';
 import '../models/transaction_display_data.dart';
 
-/// What [transaction] was entered as, e.g. '₹20,000', when the app's
-/// currency has changed since; null when it reads the same as its amount.
+/// The currency [transaction] was entered in when that is not the app's
+/// currency (e.g. 'USD' while the app uses INR); null otherwise. Such a
+/// transaction is shown in that currency, with the converted amount small.
+String? foreignCurrencyOf(TransactionModel transaction) {
+  final code = transaction.originalCurrency?.toUpperCase();
+  if (code == null || transaction.originalAmount == null) return null;
+  return code == CurrencyFormatter.currencyCode ? null : code;
+}
+
+/// An exchange rate for display: 83.42, 1.0850, 0.0120.
+String formatRate(double rate) {
+  if (rate >= 100) return rate.toStringAsFixed(2);
+  if (rate >= 1) return rate.toStringAsFixed(4).replaceFirst(RegExp(r'0{1,2}$'), '');
+  return rate.toStringAsPrecision(3);
+}
+
+/// What [transaction] was typed as, e.g. '₹20,000', when it was entered in
+/// the app's currency but its saved amount has drifted since (converted to
+/// another currency and back before amounts were kept exact); null when it
+/// reads the same, or when it was entered in another currency.
 String? originalAmountLabel(TransactionModel transaction) {
   final currency = transaction.originalCurrency;
   final original = transaction.originalAmount;
-  if (currency == null || original == null) return null;
-  final sameCurrency = currency.toUpperCase() == CurrencyFormatter.currencyCode;
-  if (sameCurrency && (original - transaction.amount).abs() < 0.005) return null;
+  if (currency == null || original == null || foreignCurrencyOf(transaction) != null) return null;
+  if ((original - transaction.amount).abs() < 0.005) return null;
   return CurrencyFormatter.formatIn(currency, original);
 }
 
@@ -75,7 +92,10 @@ class TransactionMapper {
     final bool isTransfer = transaction.type == 'transfer';
 
     final String amountPrefix = isIncome ? '+' : (isTransfer ? '' : '-');
-    final String amountText = '$amountPrefix${CurrencyFormatter.format(transaction.amount)}';
+    final String? foreignCurrency = foreignCurrencyOf(transaction);
+    final String amountText = foreignCurrency == null
+        ? '$amountPrefix${CurrencyFormatter.format(transaction.amount)}'
+        : '$amountPrefix${CurrencyFormatter.formatIn(foreignCurrency, transaction.originalAmount!)}';
     final String? originalAmountText = originalAmountLabel(transaction);
     
     final String dateText = DateFormatter.formatTransactionDate(transaction.date);
@@ -159,6 +179,8 @@ class TransactionMapper {
       isTransfer: isTransfer,
       notePreview: transaction.note,
       originalAmountText: originalAmountText,
+      foreignCurrency: foreignCurrency,
+      foreignAmount: foreignCurrency == null ? null : transaction.originalAmount,
     );
   }
 }

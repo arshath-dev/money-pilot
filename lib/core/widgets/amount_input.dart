@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors_extension.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../currency/currency_catalog.dart';
 import 'money_text.dart';
 
 /// The big amount field: large bold digits with the currency small and
@@ -16,12 +17,20 @@ class AmountInput extends StatefulWidget {
   /// Colour of the currency; auto picks light red for red digits.
   final MoneyTone tone;
 
+  /// The currency typed in, when not the app's (e.g. 'USD').
+  final String? currencyCode;
+
+  /// Makes the currency a button, e.g. to pick another one.
+  final VoidCallback? onCurrencyTap;
+
   const AmountInput({
     super.key,
     required this.controller,
     this.color,
     this.textAlign = TextAlign.start,
     this.tone = MoneyTone.auto,
+    this.currencyCode,
+    this.onCurrencyTap,
   });
 
   @override
@@ -53,20 +62,42 @@ class _AmountInputState extends State<AmountInput> {
         ? widget.tone
         : (MoneyText.isReddish(textColor) ? MoneyTone.expense : MoneyTone.income);
 
+    final code = (widget.currencyCode ?? CurrencyFormatter.currencyCode).toUpperCase();
+    final decimals = CurrencyFormatter.decimalDigitsOf(code);
+    final currencyColor = tone == MoneyTone.expense ? colors.currencyExpense : colors.currencyIncome;
+    final symbolText = Text(
+      // Another currency shows its code too, as several share a symbol.
+      widget.currencyCode == null ? CurrencyFormatter.symbol : code,
+      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: currencyColor),
+    );
+
     // The currency is a separate widget (not prefixText) so it stays visible
     // while the field is empty, and sits on the digits' baseline.
-    final symbol = Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Text(
-        CurrencyFormatter.symbol,
-        style: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.3,
-          color: tone == MoneyTone.expense ? colors.currencyExpense : colors.currencyIncome,
-        ),
-      ),
-    );
+    final Widget symbol = widget.onCurrencyTap == null
+        ? Padding(padding: const EdgeInsets.only(right: 6), child: symbolText)
+        : Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Semantics(
+              button: true,
+              label: 'Currency ${currencyByCode(code)?.name ?? code}. Change currency',
+              excludeSemantics: true,
+              child: Material(
+                color: currencyColor.withValues(alpha: 0.12),
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: widget.onCurrencyTap,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      symbolText,
+                      Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: currencyColor),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          );
 
     final centered = textAlign == TextAlign.center;
 
@@ -77,7 +108,7 @@ class _AmountInputState extends State<AmountInput> {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
         // Dinars (KWD, BHD, OMR) have 3 decimals; allow what the currency uses.
-        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,' '${CurrencyFormatter.decimalDigits > 2 ? CurrencyFormatter.decimalDigits : 2}' r'}')),
+        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,' '${decimals > 2 ? decimals : 2}' r'}')),
       ],
       style: amountStyle,
       cursorColor: textColor,
