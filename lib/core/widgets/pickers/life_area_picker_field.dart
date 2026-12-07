@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../features/life_areas/providers/life_areas_provider.dart';
+import '../../../features/life_areas/utils/life_area_lookup.dart';
 import '../searchable_picker.dart';
 import '../../theme/app_colors_extension.dart';
 import '../app_ui.dart';
@@ -20,7 +21,7 @@ class LifeAreaPickerField extends ConsumerWidget {
     return lifeAreasAsync.when(
       skipLoadingOnReload: true,
       data: (lifeAreas) {
-        final selectedLifeArea = lifeAreas.where((a) => a.id == selectedLifeAreaId).firstOrNull;
+        final selectedLifeArea = findLifeArea(lifeAreas, selectedLifeAreaId);
 
         return AppSelectField(
           label: 'Life area',

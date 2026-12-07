@@ -57,6 +57,9 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/currency/exchange_rate_service.dart';
 import '../../currency/widgets/currency_list.dart';
 import '../utils/transaction_mapper.dart';
+import '../../../data/models/life_area_model.dart';
+import '../../life_areas/providers/life_areas_provider.dart';
+import '../../life_areas/utils/life_area_lookup.dart';
 import '../../../core/utils/spending_nature.dart';
 import '../../../core/utils/need_want_type.dart';
 import '../../../core/utils/text_utils.dart';
@@ -461,6 +464,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           (oldForeign ?? main) == entry &&
           (oldForeign == null ? _amountForField(old.amount) : _amountForField(old.originalAmount!, oldForeign)) ==
               _amountController.text.trim();
+      // Auto-filled life areas are names ("Business"); save the area's id,
+      // as the picker does.
+      final lifeAreas = _lifeArea == null
+          ? const <LifeAreaModel>[]
+          : await ref.read(lifeAreasProvider.future).catchError((_) => <LifeAreaModel>[]);
       final newTxn = TransactionModel(
         id: widget.transactionIdToEdit ?? const Uuid().v4(),
         type: _selectedAction.type,
@@ -475,7 +483,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         title: tidyText(_titleController.text) ?? _selectedAction.title,
         note: tidyText(_noteController.text),
         date: _selectedDate,
-        lifeArea: _lifeArea,
+        lifeArea: lifeAreaIdFor(lifeAreas, _lifeArea),
         needWantType: _needWantType,
         spendingNature: _spendingNature,
         purchaseItemName: _itemNameController.text.trim().isNotEmpty ? _itemNameController.text.trim() : null,

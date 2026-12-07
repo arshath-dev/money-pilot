@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import '../../data/local/app_database.dart';
+import '../../data/services/account_balance_rules.dart';
+import '../../features/life_areas/utils/life_area_lookup.dart';
 
 enum DataHealthStatus {
   healthy,
@@ -64,35 +66,10 @@ class DataHealthService {
   Future<DataHealthItem> _checkAccountBalances() async {
     final accounts = await _db.select(_db.accounts).get();
     final transactions = await _db.select(_db.transactions).get();
+    final expected = expectedAccountBalances(accounts, transactions);
 
-    int mismatchCount = 0;
-
-    for (final account in accounts) {
-      double expectedBalance = 0;
-      final accountTx = transactions.where((t) => t.accountId == account.id || t.toAccountId == account.id).toList();
-
-      for (final t in accountTx) {
-        if (t.deletedAt != null) continue;
-
-        if (t.type == 'income' && t.accountId == account.id) {
-          expectedBalance += t.amount;
-        } else if (t.type == 'expense' && t.accountId == account.id) {
-          expectedBalance -= t.amount;
-        } else if (t.type == 'transfer') {
-          if (t.accountId == account.id) {
-            expectedBalance -= t.amount;
-          }
-          if (t.toAccountId == account.id) {
-            expectedBalance += t.amount;
-          }
-        }
-      }
-
-      // Allow small floating point precision differences
-      if ((account.currentBalance - expectedBalance).abs() > 0.01) {
-        mismatchCount++;
-      }
-    }
+    // Allow small floating point differences.
+    final mismatchCount = accounts.where((a) => (a.currentBalance - (expected[a.id] ?? a.openingBalance)).abs() > 0.01).length;
 
     if (mismatchCount > 0) {
       return DataHealthItem(
@@ -123,8 +100,9 @@ class DataHealthService {
     final accounts = await _db.select(_db.accounts).get();
     final accountIds = accounts.map((e) => e.id).toSet();
 
+    // Life areas are saved by id, or by name in older entries.
     final lifeAreas = await _db.select(_db.lifeAreas).get();
-    final lifeAreaNames = lifeAreas.map((e) => e.name).toSet();
+    final lifeAreaKeys = {for (final a in lifeAreas) ...[a.id, a.name.trim().toLowerCase()]};
     
     final bills = await _db.select(_db.bills).get();
     final billIds = bills.map((e) => e.id).toSet();
@@ -155,9 +133,15 @@ class DataHealthService {
     int brokenWishlist = 0;
 
     for (final t in transactions) {
+      if (t.deletedAt != null) continue; // deleted ones are kept but no longer used
       if (t.categoryId != null && !categoryIds.contains(t.categoryId)) missingCategory++;
       if (!accountIds.contains(t.accountId)) missingAccount++;
-      if (t.lifeArea != null && !lifeAreaNames.contains(t.lifeArea)) missingLifeArea++;
+      // Only an id whose life area was deleted is a broken link; a saved
+      // name ("Travel") still shows and groups by that name.
+      final lifeArea = t.lifeArea?.trim();
+      if (lifeArea != null && looksLikeLifeAreaId(lifeArea) && !lifeAreaKeys.contains(lifeArea)) {
+        missingLifeArea++;
+      }
       
       if (t.linkedBillId != null && !billIds.contains(t.linkedBillId)) brokenBill++;
       if (t.linkedSubscriptionId != null && !subIds.contains(t.linkedSubscriptionId)) brokenSub++;
@@ -203,10 +187,14 @@ class DataHealthService {
     final transactions = await _db.select(_db.transactions).get();
     int invalidCount = 0;
 
+    // Goal and investment moves are transfers with no destination account:
+    // the money stays in the account.
+    const noDestination = {'goal_contribution', 'goal_withdrawal', 'investment_deposit', 'investment_withdrawal'};
     for (final t in transactions) {
+      if (t.deletedAt != null) continue;
       if (t.type == 'transfer') {
         if (t.toAccountId == null || t.toAccountId!.isEmpty) {
-          invalidCount++;
+          if (!noDestination.contains(t.moneyAction)) invalidCount++;
         } else if (t.accountId == t.toAccountId) {
           invalidCount++;
         }
@@ -236,21 +224,21 @@ class DataHealthService {
     final transactions = await _db.select(_db.transactions).get();
     int zeroOrNegative = 0;
     int missingMoneyAction = 0;
-    int softDeleted = 0;
 
+    // Deleted transactions are kept on purpose (hidden everywhere), so they
+    // are not a problem to fix.
     for (final t in transactions) {
+      if (t.deletedAt != null) continue;
       if (t.amount <= 0) zeroOrNegative++;
       if (t.moneyAction.isEmpty) missingMoneyAction++;
-      if (t.deletedAt != null) softDeleted++;
     }
 
-    final total = zeroOrNegative + missingMoneyAction + softDeleted;
+    final total = zeroOrNegative + missingMoneyAction;
 
     if (total > 0) {
       final List<String> details = [];
       if (zeroOrNegative > 0) details.add('$zeroOrNegative tx with amount <= 0');
       if (missingMoneyAction > 0) details.add('$missingMoneyAction tx with invalid moneyAction');
-      if (softDeleted > 0) details.add('$softDeleted soft-deleted tx awaiting sync or purge');
 
       return DataHealthItem(
         id: 'data_quality',
@@ -322,7 +310,8 @@ class DataHealthService {
   }
 
   Future<DataHealthItem> _checkDatabaseSummary() async {
-    final txCount = await _db.transactions.count().getSingle();
+    // Deleted transactions are kept but hidden everywhere; count what you see.
+    final txCount = await _db.transactions.count(where: (t) => t.deletedAt.isNull()).getSingle();
     final accCount = await _db.accounts.count().getSingle();
     final catCount = await _db.categories.count().getSingle();
     final billCount = await _db.bills.count().getSingle();

@@ -121,7 +121,7 @@ class _AddInvestmentScreenState extends ConsumerState<AddInvestmentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Investment' : 'Add Investment', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(_isEditing ? 'Edit Investment' : 'Add Investment', style: const TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(

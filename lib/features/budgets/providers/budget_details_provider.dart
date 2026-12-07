@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/budget_model.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
+import '../../../data/models/life_area_model.dart';
+import '../../life_areas/providers/life_areas_provider.dart';
+import '../../life_areas/utils/life_area_lookup.dart';
 
 class BudgetDetailsState {
   final BudgetModel budget;
@@ -35,6 +38,10 @@ final budgetDetailsProvider = FutureProvider.autoDispose.family<BudgetDetailsSta
     categoryId: budget.categoryId,
   );
 
+  final lifeAreas = budget.lifeArea == null
+      ? const <LifeAreaModel>[]
+      : await ref.watch(lifeAreasProvider.future).catchError((_) => <LifeAreaModel>[]);
+
   final matchingTransactions = transactions.where((t) {
     // Exclude transfers and unrelated money actions
     const allowedActions = [
@@ -47,7 +54,7 @@ final budgetDetailsProvider = FutureProvider.autoDispose.family<BudgetDetailsSta
     // If budget type is trading_loss or trading_charges we could include them, 
     // but the model only has categoryId and lifeArea.
     // So we match by lifeArea if it's set.
-    if (budget.lifeArea != null && t.lifeArea != budget.lifeArea) {
+    if (budget.lifeArea != null && !sameLifeArea(lifeAreas, t.lifeArea, budget.lifeArea)) {
       return false;
     }
     

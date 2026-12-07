@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 import '../../../data/local/app_database.dart';
+import '../../../data/services/account_balance_rules.dart';
 
 final dataManagementProvider = Provider((ref) => DataManagementService());
 
@@ -200,28 +201,13 @@ class DataManagementService {
 
   Future<void> _recalculateAllBalances(AppDatabase db) async {
     final accounts = await db.select(db.accounts).get();
+    final transactions = await db.select(db.transactions).get();
+    final balances = expectedAccountBalances(accounts, transactions);
     for (final account in accounts) {
-      double calcBalance = account.openingBalance;
-      
-      final txnsOut = await (db.select(db.transactions)..where((t) => t.accountId.equals(account.id))).get();
-      for (final t in txnsOut) {
-        if (t.type == 'income') {
-          calcBalance += t.amount;
-        } else if (t.type == 'expense') {
-          calcBalance -= t.amount;
-        } else if (t.type == 'transfer') {
-          calcBalance -= t.amount;
-        }
+      final balance = balances[account.id] ?? account.openingBalance;
+      if (account.currentBalance != balance) {
+        await db.update(db.accounts).replace(account.copyWith(currentBalance: balance));
       }
-      
-      final txnsIn = await (db.select(db.transactions)..where((t) => t.toAccountId.equals(account.id))).get();
-      for (final t in txnsIn) {
-        if (t.type == 'transfer') {
-          calcBalance += t.amount;
-        }
-      }
-      
-      await db.update(db.accounts).replace(account.copyWith(currentBalance: calcBalance));
     }
   }
 

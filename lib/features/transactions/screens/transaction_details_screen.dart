@@ -20,6 +20,7 @@ import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../wishlist/providers/wishlist_provider.dart';
 import '../../investments/providers/investments_provider.dart';
 import '../../life_areas/providers/life_areas_provider.dart';
+import '../../life_areas/utils/life_area_lookup.dart';
 import '../../people_money/providers/people_money_provider.dart';
 import '../../search/providers/global_search_provider.dart';
 import '../../notes/widgets/linked_notes_widget.dart';
@@ -125,7 +126,7 @@ final transactionDetailsProvider = FutureProvider.family<TransactionDetailsViewM
   String? lifeAreaName;
   if (transaction.lifeArea != null) {
     final areas = await ref.watch(lifeAreasProvider.future).catchError((_) => <LifeAreaModel>[]);
-    lifeAreaName = safeFirstWhere(areas, (a) => a.id == transaction.lifeArea)?.name;
+    lifeAreaName = findLifeArea(areas, transaction.lifeArea)?.name;
   }
 
   return TransactionDetailsViewModel(

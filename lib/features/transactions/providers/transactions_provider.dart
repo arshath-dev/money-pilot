@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
+import '../../../data/models/life_area_model.dart';
+import '../../life_areas/providers/life_areas_provider.dart';
+import '../../life_areas/utils/life_area_lookup.dart';
 import '../models/transaction_filter_state.dart';
 import '../../../core/utils/spending_nature.dart';
 import '../../../core/utils/need_want_type.dart';
@@ -61,9 +64,14 @@ final filteredTransactionsProvider = FutureProvider<List<TransactionModel>>((ref
     transactions = transactions.where((t) => t.categoryId == filterState.categoryId).toList();
   }
 
+  // Life areas are saved by id, or by name in older entries.
+  final lifeAreas = filterState.lifeArea != null || filterState.businessOnly
+      ? await ref.watch(lifeAreasProvider.future).catchError((_) => <LifeAreaModel>[])
+      : const <LifeAreaModel>[];
+
   // Life Area
   if (filterState.lifeArea != null) {
-    transactions = transactions.where((t) => t.lifeArea == filterState.lifeArea).toList();
+    transactions = transactions.where((t) => sameLifeArea(lifeAreas, t.lifeArea, filterState.lifeArea)).toList();
   }
 
   // Need / Want Type
@@ -83,7 +91,8 @@ final filteredTransactionsProvider = FutureProvider<List<TransactionModel>>((ref
   // Business Only
   if (filterState.businessOnly) {
     transactions = transactions.where((t) {
-      return t.lifeArea == 'Business' ||
+      return findLifeArea(lifeAreas, t.lifeArea)?.name.toLowerCase() == 'business' ||
+             t.lifeArea?.toLowerCase() == 'business' ||
              t.linkedClientId != null ||
              t.linkedProjectId != null ||
              t.moneyAction == 'client_payment' ||

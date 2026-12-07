@@ -248,7 +248,7 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
     
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Pending Payment' : 'Add Pending Payment', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(_isEditing ? 'Edit Pending Payment' : 'Add Pending Payment', style: const TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -379,7 +379,7 @@ class _AddPendingPaymentScreenState extends ConsumerState<AddPendingPaymentScree
                   ),
                   child: _isLoading
                       ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.appColors.textPrimary))
-                      : Text(_isEditing ? 'Update Pending Payment' : 'Save Pending Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      : Text(_isEditing ? 'Update Pending Payment' : 'Save Pending Payment', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

@@ -82,8 +82,11 @@ class CurrencyRebaseService {
           case 'expense':
             shift(t.accountId, -diff);
           case 'transfer':
-            shift(t.accountId, -diff);
-            if (t.toAccountId != null) shift(t.toAccountId!, diff);
+            // Only a transfer to another account moved any money.
+            if (t.toAccountId != null) {
+              shift(t.accountId, -diff);
+              shift(t.toAccountId!, diff);
+            }
         }
       }
 

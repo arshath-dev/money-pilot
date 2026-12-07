@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../transactions/providers/transactions_provider.dart';
 import '../../categories/providers/categories_provider.dart';
 import '../../life_areas/providers/life_areas_provider.dart';
+import '../../life_areas/utils/life_area_lookup.dart';
 import '../../../data/models/life_area_model.dart';
 import '../../../core/utils/spending_nature.dart';
 
@@ -57,7 +58,6 @@ final analyticsProvider = FutureProvider<AnalyticsData>((ref) async {
   final range = ref.watch(analyticsRangeProvider);
 
   final categoryMap = {for (var c in categories) c.id: c.name};
-  final lifeAreaMap = {for (var la in lifeAreasList) la.id: la.name};
 
   double income = 0;
   double expense = 0;
@@ -128,7 +128,7 @@ final analyticsProvider = FutureProvider<AnalyticsData>((ref) async {
 
       final la = t.lifeArea;
       if (la != null && la.isNotEmpty) {
-        final laName = lifeAreaMap[la] ?? 'Unknown Area';
+        final laName = lifeAreaLabel(lifeAreasList, la);
         lifeAreas[laName] = (lifeAreas[laName] ?? 0) + t.amount;
       }
       
