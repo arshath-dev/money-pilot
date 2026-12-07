@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import '../models/transaction_model.dart';
 import '../local/app_database.dart';
+import '../../core/utils/text_utils.dart';
 import 'transaction_repository.dart';
 
 class DriftTransactionRepository implements TransactionRepository {
@@ -168,8 +169,21 @@ class DriftTransactionRepository implements TransactionRepository {
     await _db.transaction(() async {
       await _db.into(_db.transactions).insert(_mapToCompanion(txn));
       await _applyBalanceEffect(txn.type, txn.amount, txn.accountId, txn.toAccountId);
-      await (_db.update(_db.bills)..where((tbl) => tbl.id.equals(billId)))
-          .write(const BillsCompanion(status: Value('paid')));
+      // Bills repeat (weekly to yearly): move to the next due date and keep
+      // it open, the way subscriptions renew. Marking it 'paid' left it
+      // paid forever, so next month's bill never came up as due.
+      final bill = await (_db.select(_db.bills)..where((tbl) => tbl.id.equals(billId))).getSingleOrNull();
+      if (bill == null) return;
+      final DateTime? nextDue = switch (bill.frequency) {
+        'weekly' => bill.dueDate.add(const Duration(days: 7)),
+        'monthly' => _addMonths(bill.dueDate, 1),
+        'quarterly' => _addMonths(bill.dueDate, 3),
+        'yearly' => _addMonths(bill.dueDate, 12),
+        _ => null,
+      };
+      await (_db.update(_db.bills)..where((tbl) => tbl.id.equals(billId))).write(nextDue == null
+          ? BillsCompanion(status: const Value('paid'), updatedAt: Value(DateTime.now()))
+          : BillsCompanion(status: const Value('unpaid'), dueDate: Value(nextDue), updatedAt: Value(DateTime.now())));
     });
   }
 
@@ -188,13 +202,13 @@ class DriftTransactionRepository implements TransactionRepository {
             nextDate = nextDate.add(const Duration(days: 7));
             break;
           case 'monthly':
-            nextDate = DateTime(nextDate.year, nextDate.month + 1, nextDate.day);
+            nextDate = _addMonths(nextDate, 1);
             break;
           case 'quarterly':
-            nextDate = DateTime(nextDate.year, nextDate.month + 3, nextDate.day);
+            nextDate = _addMonths(nextDate, 3);
             break;
           case 'yearly':
-            nextDate = DateTime(nextDate.year + 1, nextDate.month, nextDate.day);
+            nextDate = _addMonths(nextDate, 12);
             break;
           default:
             nextDate = nextDate.add(const Duration(days: 30));
@@ -271,6 +285,15 @@ class DriftTransactionRepository implements TransactionRepository {
         [delta, DateTime.now().millisecondsSinceEpoch ~/ 1000, goalId],
       );
     });
+  }
+
+  /// [date] moved by [months], keeping the day where the month has it:
+  /// 31 Jan + 1 month is 28 (or 29) Feb, not 3 March.
+  static DateTime _addMonths(DateTime date, int months) {
+    final firstOfTarget = DateTime(date.year, date.month + months, 1);
+    final lastDay = DateTime(firstOfTarget.year, firstOfTarget.month + 1, 0).day;
+    final day = date.day > lastDay ? lastDay : date.day;
+    return DateTime(firstOfTarget.year, firstOfTarget.month, day, date.hour, date.minute, date.second);
   }
 
   Future<void> _applyBalanceEffect(
@@ -403,14 +426,15 @@ class DriftTransactionRepository implements TransactionRepository {
   TransactionsCompanion _mapToCompanion(TransactionModel txn) {
     return TransactionsCompanion(
       id: Value(txn.id),
-      title: Value(txn.title),
+      // Titles and notes are saved trimmed, starting with a capital letter.
+      title: Value(tidyText(txn.title)),
       type: Value(txn.type),
       amount: Value(txn.amount),
       categoryId: Value(txn.categoryId),
       accountId: Value(txn.accountId),
       toAccountId: Value(txn.toAccountId),
       date: Value(txn.date),
-      note: Value(txn.note),
+      note: Value(tidyText(txn.note)),
       linkedClientId: Value(txn.linkedClientId),
       linkedProjectId: Value(txn.linkedProjectId),
       linkedGoalId: Value(txn.linkedGoalId),

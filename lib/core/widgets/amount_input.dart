@@ -76,7 +76,8 @@ class _AmountInputState extends State<AmountInput> {
       textAlign: centered ? TextAlign.start : textAlign,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+        // Dinars (KWD, BHD, OMR) have 3 decimals; allow what the currency uses.
+        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,' '${CurrencyFormatter.decimalDigits > 2 ? CurrencyFormatter.decimalDigits : 2}' r'}')),
       ],
       style: amountStyle,
       cursorColor: textColor,

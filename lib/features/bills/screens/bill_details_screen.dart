@@ -114,11 +114,11 @@ class BillDetailsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            bill.status.toUpperCase(),
+            bill.displayStatus.toUpperCase(),
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: _getStatusColor(context, bill.status),
+              color: _getStatusColor(context, bill.displayStatus),
               letterSpacing: 1.2,
             ),
           ),

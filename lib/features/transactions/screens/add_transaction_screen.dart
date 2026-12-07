@@ -55,6 +55,8 @@ import '../../voice/widgets/voice_transaction_dialog.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/spending_nature.dart';
+import '../../../core/utils/need_want_type.dart';
+import '../../../core/utils/text_utils.dart';
 import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddTransactionScreen extends ConsumerStatefulWidget {
@@ -161,7 +163,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         ?? allMoneyActionConfigs.firstWhere((a) => a.id == 'normal_expense');
     _selectedAction = defaultAction;
     
-    if (widget.initialAmount != null) _amountController.text = widget.initialAmount.toString();
+    if (widget.initialAmount != null) _amountController.text = _amountForField(widget.initialAmount!);
     if (widget.initialTitle != null) _titleController.text = widget.initialTitle!;
     if (widget.initialNote != null) _noteController.text = widget.initialNote!;
     if (widget.initialPurchaseItemName != null) _itemNameController.text = widget.initialPurchaseItemName!;
@@ -171,7 +173,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     _toAccountId = widget.initialToAccountId;
     _categoryId = widget.initialCategoryId;
     _lifeArea = widget.initialLifeArea ?? (_selectedAction.requiresTravel ? 'Travel' : (_selectedAction.requiresClient ? 'Business' : null));
-    _needWantType = widget.initialNeedWantType;
+    _needWantType = normalizeNeedWant(widget.initialNeedWantType);
     _spendingNature = normalizeSpendingNature(widget.initialSpendingNature);
     _linkedBillId = widget.linkedBillId;
     _linkedSubscriptionId = widget.linkedSubscriptionId;
@@ -228,7 +230,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           _toAccountId = tx.toAccountId;
           _categoryId = tx.categoryId;
           _lifeArea = tx.lifeArea;
-          _needWantType = tx.needWantType;
+          _needWantType = normalizeNeedWant(tx.needWantType);
           _spendingNature = normalizeSpendingNature(tx.spendingNature);
           _satisfaction = tx.satisfaction;
           
@@ -241,6 +243,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           _linkedTravelBookingId = tx.linkedTravelBookingId;
           _linkedClientId = tx.linkedClientId;
           _linkedProjectId = tx.linkedProjectId;
+          _linkedGoalId = tx.linkedGoalId;
         });
       }
     } catch (e) {
@@ -269,7 +272,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     setState(() {
       if (_currentSuggestion!.categoryId != null) _categoryId = _currentSuggestion!.categoryId;
       if (_currentSuggestion!.lifeArea != null) _lifeArea = _currentSuggestion!.lifeArea;
-      if (_currentSuggestion!.needWantType != null) _needWantType = _currentSuggestion!.needWantType;
+      if (_currentSuggestion!.needWantType != null) _needWantType = normalizeNeedWant(_currentSuggestion!.needWantType);
       if (_currentSuggestion!.spendingNature != null) _spendingNature = normalizeSpendingNature(_currentSuggestion!.spendingNature);
       if (_currentSuggestion!.accountId != null) _accountId = _currentSuggestion!.accountId;
       if (_currentSuggestion!.linkedClientId != null) _linkedClientId = _currentSuggestion!.linkedClientId;
@@ -298,7 +301,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (result != null) {
       setState(() {
         if (result.amount != null) {
-          _amountController.text = result.amount.toString();
+          _amountController.text = _amountForField(result.amount!);
         }
         if (result.title != null) {
           _titleController.text = result.title!;
@@ -365,7 +368,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _showError('Please select a destination account');
       return;
     }
-    if (_accountId == _toAccountId) {
+    // A destination left over from an earlier action (Transfer, say) is
+    // not used by this one, so only compare when the action has one.
+    final usesToAccount = _selectedAction.requiresToAccount || _selectedAction.id == 'trading_deposit' || _selectedAction.id == 'trading_withdrawal';
+    if (usesToAccount && _accountId == _toAccountId) {
       _showError('Source and destination accounts cannot be the same');
       return;
     }
@@ -401,7 +407,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _showError('Please select a project');
       return;
     }
-    if (_selectedAction.requiresGoal && _linkedGoalId == null) {
+    // Goal moves saved before goal links were stored have no link, and the
+    // goal already counted them: editing one must not count it again.
+    final legacyGoalEdit = _oldTxn != null && _oldTxn!.linkedGoalId == null &&
+        (_oldTxn!.moneyAction == 'goal_contribution' || _oldTxn!.moneyAction == 'goal_withdrawal');
+    if (_selectedAction.requiresGoal && _linkedGoalId == null && !legacyGoalEdit) {
       _showError('Please select a goal');
       return;
     }
@@ -427,16 +437,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         originalAmount: amountUnchanged ? old.originalAmount : null,
         exchangeRate: amountUnchanged ? old.exchangeRate : null,
         accountId: _accountId!,
-        toAccountId: (_selectedAction.requiresToAccount || _selectedAction.id == 'trading_deposit' || _selectedAction.id == 'trading_withdrawal') ? _toAccountId : null,
+        toAccountId: usesToAccount ? _toAccountId : null,
         categoryId: _categoryId,
-        title: _titleController.text.isNotEmpty ? _titleController.text : _selectedAction.title,
-        note: _noteController.text.isNotEmpty ? _noteController.text : null,
+        title: tidyText(_titleController.text) ?? _selectedAction.title,
+        note: tidyText(_noteController.text),
         date: _selectedDate,
         lifeArea: _lifeArea,
         needWantType: _needWantType,
         spendingNature: _spendingNature,
-        purchaseItemName: _itemNameController.text.isNotEmpty ? _itemNameController.text : null,
-        shop: _shopController.text.isNotEmpty ? _shopController.text : null,
+        purchaseItemName: _itemNameController.text.trim().isNotEmpty ? _itemNameController.text.trim() : null,
+        shop: _shopController.text.trim().isNotEmpty ? _shopController.text.trim() : null,
         satisfaction: _satisfaction,
         linkedBillId: _linkedBillId,
         linkedSubscriptionId: _linkedSubscriptionId,
@@ -447,6 +457,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         linkedTravelBookingId: _linkedTravelBookingId,
         linkedClientId: _linkedClientId,
         linkedProjectId: _linkedProjectId,
+        linkedGoalId: legacyGoalEdit ? null : _linkedGoalId,
         peopleMoneyNature: _oldTxn?.peopleMoneyNature,
         repaymentStatus: _oldTxn?.repaymentStatus,
         receivedFromName: _oldTxn?.receivedFromName,
@@ -457,8 +468,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         updatedAt: DateTime.now(),
       );
 
-      // Save via atomic workflows
-      if (_selectedAction.requiresBill && _linkedBillId != null) {
+      final existing = widget.transactionIdToEdit != null
+          ? await txnRepo.getTransactionById(widget.transactionIdToEdit!)
+          : null;
+
+      if (existing != null) {
+        // Editing: the bill, subscription, goal and so on were settled when
+        // this was first saved. Re-running those would insert it twice and
+        // pay or renew again, so only update the record and the balances.
+        await txnRepo.updateTransactionWithBalanceUpdate(existing, newTxn);
+      } else if (_selectedAction.requiresBill && _linkedBillId != null) {
         await txnRepo.payBill(_linkedBillId!, newTxn);
       } else if (_selectedAction.requiresSubscription && _linkedSubscriptionId != null) {
         await txnRepo.renewSubscription(_linkedSubscriptionId!, newTxn);
@@ -471,16 +490,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       } else if (_selectedAction.requiresGoal && _linkedGoalId != null) {
         await txnRepo.recordGoalMovement(_linkedGoalId!, newTxn, _selectedAction.id == 'goal_contribution');
       } else {
-        if (widget.transactionIdToEdit != null) {
-          final oldTxn = await txnRepo.getTransactionById(widget.transactionIdToEdit!);
-          if (oldTxn != null) {
-            await txnRepo.updateTransactionWithBalanceUpdate(oldTxn, newTxn);
-          } else {
-            await txnRepo.insertTransactionWithBalanceUpdate(newTxn);
-          }
-        } else {
-          await txnRepo.insertTransactionWithBalanceUpdate(newTxn);
-        }
+        await txnRepo.insertTransactionWithBalanceUpdate(newTxn);
       }
 
       _invalidateProviders();
@@ -489,6 +499,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         context.pop();
       }
     } catch (e) {
+      if (!mounted) return;
       _showError('Error saving transaction: $e');
       setState(() => _isSaving = false);
     }
@@ -621,7 +632,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (date != null) setState(() => _selectedDate = date);
+    if (date != null) {
+      // Keep the time of day so the day's transactions stay in order.
+      setState(() => _selectedDate = DateTime(date.year, date.month, date.day, _selectedDate.hour, _selectedDate.minute));
+    }
   }
 
   bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
@@ -822,7 +836,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               key: ValueKey('_needWantType-$_needWantType'), // re-key: initialValue is read once
               initialValue: _needWantType,
               decoration: const InputDecoration(labelText: 'Need or want?'),
-              items: ['Need', 'Want', 'Waste', 'Growth'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+              items: NeedWantType.labels.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
               onChanged: (val) => setState(() => _needWantType = val),
             ),
             const SizedBox(height: 16),
@@ -939,7 +953,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                     'Suggested: '
                     '${_currentSuggestion!.categoryName != null ? '${_currentSuggestion!.categoryName}, ' : ''}'
                     '${_currentSuggestion!.lifeArea != null ? '${_currentSuggestion!.lifeArea}, ' : ''}'
-                    '${_currentSuggestion!.needWantType != null ? '${_currentSuggestion!.needWantType}, ' : ''}'
+                    '${_currentSuggestion!.needWantType != null ? '${NeedWantType.labels[normalizeNeedWant(_currentSuggestion!.needWantType)] ?? _currentSuggestion!.needWantType}, ' : ''}'
                     '${_currentSuggestion!.moneyAction != null ? 'Action, ' : ''}'
                     '${_currentSuggestion!.accountId != null ? 'Account, ' : ''}'
                     '${_currentSuggestion!.receivedFromName != null ? 'From ${_currentSuggestion!.receivedFromName}, ' : ''}'

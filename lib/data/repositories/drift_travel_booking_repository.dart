@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../local/app_database.dart';
+import '../../core/utils/text_utils.dart';
 import '../models/travel_booking_model.dart';
 import '../models/transaction_model.dart';
 import 'travel_booking_repository.dart';
@@ -56,14 +57,14 @@ class DriftTravelBookingRepository implements TravelBookingRepository {
       await _db.into(_db.transactions).insert(
         TransactionsCompanion(
           id: Value(transaction.id),
-          title: Value(transaction.title),
+          title: Value(tidyText(transaction.title)),
           type: Value(transaction.type),
           amount: Value(transaction.amount),
           categoryId: Value(transaction.categoryId),
           accountId: Value(transaction.accountId),
           toAccountId: Value(transaction.toAccountId),
           date: Value(transaction.date),
-          note: Value(transaction.note),
+          note: Value(tidyText(transaction.note)),
           linkedClientId: Value(transaction.linkedClientId),
           linkedProjectId: Value(transaction.linkedProjectId),
           spendingNature: Value(transaction.spendingNature),

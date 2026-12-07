@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../models/parsed_transaction_draft.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/text_utils.dart';
+import '../models/money_action_config.dart';
 
 class SmartAddConfirmationDialog extends ConsumerStatefulWidget {
   final ParsedTransactionDraft draft;
@@ -77,20 +79,20 @@ class _SmartAddConfirmationDialogState extends ConsumerState<SmartAddConfirmatio
                   const Divider(),
                   _buildPreviewRow('Amount', _draft.amount <= 0 ? 'Missing' : CurrencyFormatter.format(_draft.amount), _draft.amount <= 0),
                   const Divider(),
-                  _buildPreviewRow('Type', _draft.type, false),
+                  _buildPreviewRow('Type', capitalizeFirst(_draft.type), false),
                   const Divider(),
-                  _buildPreviewRow('Action', _draft.moneyAction, false),
+                  _buildPreviewRow('Action', MoneyActionConfig.getActionById(_draft.moneyAction)?.title ?? _draft.moneyAction, false),
                   const Divider(),
                   _buildPreviewRow('Account', _draft.accountId == null ? 'Missing' : 'Selected', _draft.accountId == null),
                   if (_draft.type == 'transfer') ...[
                     const Divider(),
                     _buildPreviewRow('To Account', _draft.toAccountId == null ? 'Missing' : 'Selected', _draft.toAccountId == null),
                   ],
-                  if (_draft.moneyAction == 'income' && (_draft.receivedFromName != null || _draft.peopleMoneyNature != null)) ...[
+                  if (_draft.type == 'income' && (_draft.receivedFromName != null || _draft.peopleMoneyNature != null)) ...[
                     const Divider(),
                     _buildPreviewRow('Received From', _draft.receivedFromName ?? 'Missing', _draft.receivedFromName == null),
                   ],
-                  if (_draft.moneyAction == 'expense' && (_draft.paidToName != null || _draft.peopleMoneyNature != null)) ...[
+                  if (_draft.type == 'expense' && (_draft.paidToName != null || _draft.peopleMoneyNature != null)) ...[
                     const Divider(),
                     _buildPreviewRow('Paid To', _draft.paidToName ?? 'Missing', _draft.paidToName == null),
                   ],

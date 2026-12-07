@@ -43,7 +43,7 @@ class BillsScreen extends ConsumerWidget {
             separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final bill = bills[index];
-              final isOverdue = bill.status == 'overdue';
+              final isOverdue = bill.displayStatus == 'overdue';
               
               return InkWell(
                 onTap: () => context.push('/bills/${bill.id}'),
@@ -89,17 +89,17 @@ class BillsScreen extends ConsumerWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: bill.status == 'paid' 
+                              color: bill.displayStatus == 'paid' 
                                   ? context.appColors.income.withValues(alpha: 0.1) 
                                   : isOverdue ? context.appColors.expense.withValues(alpha: 0.1) : context.appColors.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              bill.status.toUpperCase(),
+                              bill.displayStatus.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: bill.status == 'paid' 
+                                color: bill.displayStatus == 'paid' 
                                     ? context.appColors.income 
                                     : isOverdue ? context.appColors.expense : context.appColors.primary,
                               ),

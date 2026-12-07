@@ -8,6 +8,8 @@ import '../../../core/widgets/app_ui.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/searchable_picker.dart';
 import '../../../core/widgets/transaction_card.dart';
+import '../../../core/utils/need_want_type.dart';
+import '../../../core/utils/spending_nature.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/transaction_display_data.dart';
 import '../providers/transactions_display_provider.dart';
@@ -313,10 +315,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           () => notifier.updateState(state.copyWith(moneyActions: {}))));
     }
     if (state.needWantType != null) {
-      chips.add(_buildChip(context, state.needWantType!, () => notifier.updateState(state.copyWith(needWantType: ''))));
+      chips.add(_buildChip(context, NeedWantType.labels[normalizeNeedWant(state.needWantType)] ?? state.needWantType!, () => notifier.updateState(state.copyWith(needWantType: ''))));
     }
     if (state.spendingNature != null) {
-      chips.add(_buildChip(context, state.spendingNature!, () => notifier.updateState(state.copyWith(spendingNature: ''))));
+      chips.add(_buildChip(context, SpendingNature.labels[normalizeSpendingNature(state.spendingNature)] ?? state.spendingNature!, () => notifier.updateState(state.copyWith(spendingNature: ''))));
     }
     if (state.projectId != null) {
       chips.add(_buildChip(context, 'Project', () => notifier.updateState(state.copyWith(projectId: ''))));

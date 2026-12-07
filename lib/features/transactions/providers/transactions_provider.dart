@@ -3,6 +3,7 @@ import '../../../data/models/transaction_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../models/transaction_filter_state.dart';
 import '../../../core/utils/spending_nature.dart';
+import '../../../core/utils/need_want_type.dart';
 
 final transactionFilterProvider = NotifierProvider<TransactionFilterNotifier, TransactionFilterState>(TransactionFilterNotifier.new);
 
@@ -67,7 +68,9 @@ final filteredTransactionsProvider = FutureProvider<List<TransactionModel>>((ref
 
   // Need / Want Type
   if (filterState.needWantType != null) {
-    transactions = transactions.where((t) => t.needWantType == filterState.needWantType).toList();
+    // Old records may say 'Need' or 'Waste'; compare normalized values.
+    final wanted = normalizeNeedWant(filterState.needWantType) ?? filterState.needWantType;
+    transactions = transactions.where((t) => (normalizeNeedWant(t.needWantType) ?? t.needWantType) == wanted).toList();
   }
 
   // Spending Nature
@@ -147,30 +150,24 @@ final filteredTransactionsProvider = FutureProvider<List<TransactionModel>>((ref
   // Date Range
   final now = DateTime.now();
   switch (filterState.dateRange) {
+    // Each range runs from its first moment up to (not including) the next
+    // period, so future-dated entries do not show under Today.
     case TransactionDateRange.today:
       final startOfDay = DateTime(now.year, now.month, now.day);
-      transactions = transactions.where((t) => t.date.isAfter(startOfDay.subtract(const Duration(milliseconds: 1)))).toList();
+      transactions = _inRange(transactions, startOfDay, DateTime(now.year, now.month, now.day + 1));
       break;
     case TransactionDateRange.thisWeek:
-      final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-      final startOfWeekDay = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
-      transactions = transactions.where((t) => t.date.isAfter(startOfWeekDay.subtract(const Duration(milliseconds: 1)))).toList();
+      final startOfWeekDay = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+      transactions = _inRange(transactions, startOfWeekDay, DateTime(startOfWeekDay.year, startOfWeekDay.month, startOfWeekDay.day + 7));
       break;
     case TransactionDateRange.thisMonth:
-      final startOfMonth = DateTime(now.year, now.month, 1);
-      transactions = transactions.where((t) => t.date.isAfter(startOfMonth.subtract(const Duration(milliseconds: 1)))).toList();
+      transactions = _inRange(transactions, DateTime(now.year, now.month, 1), DateTime(now.year, now.month + 1, 1));
       break;
     case TransactionDateRange.lastMonth:
-      final startOfLastMonth = DateTime(now.year, now.month - 1, 1);
-      final endOfLastMonth = DateTime(now.year, now.month, 0, 23, 59, 59);
-      transactions = transactions.where((t) => 
-        t.date.isAfter(startOfLastMonth.subtract(const Duration(milliseconds: 1))) && 
-        t.date.isBefore(endOfLastMonth.add(const Duration(milliseconds: 1)))
-      ).toList();
+      transactions = _inRange(transactions, DateTime(now.year, now.month - 1, 1), DateTime(now.year, now.month, 1));
       break;
     case TransactionDateRange.thisYear:
-      final startOfYear = DateTime(now.year, 1, 1);
-      transactions = transactions.where((t) => t.date.isAfter(startOfYear.subtract(const Duration(milliseconds: 1)))).toList();
+      transactions = _inRange(transactions, DateTime(now.year, 1, 1), DateTime(now.year + 1, 1, 1));
       break;
     case TransactionDateRange.custom:
       if (filterState.customStartDate != null) {
@@ -209,3 +206,7 @@ final filteredTransactionsProvider = FutureProvider<List<TransactionModel>>((ref
 
   return transactions;
 });
+
+/// Transactions dated from [start] up to, but not including, [end].
+List<TransactionModel> _inRange(List<TransactionModel> transactions, DateTime start, DateTime end) =>
+    transactions.where((t) => !t.date.isBefore(start) && t.date.isBefore(end)).toList();

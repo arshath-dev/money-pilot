@@ -84,9 +84,11 @@ final analyticsProvider = FutureProvider<AnalyticsData>((ref) async {
     if (range == AnalyticsRange.allTime) return true;
     
     if (range == AnalyticsRange.thisWeek) {
-      final weekStart = now.subtract(Duration(days: now.weekday - 1));
-      final weekEnd = weekStart.add(const Duration(days: 6));
-      return date.isAfter(weekStart.subtract(const Duration(days: 1))) && date.isBefore(weekEnd.add(const Duration(days: 1)));
+      // Monday 00:00 up to next Monday 00:00 (the old version kept the
+      // current time of day, pulling in last Sunday evening).
+      final weekStart = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+      final nextWeekStart = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+      return !date.isBefore(weekStart) && date.isBefore(nextWeekStart);
     }
     if (range == AnalyticsRange.thisMonth) {
       return date.year == now.year && date.month == now.month;

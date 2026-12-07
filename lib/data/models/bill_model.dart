@@ -25,6 +25,15 @@ class BillModel {
     this.deletedAt,
   });
 
+  /// 'paid', 'overdue' (due date has passed) or 'upcoming', for display.
+  /// Nothing stores 'overdue', so it is worked out from the due date.
+  String get displayStatus {
+    if (status == 'paid') return 'paid';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return dueDate.isBefore(today) ? 'overdue' : 'upcoming';
+  }
+
   BillModel copyWith({
     String? id,
     String? name,

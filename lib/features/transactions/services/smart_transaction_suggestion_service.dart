@@ -4,6 +4,7 @@ import '../models/parsed_transaction_draft.dart';
 import '../../ai/providers/ai_provider.dart';
 import '../../ai/providers/ai_settings_provider.dart';
 import '../models/transaction_suggestion_model.dart';
+import '../models/money_action_config.dart';
 
 final smartTransactionSuggestionProvider = Provider<SmartTransactionSuggestionService>((ref) {
   return SmartTransactionSuggestionService(ref);
@@ -291,6 +292,16 @@ class SmartTransactionSuggestionService {
     String? receivedFromName, String? receivedFromType, String? paidToName, String? paidToType, String? peopleMoneyNature, String? repaymentStatus,
     String? linkedClientId, String? linkedProjectId, required double confidence, required String source
   }) {
+    // The rules (and the AI) can name a plain 'income', 'expense' or
+    // 'transfer', which is not a real action: summaries would then count a
+    // transfer or money received as spending. Save a real action instead.
+    final config = MoneyActionConfig.getActionById(moneyAction);
+    if (config != null) {
+      type = config.type;
+    } else if (type == 'income' || type == 'expense' || type == 'transfer') {
+      moneyAction = type == 'income' ? 'normal_income' : (type == 'transfer' ? 'normal_transfer' : 'normal_expense');
+    }
+
     List<String> missing = [];
     if (amount <= 0) missing.add('amount');
     if (title.isEmpty) missing.add('title');
@@ -304,10 +315,10 @@ class SmartTransactionSuggestionService {
       if (accountId == null) missing.add('accountId');
       
       // People money
-      if (moneyAction == 'income' && (receivedFromName != null || peopleMoneyNature != null)) {
+      if (type == 'income' && (receivedFromName != null || peopleMoneyNature != null)) {
         if (receivedFromName == null || receivedFromName.isEmpty) missing.add('receivedFromName');
       }
-      if (moneyAction == 'expense' && (paidToName != null || peopleMoneyNature != null)) {
+      if (type == 'expense' && (paidToName != null || peopleMoneyNature != null)) {
         if (paidToName == null || paidToName.isEmpty) missing.add('paidToName');
       }
     }
