@@ -12,7 +12,7 @@ class DateFormatter {
     } else if (targetDate == yesterday) {
       return 'Yesterday';
     } else {
-      return DateFormat('MMM dd, yyyy').format(date);
+      return DateFormat('d MMM yyyy').format(date);
     }
   }
 

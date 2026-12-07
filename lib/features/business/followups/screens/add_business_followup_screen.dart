@@ -10,6 +10,7 @@ import '../models/business_followup_model.dart';
 import '../providers/business_followups_provider.dart';
 import '../../providers/clients_provider.dart';
 import '../../providers/projects_provider.dart';
+import '../../../../core/widgets/app_dropdown_field.dart';
 
 class AddBusinessFollowupScreen extends ConsumerStatefulWidget {
   final String? id;
@@ -235,7 +236,7 @@ class _AddBusinessFollowupScreenState extends ConsumerState<AddBusinessFollowupS
                   projectsAsync.when(
                     skipLoadingOnReload: true,
                     data: (projects) {
-                      return DropdownButtonFormField<String?>(
+                      return AppDropdownField<String?>(
                         value: _selectedProjectId,
                         decoration: InputDecoration(
                           labelText: 'Linked Project (Optional)',
@@ -268,7 +269,7 @@ class _AddBusinessFollowupScreenState extends ConsumerState<AddBusinessFollowupS
                   clientsAsync.when(
                     skipLoadingOnReload: true,
                     data: (clients) {
-                      return DropdownButtonFormField<String?>(
+                      return AppDropdownField<String?>(
                         value: _selectedClientId,
                         decoration: InputDecoration(
                           labelText: 'Linked Client (Optional)',
@@ -301,7 +302,7 @@ class _AddBusinessFollowupScreenState extends ConsumerState<AddBusinessFollowupS
                   Row(
                     children: [
                       Expanded(
-                        child: DropdownButtonFormField<String>(
+                        child: AppDropdownField<String>(
                           value: _type,
                           decoration: InputDecoration(
                             labelText: 'Type',
@@ -319,7 +320,7 @@ class _AddBusinessFollowupScreenState extends ConsumerState<AddBusinessFollowupS
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: DropdownButtonFormField<String>(
+                        child: AppDropdownField<String>(
                           value: _priority,
                           decoration: InputDecoration(
                             labelText: 'Priority',
@@ -340,7 +341,7 @@ class _AddBusinessFollowupScreenState extends ConsumerState<AddBusinessFollowupS
                   const SizedBox(height: 20),
                   
                   // Status
-                  DropdownButtonFormField<String>(
+                  AppDropdownField<String>(
                     value: _status,
                     decoration: InputDecoration(
                       labelText: 'Status',

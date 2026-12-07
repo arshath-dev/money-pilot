@@ -8,6 +8,7 @@ import 'package:finance_manager/core/widgets/app_feedback.dart';
 import 'package:finance_manager/data/models/category_model.dart';
 import 'package:finance_manager/data/repositories/providers.dart';
 import '../providers/categories_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 const _uuid = Uuid();
 
@@ -187,7 +188,7 @@ class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
                     ),
                     const SizedBox(height: 16),
                     
-                    DropdownButtonFormField<String>(
+                    AppDropdownField<String>(
                       initialValue: _type,
                       dropdownColor: colors.surface,
                       style: TextStyle(color: colors.textPrimary),

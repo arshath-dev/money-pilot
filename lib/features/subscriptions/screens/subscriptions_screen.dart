@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../providers/subscriptions_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class SubscriptionsScreen extends ConsumerStatefulWidget {
   const SubscriptionsScreen({super.key});
@@ -92,9 +93,9 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: _buildStatCard(context, 'Monthly Cost', CurrencyFormatter.format(monthlyCost), context.appColors.primary)),
+                          Expanded(child: _buildStatCard(context, 'Monthly Cost', monthlyCost, context.appColors.primary)),
                           const SizedBox(width: 16),
-                          Expanded(child: _buildStatCard(context, 'Yearly Cost', CurrencyFormatter.format(yearlyCost), context.appColors.income)),
+                          Expanded(child: _buildStatCard(context, 'Yearly Cost', yearlyCost, context.appColors.income)),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -161,13 +162,13 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
             ),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: context.appColors.expense))),
       ),
     );
   }
 
-  Widget _buildStatCard(BuildContext context, String title, String value, Color valueColor) {
+  Widget _buildStatCard(BuildContext context, String title, Object value, Color valueColor) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -180,7 +181,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
         children: [
           Text(title, style: TextStyle(color: context.appColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 4),
-          Text(value, style: TextStyle(color: valueColor, fontWeight: FontWeight.bold, fontSize: 18)),
+          moneyOrText(value, style: TextStyle(color: valueColor, fontWeight: FontWeight.bold, fontSize: 18)),
         ],
       ),
     );
@@ -293,8 +294,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      CurrencyFormatter.format(sub.amount),
+                    MoneyText(sub.amount,
                       style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                     const SizedBox(height: 8),

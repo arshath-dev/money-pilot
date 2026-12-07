@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../services/smart_transaction_suggestion_service.dart';
 import '../models/transaction_suggestion_model.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/widgets/amount_input.dart';
+import '../../../core/widgets/app_ui.dart';
+import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/quick_amount_buttons.dart';
 import '../../../core/widgets/pickers/account_picker_field.dart';
 import '../../../core/widgets/pickers/category_picker_field.dart';
 import '../../../core/widgets/pickers/life_area_picker_field.dart';
@@ -50,6 +54,7 @@ import 'smart_add_dialog.dart';
 import '../../voice/widgets/voice_transaction_dialog.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddTransactionScreen extends ConsumerStatefulWidget {
   final String? transactionIdToEdit;
@@ -531,427 +536,441 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     return context.appColors.primary;
   }
 
+  /// Switches to [selected], checking a trading account exists first and
+  /// clearing choices the new action does not use.
+  Future<void> _changeAction(MoneyActionConfig selected) async {
+    if (selected.id == _selectedAction.id) return;
+    final accounts = await ref.read(accountsProvider.future);
+    bool isTrading(String? id) => accounts.any((a) => a.id == id && a.type.toLowerCase() == 'trading');
+    if (selected.requiresTradingAccount) {
+      final hasTrading = accounts.any((a) => a.type.toLowerCase() == 'trading');
+      if (!hasTrading) {
+        if (!mounted) return;
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('No trading account yet'),
+            content: const Text('Create a trading account first to record trading deposits, withdrawals, profit, loss or charges.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  context.push('/accounts/add?type=trading');
+                },
+                child: const Text('Create trading account'),
+              ),
+            ],
+          ),
+        );
+        return; // Do not switch to trading action
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _selectedAction = selected;
+      _categoryId = null;
+      // Drop an account the new action's picker would not offer
+      // (a bank account for Trading Profit, say).
+      if (_accountId != null && isTrading(_accountId) != _pickerFromIsTrading(selected)) {
+        _accountId = null;
+      }
+      if (_toAccountId != null && isTrading(_toAccountId) != _pickerToIsTrading(selected)) {
+        _toAccountId = null;
+      }
+      if (_selectedAction.requiresTravel) _lifeArea = 'Travel';
+      if (_selectedAction.requiresClient) _lifeArea = 'Business';
+    });
+  }
+
+  Future<void> _pickAction() async {
+    final selected = await showModalBottomSheet<MoneyActionConfig>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => MoneyActionBottomSheet(initialSelectionId: _selectedAction.id),
+    );
+    if (selected != null) await _changeAction(selected);
+  }
+
+  Future<void> _openVoiceAdd() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => const VoiceTransactionDialog(),
+    );
+    if (result == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Transaction saved via Voice Add')),
+      );
+      context.pop();
+    }
+  }
+
+  void _addQuickAmount(double value) {
+    final current = double.tryParse(_amountController.text) ?? 0.0;
+    final total = current + value;
+    // Keep cents typed before (12.50 + 100 = 112.50).
+    _amountController.text = total == total.roundToDouble() ? total.toStringAsFixed(0) : total.toStringAsFixed(2);
+  }
+
+  Future<void> _pickDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (date != null) setState(() => _selectedDate = date);
+  }
+
+  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Widget _dayChip(String label, DateTime day) {
+    final colors = context.appColors;
+    final selected = _sameDay(_selectedDate, day);
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => setState(() => _selectedDate = DateTime(day.year, day.month, day.day, _selectedDate.hour, _selectedDate.minute)),
+      selectedColor: colors.primary,
+      labelStyle: TextStyle(color: selected ? Colors.white : colors.textPrimary, fontWeight: FontWeight.w700),
+      side: BorderSide(color: selected ? colors.primary : colors.border),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final actionColor = _getActionColor();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final otherDay = !_sameDay(_selectedDate, today) && !_sameDay(_selectedDate, yesterday);
+    final kindLabel = switch (_selectedAction.type) { 'income' => 'income', 'transfer' => 'transfer', _ => 'expense' };
+    const gap = SizedBox(height: 10);
 
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        title: Text(widget.transactionIdToEdit != null ? 'Edit Transaction' : 'Add Transaction', style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(widget.transactionIdToEdit != null ? 'Edit transaction' : 'New transaction'),
         actions: [
           IconButton(
-            onPressed: () async {
-              final result = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => const VoiceTransactionDialog(),
-              );
-              if (result == true) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Transaction saved via Voice Add')),
-                  );
-                  context.pop();
-                }
-              }
-            },
-            icon: Icon(FluentIcons.mic_24_regular, color: colors.primary),
-            tooltip: 'Voice Add',
+            onPressed: _openVoiceAdd,
+            icon: Icon(FluentIcons.mic_24_regular, color: colors.primaryDark),
+            tooltip: 'Voice add',
           ),
-          TextButton.icon(
+          IconButton(
             onPressed: _openSmartAdd,
-            icon: Icon(Icons.auto_awesome, color: colors.primary, size: 18),
-            label: Text('Smart Add', style: TextStyle(color: colors.primary)),
+            icon: Icon(FluentIcons.sparkle_24_regular, color: colors.primaryDark),
+            tooltip: 'Smart add',
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(color: colors.surface, border: Border(top: BorderSide(color: colors.border))),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 54,
+            child: FilledButton(
+              onPressed: _isSaving ? null : _saveTransaction,
+              style: FilledButton.styleFrom(
+                backgroundColor: actionColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              child: _isSaving
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.4))
+                  : ListenableBuilder(
+                      listenable: _amountController,
+                      builder: (context, _) {
+                        final amount = double.tryParse(_amountController.text) ?? 0;
+                        const style = TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white);
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text('Save $kindLabel', style: style),
+                            if (amount > 0) ...[
+                              const SizedBox(width: 8),
+                              Flexible(child: MoneyText(amount, style: style, currencyColor: Colors.white70)),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+            ),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [
+          AppSegmented<String>(
+            segments: const [
+              AppSegment('expense', 'Expense'),
+              AppSegment('income', 'Income'),
+              AppSegment('transfer', 'Transfer'),
+            ],
+            selected: _selectedAction.type,
+            selectedColor: actionColor,
+            onChanged: (kind) {
+              if (kind == _selectedAction.type) return;
+              final id = switch (kind) { 'income' => 'normal_income', 'transfer' => 'normal_transfer', _ => 'normal_expense' };
+              final action = MoneyActionConfig.getActionById(id);
+              if (action != null) _changeAction(action);
+            },
+          ),
+          const SizedBox(height: 24),
+
+          AmountInput(
+            controller: _amountController,
+            color: actionColor,
+            textAlign: TextAlign.center,
+            tone: _selectedAction.type == 'expense' ? MoneyTone.expense : MoneyTone.income,
+          ),
+          const SizedBox(height: 14),
+          QuickAmountButtons(amounts: const [50, 100, 200, 500], onAmountSelected: _addQuickAmount),
+          const SizedBox(height: 24),
+
+          AppSelectField(
+            label: 'Type',
+            icon: _selectedAction.icon,
+            iconColor: actionColor,
+            value: _selectedAction.title,
+            onTap: _pickAction,
+          ),
+          gap,
+
+          if (_selectedAction.requiresCategory) ...[
+            CategoryPickerField(
+              type: _selectedAction.type == 'income' ? 'income' : 'expense',
+              selectedCategoryId: _categoryId,
+              onChanged: (val) => setState(() => _categoryId = val),
+            ),
+            gap,
+          ],
+
+          if (_selectedAction.id == 'trading_deposit') ...[
+            AccountPickerField(
+              label: 'From account',
+              selectedAccountId: _accountId,
+              onChanged: (val) => setState(() => _accountId = val),
+              excludeType: 'trading',
+            ),
+            gap,
+            AccountPickerField(
+              label: 'Trading account',
+              selectedAccountId: _toAccountId,
+              onChanged: (val) => setState(() => _toAccountId = val),
+              filterByType: 'trading',
+            ),
+            gap,
+          ] else if (_selectedAction.id == 'trading_withdrawal') ...[
+            AccountPickerField(
+              label: 'Trading account',
+              selectedAccountId: _accountId,
+              onChanged: (val) => setState(() => _accountId = val),
+              filterByType: 'trading',
+            ),
+            gap,
+            AccountPickerField(
+              label: 'To account',
+              selectedAccountId: _toAccountId,
+              onChanged: (val) => setState(() => _toAccountId = val),
+              excludeType: 'trading',
+            ),
+            gap,
+          ] else if (_selectedAction.requiresTradingAccount) ...[
+            // Trading profit, loss and charges change the trading account.
+            AccountPickerField(
+              label: 'Trading account',
+              selectedAccountId: _accountId,
+              onChanged: (val) => setState(() => _accountId = val),
+              filterByType: 'trading',
+            ),
+            gap,
+          ] else ...[
+            AccountPickerField(
+              label: _selectedAction.requiresToAccount ? 'From account' : 'Account',
+              selectedAccountId: _accountId,
+              onChanged: (val) => setState(() => _accountId = val),
+              excludeType: 'trading',
+            ),
+            gap,
+            if (_selectedAction.requiresToAccount) ...[
+              AccountPickerField(
+                label: 'To account',
+                selectedAccountId: _toAccountId,
+                onChanged: (val) => setState(() => _toAccountId = val),
+                excludeType: 'trading',
+              ),
+              gap,
+            ],
+          ],
+
+          if (_selectedAction.requiresCategory || _selectedAction.id == 'purchase') ...[
+            LifeAreaPickerField(
+              selectedLifeAreaId: _lifeArea,
+              onChanged: (val) => setState(() => _lifeArea = val),
+            ),
+            const SizedBox(height: 18),
+            AppDropdownField<String>(
+              key: ValueKey('_needWantType-$_needWantType'), // re-key: initialValue is read once
+              initialValue: _needWantType,
+              decoration: const InputDecoration(labelText: 'Need or want?'),
+              items: ['Need', 'Want', 'Waste', 'Growth'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+              onChanged: (val) => setState(() => _needWantType = val),
+            ),
+            const SizedBox(height: 16),
+            AppDropdownField<String>(
+              key: ValueKey('_spendingNature-$_spendingNature'), // re-key: initialValue is read once
+              initialValue: _spendingNature,
+              decoration: const InputDecoration(labelText: 'Spending'),
+              items: ['Fixed', 'Variable'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+              onChanged: (val) => setState(() => _spendingNature = val),
+            ),
+            const SizedBox(height: 18),
+          ],
+
+          if (_selectedAction.id == 'purchase') ...[
+            TextFormField(
+              controller: _itemNameController,
+              decoration: const InputDecoration(labelText: 'Item name', prefixIcon: Icon(FluentIcons.tag_24_regular)),
+            ),
+            gap,
+            TextFormField(
+              controller: _shopController,
+              decoration: const InputDecoration(labelText: 'Shop or merchant', prefixIcon: Icon(FluentIcons.building_shop_24_regular)),
+            ),
+            gap,
+          ],
+
+          // Linked records
+          if (_selectedAction.requiresInvestment) ...[
+            InvestmentPickerField(selectedInvestmentId: _linkedInvestmentId, onChanged: (val) => setState(() => _linkedInvestmentId = val)),
+            gap,
+          ],
+          if (_selectedAction.requiresTravel) ...[
+            TravelPickerField(selectedTravelId: _linkedTravelId, onChanged: (val) => setState(() => _linkedTravelId = val)),
+            gap,
+          ],
+          if (_selectedAction.requiresClient) ...[
+            ClientPickerField(selectedClientId: _linkedClientId, onChanged: (val) => setState(() => _linkedClientId = val)),
+            gap,
+          ],
+          if (_selectedAction.requiresProject) ...[
+            ProjectPickerField(clientId: _linkedClientId, selectedProjectId: _linkedProjectId, onChanged: (val) => setState(() => _linkedProjectId = val)),
+            gap,
+          ],
+          if (_selectedAction.requiresBill) ...[
+            BillPickerField(selectedBillId: _linkedBillId, onChanged: (val) => setState(() => _linkedBillId = val)),
+            gap,
+          ],
+          if (_selectedAction.requiresSubscription) ...[
+            SubscriptionPickerField(selectedSubscriptionId: _linkedSubscriptionId, onChanged: (val) => setState(() => _linkedSubscriptionId = val)),
+            gap,
+          ],
+          if (_selectedAction.requiresGoal) ...[
+            GoalPickerField(selectedGoalId: _linkedGoalId, onChanged: (val) => setState(() => _linkedGoalId = val)),
+            gap,
+          ],
+          if (_selectedAction.requiresPendingPayment) ...[
+            PendingPaymentPickerField(selectedPendingPaymentId: _linkedPendingPaymentId, onChanged: (val) => setState(() => _linkedPendingPaymentId = val)),
+            gap,
+          ],
+
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 8, bottom: 8),
+            child: Text('When', style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _dayChip('Today', today),
+              _dayChip('Yesterday', yesterday),
+              ActionChip(
+                avatar: Icon(FluentIcons.calendar_24_regular, size: 18, color: otherDay ? Colors.white : colors.textPrimary),
+                label: Text(otherDay ? DateFormat('d MMM yyyy').format(_selectedDate) : 'Pick date'),
+                onPressed: _pickDate,
+                backgroundColor: otherDay ? colors.primary : colors.surface,
+                labelStyle: TextStyle(color: otherDay ? Colors.white : colors.textPrimary, fontWeight: FontWeight.w700),
+                side: BorderSide(color: otherDay ? colors.primary : colors.border),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          TextFormField(
+            controller: _titleController,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Title (optional)', prefixIcon: Icon(FluentIcons.text_font_24_regular)),
+          ),
+          if (_currentSuggestion != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(FluentIcons.sparkle_24_filled, color: colors.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'MoneyPilot suggests: ${_currentSuggestion!.reason}',
+                          style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Suggested: '
+                    '${_currentSuggestion!.categoryName != null ? '${_currentSuggestion!.categoryName}, ' : ''}'
+                    '${_currentSuggestion!.lifeArea != null ? '${_currentSuggestion!.lifeArea}, ' : ''}'
+                    '${_currentSuggestion!.needWantType != null ? '${_currentSuggestion!.needWantType}, ' : ''}'
+                    '${_currentSuggestion!.moneyAction != null ? 'Action, ' : ''}'
+                    '${_currentSuggestion!.accountId != null ? 'Account, ' : ''}'
+                    '${_currentSuggestion!.receivedFromName != null ? 'From ${_currentSuggestion!.receivedFromName}, ' : ''}'
+                    '${_currentSuggestion!.paidToName != null ? 'To ${_currentSuggestion!.paidToName}, ' : ''}'
+                    .replaceAll(RegExp(r', $'), ''),
+                    style: TextStyle(color: colors.textSecondary, fontSize: 13),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => setState(() => _currentSuggestion = null),
+                        child: Text('Ignore', style: TextStyle(color: colors.textSecondary)),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(onPressed: _applySuggestion, child: const Text('Apply')),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          gap,
+          TextFormField(
+            controller: _noteController,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Note (optional)', prefixIcon: Icon(FluentIcons.text_description_24_regular)),
+            maxLines: 3,
+            minLines: 1,
           ),
         ],
-        centerTitle: true,
-        backgroundColor: colors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Action Picker
-            InkWell(
-              onTap: () async {
-                final selected = await showModalBottomSheet<MoneyActionConfig>(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => MoneyActionBottomSheet(initialSelectionId: _selectedAction.id),
-                );
-                if (selected != null && selected.id != _selectedAction.id) {
-                  final accounts = await ref.read(accountsProvider.future);
-                  bool isTrading(String? id) =>
-                      accounts.any((a) => a.id == id && a.type.toLowerCase() == 'trading');
-                  if (selected.requiresTradingAccount) {
-                    final hasTrading = accounts.any((a) => a.type.toLowerCase() == 'trading');
-                    if (!hasTrading) {
-                      if (!context.mounted) return;
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('No Trading Account found'),
-                          content: const Text('Create a Trading Account first to record trading deposits, withdrawals, profit, loss, or charges.'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Cancel'),
-                            ),
-                            FilledButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                context.push('/accounts/add?type=trading');
-                              },
-                              child: const Text('Create Trading Account'),
-                            ),
-                          ],
-                        ),
-                      );
-                      return; // Do not switch to trading action
-                    }
-                  }
-                  if (!mounted) return;
-                  setState(() {
-                    _selectedAction = selected;
-                    _categoryId = null;
-                    // Drop an account the new action's picker would not offer
-                    // (a bank account for Trading Profit, say).
-                    if (_accountId != null && isTrading(_accountId) != _pickerFromIsTrading(selected)) {
-                      _accountId = null;
-                    }
-                    if (_toAccountId != null && isTrading(_toAccountId) != _pickerToIsTrading(selected)) {
-                      _toAccountId = null;
-                    }
-                    if (_selectedAction.requiresTravel) _lifeArea = 'Travel';
-                    if (_selectedAction.requiresClient) _lifeArea = 'Business';
-                  });
-                }
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'What are you adding?',
-                  prefixIcon: Icon(_selectedAction.icon, color: colors.textSecondary),
-                  suffixIcon: Icon(FluentIcons.chevron_down_24_regular, color: colors.textSecondary),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-                ),
-                child: Text(
-                  _selectedAction.title,
-                  style: TextStyle(color: colors.textPrimary, fontSize: 16, fontWeight: FontWeight.w500),
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            
-            // Amount Input
-            AmountInput(
-              controller: _amountController,
-              color: actionColor.withValues(alpha: 0.8), // A bit softer to match screenshot style
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            
-            // Quick Amounts
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [50, 100, 200, 500].map((val) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OutlinedButton(
-                    onPressed: () {
-                      final current = double.tryParse(_amountController.text) ?? 0.0;
-                      final total = current + val;
-                      // Keep cents typed before (12.50 + 100 = 112.50).
-                      _amountController.text = total == total.roundToDouble()
-                          ? total.toStringAsFixed(0)
-                          : total.toStringAsFixed(2);
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: actionColor,
-                      side: BorderSide(color: actionColor.withValues(alpha: 0.5)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    ),
-                    child: Text('+${CurrencyFormatter.symbol}$val'),
-                  ),
-                )).toList(),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // Dynamic Form Fields
-            if (_selectedAction.requiresCategory) ...[
-              CategoryPickerField(
-                type: _selectedAction.type == 'income' ? 'income' : 'expense',
-                selectedCategoryId: _categoryId,
-                onChanged: (val) => setState(() => _categoryId = val),
-              ),
-              const SizedBox(height: 16),
-            ],
-            
-            if (_selectedAction.id == 'trading_deposit') ...[
-              AccountPickerField(
-                label: 'From Account',
-                selectedAccountId: _accountId,
-                onChanged: (val) => setState(() => _accountId = val),
-                excludeType: 'trading',
-              ),
-              const SizedBox(height: 16),
-              AccountPickerField(
-                label: 'Trading Account',
-                selectedAccountId: _toAccountId,
-                onChanged: (val) => setState(() => _toAccountId = val),
-                filterByType: 'trading',
-              ),
-              const SizedBox(height: 16),
-            ] else if (_selectedAction.id == 'trading_withdrawal') ...[
-              AccountPickerField(
-                label: 'Trading Account',
-                selectedAccountId: _accountId,
-                onChanged: (val) => setState(() => _accountId = val),
-                filterByType: 'trading',
-              ),
-              const SizedBox(height: 16),
-              AccountPickerField(
-                label: 'To Account',
-                selectedAccountId: _toAccountId,
-                onChanged: (val) => setState(() => _toAccountId = val),
-                excludeType: 'trading',
-              ),
-              const SizedBox(height: 16),
-            ] else if (_selectedAction.requiresTradingAccount) ...[
-              // Trading profit, loss and charges change the trading account.
-              AccountPickerField(
-                label: 'Trading Account',
-                selectedAccountId: _accountId,
-                onChanged: (val) => setState(() => _accountId = val),
-                filterByType: 'trading',
-              ),
-              const SizedBox(height: 16),
-            ] else ...[
-              AccountPickerField(
-                label: _selectedAction.requiresToAccount ? 'From Account' : 'Account',
-                selectedAccountId: _accountId,
-                onChanged: (val) => setState(() => _accountId = val),
-                excludeType: 'trading',
-              ),
-              const SizedBox(height: 16),
-              
-              if (_selectedAction.requiresToAccount) ...[
-                AccountPickerField(
-                  label: 'To Account',
-                  selectedAccountId: _toAccountId,
-                  onChanged: (val) => setState(() => _toAccountId = val),
-                  excludeType: 'trading',
-                ),
-                const SizedBox(height: 16),
-              ],
-            ],
-
-            if (_selectedAction.requiresCategory || _selectedAction.id == 'purchase') ...[
-              LifeAreaPickerField(
-                selectedLifeAreaId: _lifeArea,
-                onChanged: (val) => setState(() => _lifeArea = val),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: ValueKey('_needWantType-$_needWantType'), // re-key: initialValue is read once
-                initialValue: _needWantType,
-                decoration: InputDecoration(labelText: 'Need / Want', prefixIcon: Icon(FluentIcons.heart_24_regular, color: colors.textSecondary), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border))),
-                items: ['Need', 'Want', 'Waste', 'Growth'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-                onChanged: (val) => setState(() => _needWantType = val),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: ValueKey('_spendingNature-$_spendingNature'), // re-key: initialValue is read once
-                initialValue: _spendingNature,
-                decoration: InputDecoration(labelText: 'Spending Nature', prefixIcon: Icon(FluentIcons.money_24_regular, color: colors.textSecondary), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border))),
-                items: ['Fixed', 'Variable'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-                onChanged: (val) => setState(() => _spendingNature = val),
-              ),
-              const SizedBox(height: 16),
-            ],
-            
-            if (_selectedAction.id == 'purchase') ...[
-              TextFormField(
-                controller: _itemNameController,
-                decoration: InputDecoration(labelText: 'Item Name', prefixIcon: Icon(FluentIcons.tag_24_regular, color: colors.textSecondary), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border))),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _shopController,
-                decoration: InputDecoration(labelText: 'Shop / Merchant', prefixIcon: Icon(FluentIcons.building_shop_24_regular, color: colors.textSecondary), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border))),
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            // Linked Context Form Fields
-            if (_selectedAction.requiresInvestment) ...[
-              InvestmentPickerField(selectedInvestmentId: _linkedInvestmentId, onChanged: (val) => setState(() => _linkedInvestmentId = val)),
-              const SizedBox(height: 16),
-            ],
-            if (_selectedAction.requiresTravel) ...[
-              TravelPickerField(selectedTravelId: _linkedTravelId, onChanged: (val) => setState(() => _linkedTravelId = val)),
-              const SizedBox(height: 16),
-            ],
-            if (_selectedAction.requiresClient) ...[
-              ClientPickerField(selectedClientId: _linkedClientId, onChanged: (val) => setState(() => _linkedClientId = val)),
-              const SizedBox(height: 16),
-            ],
-            if (_selectedAction.requiresProject) ...[
-              ProjectPickerField(clientId: _linkedClientId, selectedProjectId: _linkedProjectId, onChanged: (val) => setState(() => _linkedProjectId = val)),
-              const SizedBox(height: 16),
-            ],
-            if (_selectedAction.requiresBill) ...[
-              BillPickerField(selectedBillId: _linkedBillId, onChanged: (val) => setState(() => _linkedBillId = val)),
-              const SizedBox(height: 16),
-            ],
-            if (_selectedAction.requiresSubscription) ...[
-              SubscriptionPickerField(selectedSubscriptionId: _linkedSubscriptionId, onChanged: (val) => setState(() => _linkedSubscriptionId = val)),
-              const SizedBox(height: 16),
-            ],
-            if (_selectedAction.requiresGoal) ...[
-              GoalPickerField(selectedGoalId: _linkedGoalId, onChanged: (val) => setState(() => _linkedGoalId = val)),
-              const SizedBox(height: 16),
-            ],
-            if (_selectedAction.requiresPendingPayment) ...[
-              PendingPaymentPickerField(selectedPendingPaymentId: _linkedPendingPaymentId, onChanged: (val) => setState(() => _linkedPendingPaymentId = val)),
-              const SizedBox(height: 16),
-            ],
-
-            InkWell(
-              onTap: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: _selectedDate,
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2100),
-                );
-                if (date != null) setState(() => _selectedDate = date);
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Date',
-                  prefixIcon: Icon(FluentIcons.calendar_24_regular, color: colors.textSecondary),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-                ),
-                child: Text('${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}'),
-              ),
-            ),
-            const SizedBox(height: 16),
-            
-            TextFormField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                labelText: 'Title',
-                prefixIcon: Icon(FluentIcons.text_font_24_regular, color: colors.textSecondary),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-              ),
-            ),
-            if (_currentSuggestion != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: context.appColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: context.appColors.primary.withValues(alpha: 0.3)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.auto_awesome, color: context.appColors.primary, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'MoneyPilot suggests: ${_currentSuggestion!.reason}',
-                            style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Suggested: '
-                      '${_currentSuggestion!.categoryName != null ? '${_currentSuggestion!.categoryName}, ' : ''}'
-                      '${_currentSuggestion!.lifeArea != null ? '${_currentSuggestion!.lifeArea}, ' : ''}'
-                      '${_currentSuggestion!.needWantType != null ? '${_currentSuggestion!.needWantType}, ' : ''}'
-                      '${_currentSuggestion!.moneyAction != null ? 'Action, ' : ''}'
-                      '${_currentSuggestion!.accountId != null ? 'Account, ' : ''}'
-                      '${_currentSuggestion!.receivedFromName != null ? 'From ${_currentSuggestion!.receivedFromName}, ' : ''}'
-                      '${_currentSuggestion!.paidToName != null ? 'To ${_currentSuggestion!.paidToName}, ' : ''}'
-                      .replaceAll(RegExp(r', $'), ''),
-                      style: TextStyle(color: context.appColors.textSecondary, fontSize: 13),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => setState(() => _currentSuggestion = null),
-                          child: Text('Ignore', style: TextStyle(color: context.appColors.textSecondary)),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: _applySuggestion,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: context.appColors.primary,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            minimumSize: Size.zero,
-                          ),
-                          child: const Text('Apply', style: TextStyle(color: Colors.white)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            
-            TextFormField(
-              controller: _noteController,
-              decoration: InputDecoration(
-                labelText: 'Note (Optional)',
-                prefixIcon: Icon(FluentIcons.text_description_24_regular, color: colors.textSecondary),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-              ),
-              maxLines: 2,
-              minLines: 1,
-            ),
-            
-            const SizedBox(height: 32),
-            SizedBox(
-              height: 56,
-              child: ElevatedButton(
-                onPressed: _isSaving ? null : _saveTransaction,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: actionColor,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  elevation: 0,
-                ),
-                child: _isSaving
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Save Transaction', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
       ),
     );
   }

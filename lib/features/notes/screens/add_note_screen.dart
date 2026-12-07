@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../providers/notes_provider.dart';
 import '../../../core/theme/app_colors_extension.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddNoteScreen extends ConsumerStatefulWidget {
   final String? noteId; // If provided, we are editing
@@ -218,7 +219,7 @@ class _AddNoteScreenState extends ConsumerState<AddNoteScreen> {
             Row(
               children: [
                 Expanded(
-                  child: DropdownButtonFormField<String>(
+                  child: AppDropdownField<String>(
                     value: _type,
                     dropdownColor: colors.surface,
                     isExpanded: true,
@@ -234,7 +235,7 @@ class _AddNoteScreenState extends ConsumerState<AddNoteScreen> {
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: DropdownButtonFormField<String>(
+                  child: AppDropdownField<String>(
                     value: _priority,
                     dropdownColor: colors.surface,
                     isExpanded: true,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../providers/pending_payments_provider.dart';
 import '../../../data/models/pending_payment_model.dart';
+import '../../../core/widgets/money_text.dart';
 
 class PendingPaymentsScreen extends ConsumerStatefulWidget {
   const PendingPaymentsScreen({super.key});
@@ -43,7 +45,7 @@ class _PendingPaymentsScreenState extends ConsumerState<PendingPaymentsScreen> {
       body: pendingAsync.when(
         skipLoadingOnReload: true,
         data: (payments) => _buildBody(context, payments),
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, stack) => _buildError(context, err.toString()),
       ),
     );
@@ -267,8 +269,7 @@ class _PendingPaymentsScreenState extends ConsumerState<PendingPaymentsScreen> {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              CurrencyFormatter.format(amount),
+            child: MoneyText(amount,
               style: TextStyle(color: context.appColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
@@ -368,8 +369,7 @@ class _PendingPaymentsScreenState extends ConsumerState<PendingPaymentsScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      CurrencyFormatter.format(payment.amount),
+                    MoneyText(payment.amount,
                       style: TextStyle(
                         color: isPartial || isSettled ? context.appColors.textSecondary : color, 
                         fontWeight: FontWeight.w800, 

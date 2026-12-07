@@ -20,6 +20,7 @@ import '../../dashboard/providers/dashboard_provider.dart';
 import '../../analytics/providers/analytics_provider.dart';
 import '../../forecast/providers/forecast_provider.dart';
 import '../../calendar/providers/spending_calendar_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddPeopleMoneyScreen extends ConsumerStatefulWidget {
   const AddPeopleMoneyScreen({super.key});
@@ -233,7 +234,7 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
               ),
               const SizedBox(height: 16),
               
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 initialValue: _relationship,
                 decoration: InputDecoration(
                   labelText: 'Relationship',
@@ -267,7 +268,7 @@ class _AddPeopleMoneyScreenState extends ConsumerState<AddPeopleMoneyScreen> {
               ),
               const SizedBox(height: 24),
               
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 initialValue: _moneyNature,
                 decoration: InputDecoration(
                   labelText: 'Money Type',

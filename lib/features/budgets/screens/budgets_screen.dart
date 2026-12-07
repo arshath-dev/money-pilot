@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../providers/budgets_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class BudgetsScreen extends ConsumerWidget {
   const BudgetsScreen({super.key});
@@ -85,8 +86,7 @@ class BudgetsScreen extends ConsumerWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            CurrencyFormatter.format(budget.limitAmount),
+                          MoneyText(budget.limitAmount,
                             style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
                           ),
                           const SizedBox(height: 4),
@@ -115,7 +115,7 @@ class BudgetsScreen extends ConsumerWidget {
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => Center(child: Text('Error: $err')),
       ),
     );

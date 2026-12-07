@@ -20,7 +20,7 @@ class AppColors {
 
   // Text Colors
   static const Color textPrimary = Color(0xFF101828); 
-  static const Color textSecondary = Color(0xFF6B7A88); 
+  static const Color textSecondary = Color(0xFF5B6876); 
   static const Color textDisabled = Color(0xFF94A3B8);
 
   // Borders & Dividers

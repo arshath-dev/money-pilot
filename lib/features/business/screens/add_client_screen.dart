@@ -9,6 +9,7 @@ import 'package:finance_manager/data/models/client_model.dart';
 import 'package:finance_manager/data/repositories/providers.dart';
 import 'package:finance_manager/features/business/providers/clients_provider.dart';
 import 'package:finance_manager/features/business/providers/business_analytics_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddClientScreen extends ConsumerStatefulWidget {
   final String? clientId;
@@ -172,7 +173,7 @@ class _AddClientScreenState extends ConsumerState<AddClientScreen> {
                       colors: colors,
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
+                    AppDropdownField<String>(
                       initialValue: _status,
                       dropdownColor: colors.surface,
                       style: TextStyle(color: colors.textPrimary),

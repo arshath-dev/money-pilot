@@ -5,9 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../../../data/models/account_model.dart';
 import '../providers/trading_provider.dart';
+import '../../../core/widgets/app_ui.dart';
+import '../../../core/widgets/money_text.dart';
 
 class TradingScreen extends ConsumerWidget {
   const TradingScreen({super.key});
@@ -29,10 +30,8 @@ class TradingScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        title: Text('Trading', style: TextStyle(color: colors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600)),
-        centerTitle: true,
+        title: const Text('Trading'),
         backgroundColor: colors.background,
-        elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddRecordSheet(context, ref, accountsAsync.valueOrNull ?? const []),
@@ -57,34 +56,22 @@ class TradingScreen extends ConsumerWidget {
           ),
           
           // 4. Trading Accounts Title
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-              child: Text(
-                'Trading Accounts',
-                style: TextStyle(color: colors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600),
-              ),
-            ),
+          const SliverToBoxAdapter(
+            child: SectionHeader(title: 'Trading accounts', padding: EdgeInsets.fromLTRB(20, 18, 20, 10)),
           ),
 
           // 5. Trading Accounts List
           _buildAccountsList(context, accountsAsync, colors),
           
           // 6. Trading Records Title
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-              child: Text(
-                'Trading Records',
-                style: TextStyle(color: colors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600),
-              ),
-            ),
+          const SliverToBoxAdapter(
+            child: SectionHeader(title: 'Records', padding: EdgeInsets.fromLTRB(20, 24, 20, 10)),
           ),
           
           // 7. Trading Records List
           _buildTransactionsList(context, transactionsAsync, colors),
           
-          const SliverToBoxAdapter(child: SizedBox(height: 80)), // Bottom padding
+          const SliverToBoxAdapter(child: SizedBox(height: 96)), // Room for the add button
         ],
       ),
     );
@@ -164,98 +151,75 @@ class TradingScreen extends ConsumerWidget {
   Widget _buildTimeFilters(BuildContext context, WidgetRef ref, TradingTimeRange currentRange, dynamic colors) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
       child: Row(
         children: TradingTimeRange.values.map((range) {
           final isSelected = currentRange == range;
-          String label = '';
-          switch (range) {
-            case TradingTimeRange.today: label = 'Today'; break;
-            case TradingTimeRange.thisWeek: label = 'This Week'; break;
-            case TradingTimeRange.thisMonth: label = 'This Month'; break;
-            case TradingTimeRange.lastMonth: label = 'Last Month'; break;
-            case TradingTimeRange.custom: label = 'Custom'; break;
-            case TradingTimeRange.allTime: label = 'All Time'; break;
-          }
-          
-          // If custom is selected, try to show the actual date string
+          String label = switch (range) {
+            TradingTimeRange.today => 'Today',
+            TradingTimeRange.thisWeek => 'This week',
+            TradingTimeRange.thisMonth => 'This month',
+            TradingTimeRange.lastMonth => 'Last month',
+            TradingTimeRange.custom => 'Pick dates',
+            TradingTimeRange.allTime => 'All time',
+          };
+
+          // When custom is chosen, show its dates.
           if (range == TradingTimeRange.custom && isSelected) {
             final customRange = ref.read(tradingCustomRangeProvider);
             if (customRange != null) {
-              final DateFormat format = DateFormat('MMM d');
-              label = '${format.format(customRange.start)} - ${format.format(customRange.end)}';
+              final DateFormat format = DateFormat('d MMM');
+              label = '${format.format(customRange.start)} – ${format.format(customRange.end)}';
             }
           }
 
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: ChoiceChip(
-              label: Text(label, style: TextStyle(color: isSelected ? Colors.white : colors.textSecondary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+              label: Text(label),
               selected: isSelected,
+              showCheckmark: false,
               onSelected: (selected) async {
-                if (selected) {
-                  if (range == TradingTimeRange.custom) {
-                    final custom = await showDateRangePicker(
-                      context: context,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                      builder: (context, child) {
-                        return Theme(
-                          data: Theme.of(context).copyWith(
-                            colorScheme: ColorScheme.dark(
-                              primary: colors.primary,
-                              onPrimary: context.appColors.textPrimary,
-                              surface: colors.surface,
-                              onSurface: colors.textPrimary,
-                            ),
-                          ),
-                          child: child!,
-                        );
-                      },
-                    );
-                    if (custom != null) {
-                      ref.read(tradingCustomRangeProvider.notifier).state = custom;
-                      ref.read(tradingTimeRangeProvider.notifier).state = range;
-                    }
-                  } else {
+                if (range == TradingTimeRange.custom) {
+                  final custom = await showDateRangePicker(
+                    context: context,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                    initialDateRange: ref.read(tradingCustomRangeProvider),
+                  );
+                  if (custom != null) {
+                    ref.read(tradingCustomRangeProvider.notifier).state = custom;
                     ref.read(tradingTimeRangeProvider.notifier).state = range;
                   }
+                } else if (selected) {
+                  ref.read(tradingTimeRangeProvider.notifier).state = range;
                 }
               },
-              backgroundColor: colors.surface,
-              selectedColor: colors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide.none),
-              showCheckmark: false,
             ),
           );
         }).toList(),
       ),
     );
   }
-  
+
   Widget _buildActionFilters(BuildContext context, WidgetRef ref, TradingActionFilter currentFilter, dynamic colors) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Row(
         children: TradingActionFilter.values.map((filter) {
-          final isSelected = currentFilter == filter;
-          String label = filter.name[0].toUpperCase() + filter.name.substring(1);
-          
+          final label = filter.name[0].toUpperCase() + filter.name.substring(1);
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: ChoiceChip(
-              label: Text(label, style: TextStyle(color: isSelected ? Colors.white : colors.textSecondary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-              selected: isSelected,
+              label: Text(label),
+              selected: currentFilter == filter,
+              showCheckmark: false,
               onSelected: (selected) {
                 if (selected) {
                   ref.read(tradingActionFilterProvider.notifier).state = filter;
                 }
               },
-              backgroundColor: colors.surface,
-              selectedColor: colors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide.none),
-              showCheckmark: false,
             ),
           );
         }).toList(),
@@ -264,56 +228,45 @@ class TradingScreen extends ConsumerWidget {
   }
 
   Widget _buildMetricsDashboard(BuildContext context, AsyncValue<double> capitalAsync, AsyncValue<TradingMetricsModel> metricsAsync, dynamic colors) {
+    final AppColorsExtension c = colors;
+    Widget pair(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(child: _buildSimpleMetricCard(context, 'Trading Capital', capitalAsync, FluentIcons.wallet_24_regular, colors.primary, colors)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: metricsAsync.when(
-                  skipLoadingOnReload: true,
-                  data: (m) => _buildSimpleMetricCardStatic(context, 'Net P&L', m.netPnl, FluentIcons.arrow_trending_lines_24_regular, m.netPnl >= 0 ? colors.income : colors.expense, colors),
-                  loading: () => _buildLoadingCard(colors),
-                  error: (_, __) => _buildErrorCard(colors),
-                ),
-              ),
-            ],
+          pair(
+            _buildSimpleMetricCard(context, 'Trading capital', capitalAsync, FluentIcons.wallet_24_regular, c.primary, colors),
+            metricsAsync.when(
+              skipLoadingOnReload: true,
+              data: (m) => _buildSimpleMetricCardStatic(context, 'Net P&L', m.netPnl, FluentIcons.arrow_trending_lines_24_regular,
+                  m.netPnl >= 0 ? c.income : c.expense, colors),
+              loading: () => _buildLoadingCard(colors),
+              error: (_, __) => _buildErrorCard(colors),
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           metricsAsync.when(
             skipLoadingOnReload: true,
             data: (m) => Column(
               children: [
-                Row(
-                  children: [
-                    Expanded(child: _buildSmallMetricCard(context, 'Deposited', m.totalDeposited, FluentIcons.arrow_download_24_regular, colors.primary, colors)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _buildSmallMetricCard(context, 'Withdrawn', m.totalWithdrawn, FluentIcons.arrow_upload_24_regular, colors.expense, colors)),
-                  ],
+                pair(
+                  _buildSmallMetricCard(context, 'Deposited', m.totalDeposited, FluentIcons.arrow_download_24_regular, c.primary, colors),
+                  _buildSmallMetricCard(context, 'Withdrawn', m.totalWithdrawn, FluentIcons.arrow_upload_24_regular, c.expense, colors),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: _buildSmallMetricCard(context, 'Profit', m.totalProfit, FluentIcons.arrow_up_24_regular, colors.income, colors)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _buildSmallMetricCard(context, 'Loss', m.totalLoss, FluentIcons.arrow_down_24_regular, colors.expense, colors)),
-                  ],
+                const SizedBox(height: 10),
+                pair(
+                  _buildSmallMetricCard(context, 'Profit', m.totalProfit, FluentIcons.arrow_up_right_24_regular, c.income, colors),
+                  _buildSmallMetricCard(context, 'Loss', m.totalLoss, FluentIcons.arrow_down_right_24_regular, c.expense, colors),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: _buildSmallMetricCard(context, 'Charges', m.totalCharges, FluentIcons.receipt_24_regular, colors.textSecondary, colors)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _buildReturnCard(context, m, colors)),
-                  ],
+                const SizedBox(height: 10),
+                pair(
+                  _buildSmallMetricCard(context, 'Charges', m.totalCharges, FluentIcons.receipt_24_regular, Colors.blueGrey, colors),
+                  _buildReturnCard(context, m, colors),
                 ),
               ],
             ),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => const Center(child: Text('Error loading metrics')),
+            loading: () => const SkeletonList(rows: 3),
+            error: (_, __) => const Center(child: Text('Could not load trading figures')),
           ),
         ],
       ),
@@ -329,69 +282,63 @@ class TradingScreen extends ConsumerWidget {
     );
   }
 
+  /// One of the two headline figures: a tinted card with a larger amount.
   Widget _buildSimpleMetricCardStatic(BuildContext context, String title, double val, IconData icon, Color color, dynamic colors) {
+    final AppColorsExtension c = colors;
     final prefix = val < 0 ? '-' : '';
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      radius: 18,
+      color: Color.alphaBlend(color.withValues(alpha: 0.07), c.surface),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 20, color: color),
+              IconTile(icon: icon, color: color, size: 32, iconSize: 17),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13),
+                  style: TextStyle(color: c.textSecondary, fontWeight: FontWeight.w700, fontSize: 12.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            '$prefix${CurrencyFormatter.format(val.abs())}',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          const SizedBox(height: 10),
+          MoneyText(
+            val.abs(),
+            sign: prefix,
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
           ),
         ],
       ),
     );
   }
-  
+
   Widget _buildSmallMetricCard(BuildContext context, String title, double val, IconData icon, Color color, dynamic colors) {
-    return Container(
+    final AppColorsExtension c = colors;
+    return AppCard(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      radius: 16,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            CurrencyFormatter.format(val),
-            style: TextStyle(color: colors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          IconTile(icon: icon, color: color, size: 34, iconSize: 17),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(color: c.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                MoneyText(val, style: TextStyle(color: c.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+              ],
+            ),
           ),
         ],
       ),
@@ -399,222 +346,154 @@ class TradingScreen extends ConsumerWidget {
   }
 
   Widget _buildReturnCard(BuildContext context, TradingMetricsModel m, dynamic colors) {
+    final AppColorsExtension c = colors;
     final val = m.periodReturnPercentage;
-    final color = val >= 0 ? colors.income : colors.expense;
+    final color = val >= 0 ? c.income : c.expense;
     final prefix = val > 0 ? '+' : '';
-    
-    return Container(
+
+    return AppCard(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      radius: 16,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(FluentIcons.data_trending_24_regular, size: 16, color: color),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(m.usedFallbackPeriodReturn ? 'Return (On Dep)' : 'Return %', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '$prefix${val.toStringAsFixed(2)}%',
-            style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          IconTile(icon: FluentIcons.data_trending_24_regular, color: color, size: 34, iconSize: 17),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(m.usedFallbackPeriodReturn ? 'Return on deposits' : 'Return',
+                    style: TextStyle(color: c.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(
+                  '$prefix${val.toStringAsFixed(2)}%',
+                  style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildLoadingCard(dynamic colors) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16)),
-      height: 80,
-      alignment: Alignment.center,
-      child: const CircularProgressIndicator(),
-    );
-  }
+  Widget _buildLoadingCard(dynamic colors) => const SkeletonBox(height: 92, radius: 18);
 
   Widget _buildErrorCard(dynamic colors) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16)),
-      height: 80,
-      alignment: Alignment.center,
-      child: Text('Error', style: TextStyle(color: colors.expense)),
+    final AppColorsExtension c = colors;
+    return AppCard(
+      radius: 18,
+      child: SizedBox(height: 60, child: Center(child: Text('Could not load', style: TextStyle(color: c.expense)))),
     );
   }
 
   Widget _buildAccountsList(BuildContext context, AsyncValue<List<AccountModel>> accountsAsync, dynamic colors) {
+    final AppColorsExtension c = colors;
     return accountsAsync.when(
       skipLoadingOnReload: true,
       data: (accounts) {
         if (accounts.isEmpty) {
-          return SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                children: [
-                  Text(
-                    'No trading accounts yet.',
-                    style: TextStyle(color: colors.textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => context.push('/accounts/add?type=trading'),
-                    icon: const Icon(FluentIcons.add_24_regular),
-                    label: const Text('Add trading account'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-        
-        return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final account = accounts[index];
-                return Card(
-                  color: colors.surface,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    onTap: () => context.push('/accounts/${account.id}'),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: colors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
-                      child: Icon(FluentIcons.wallet_24_regular, color: colors.primary),
-                    ),
-                    title: Text(account.name, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(account.type.toUpperCase(), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                    trailing: Text(CurrencyFormatter.format(account.currentBalance), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-                  ),
-                );
-              },
-              childCount: accounts.length,
-            ),
-          ),
-        );
-      },
-      loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
-      error: (err, stack) => SliverToBoxAdapter(child: Center(child: Text('Error: $err'))),
-    );
-  }
-
-  Widget _buildTransactionsList(BuildContext context, AsyncValue<List<dynamic>> transactionsAsync, dynamic colors) {
-    return transactionsAsync.when(
-      skipLoadingOnReload: true,
-      data: (transactions) {
-        if (transactions.isEmpty) {
-          return SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Center(
-                child: Text(
-                  'No trading records found for this period.',
-                  style: TextStyle(color: colors.textSecondary),
-                  textAlign: TextAlign.center,
+          return SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverToBoxAdapter(
+              child: AppCard(
+                child: AppEmptyState(
+                  icon: FluentIcons.data_line_24_regular,
+                  title: 'No trading account yet',
+                  message: 'Add one to track deposits, profit, loss and charges.',
+                  actionLabel: 'Add trading account',
+                  onAction: () => context.push('/accounts/add?type=trading'),
                 ),
               ),
             ),
           );
         }
 
-        final dateFormat = DateFormat('MMM d, yyyy');
-
         return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final t = transactions[index];
-                final actionStr = t.moneyAction.toLowerCase().replaceAll('_', '');
-                
-                IconData icon;
-                Color color;
-                String title;
-                String sign = '';
-
-                if (actionStr == 'tradingdeposit') {
-                  icon = FluentIcons.arrow_download_24_regular;
-                  color = colors.primary;
-                  title = 'Trading Deposit';
-                  sign = '+';
-                } else if (actionStr == 'tradingwithdrawal') {
-                  icon = FluentIcons.arrow_upload_24_regular;
-                  color = colors.expense;
-                  title = 'Trading Withdrawal';
-                  sign = '-';
-                } else if (actionStr == 'tradingprofit') {
-                  icon = FluentIcons.arrow_up_24_regular;
-                  color = colors.income;
-                  title = 'Trading Profit';
-                  sign = '+';
-                } else if (actionStr == 'tradingloss') {
-                  icon = FluentIcons.arrow_down_24_regular;
-                  color = colors.expense;
-                  title = 'Trading Loss';
-                  sign = '-';
-                } else if (actionStr == 'tradingcharges') {
-                  icon = FluentIcons.receipt_24_regular;
-                  color = colors.textSecondary;
-                  title = 'Trading Charges';
-                  sign = '-';
-                } else {
-                  icon = FluentIcons.money_24_regular;
-                  color = colors.textPrimary;
-                  title = 'Unknown';
-                }
-
-                return Card(
-                  color: colors.surface,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    onTap: () => context.push('/transactions/${t.id}'),
-                    leading: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
-                      child: Icon(icon, color: color, size: 20),
-                    ),
-                    title: Text(title, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(dateFormat.format(t.date), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                        if (t.note != null && t.note!.isNotEmpty) 
-                          Text(t.note!, style: TextStyle(color: colors.textSecondary, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                    trailing: Text(
-                      '$sign${CurrencyFormatter.format(t.amount)}',
-                      style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverToBoxAdapter(
+            child: AppListGroup(
+              children: [
+                for (final account in accounts)
+                  AppListRow(
+                    icon: FluentIcons.data_line_24_regular,
+                    iconColor: Color(account.color),
+                    title: account.name,
+                    subtitle: 'Trading account',
+                    trailing: MoneyText(account.currentBalance, style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
+                    onTap: () => context.push('/accounts/${account.id}'),
                   ),
-                );
-              },
-              childCount: transactions.length,
+              ],
             ),
           ),
         );
       },
-      loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
-      error: (err, stack) => SliverToBoxAdapter(child: Center(child: Text('Error: $err'))),
+      loading: () => const SliverPadding(padding: EdgeInsets.symmetric(horizontal: 20), sliver: SliverToBoxAdapter(child: SkeletonList(rows: 1))),
+      error: (err, stack) => SliverToBoxAdapter(child: Center(child: Text('Could not load accounts: $err'))),
+    );
+  }
+
+  Widget _buildTransactionsList(BuildContext context, AsyncValue<List<dynamic>> transactionsAsync, dynamic colors) {
+    final AppColorsExtension c = colors;
+    return transactionsAsync.when(
+      skipLoadingOnReload: true,
+      data: (transactions) {
+        if (transactions.isEmpty) {
+          return const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverToBoxAdapter(
+              child: AppCard(
+                child: AppEmptyState(
+                  icon: FluentIcons.receipt_24_regular,
+                  title: 'No records in this period',
+                  message: 'Try another period, or add a record with the button below.',
+                ),
+              ),
+            ),
+          );
+        }
+
+        final dateFormat = DateFormat('d MMM yyyy');
+
+        Widget row(dynamic t) {
+          final actionStr = t.moneyAction.toLowerCase().replaceAll('_', '');
+          final (IconData icon, Color color, String title, String sign) = switch (actionStr) {
+            'tradingdeposit' => (FluentIcons.arrow_download_24_regular, c.primary, 'Deposit', '+'),
+            'tradingwithdrawal' => (FluentIcons.arrow_upload_24_regular, c.expense, 'Withdrawal', '-'),
+            'tradingprofit' => (FluentIcons.arrow_up_right_24_regular, c.income, 'Profit', '+'),
+            'tradingloss' => (FluentIcons.arrow_down_right_24_regular, c.expense, 'Loss', '-'),
+            'tradingcharges' => (FluentIcons.receipt_24_regular, Colors.blueGrey, 'Charges', '-'),
+            _ => (FluentIcons.money_24_regular, c.textSecondary, 'Other', ''),
+          };
+          final note = (t.note as String?)?.trim() ?? '';
+          return AppListRow(
+            icon: icon,
+            iconColor: color,
+            title: title,
+            subtitle: note.isEmpty ? dateFormat.format(t.date) : '${dateFormat.format(t.date)} · $note',
+            trailing: MoneyText(
+              t.amount,
+              sign: sign,
+              tone: sign == '-' ? MoneyTone.expense : MoneyTone.income,
+              style: TextStyle(color: color == Colors.blueGrey ? c.textPrimary : color, fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            onTap: () => context.push('/transactions/${t.id}'),
+          );
+        }
+
+        return SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverToBoxAdapter(
+            child: AppListGroup(children: [for (final t in transactions) row(t)]),
+          ),
+        );
+      },
+      loading: () => const SliverPadding(padding: EdgeInsets.symmetric(horizontal: 20), sliver: SliverToBoxAdapter(child: SkeletonList(rows: 3))),
+      error: (err, stack) => SliverToBoxAdapter(child: Center(child: Text('Could not load records: $err'))),
     );
   }
 }

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../../../data/models/goal_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/goal_details_provider.dart';
 import '../providers/goals_provider.dart';
 import '../../../core/widgets/transaction_card.dart';
 import '../../transactions/providers/transactions_display_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class GoalDetailsScreen extends ConsumerWidget {
   final String goalId;
@@ -154,14 +155,14 @@ class GoalDetailsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Current', style: TextStyle(color: context.appColors.textSecondary, fontSize: 12)),
-                        Text(CurrencyFormatter.format(state.goal.currentAmount), style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
+                        MoneyText(state.goal.currentAmount, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
                       ],
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text('Target', style: TextStyle(color: context.appColors.textSecondary, fontSize: 12)),
-                        Text(CurrencyFormatter.format(state.goal.targetAmount), style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
+                        MoneyText(state.goal.targetAmount, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ],
@@ -184,7 +185,7 @@ class GoalDetailsScreen extends ConsumerWidget {
                 const Divider(height: 24),
                 _buildDetailRow(context, 'Created On', DateFormat.yMMMd().format(state.goal.createdAt)),
                 const Divider(height: 24),
-                _buildDetailRow(context, 'Remaining', CurrencyFormatter.format((state.goal.targetAmount - state.goal.currentAmount).clamp(0.0, double.infinity))),
+                _buildDetailRow(context, 'Remaining', (state.goal.targetAmount - state.goal.currentAmount).clamp(0.0, double.infinity)),
               ],
             ),
           ),
@@ -217,7 +218,7 @@ class GoalDetailsScreen extends ConsumerWidget {
                   );
                 },
               ),
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonList(rows: 3),
               error: (err, _) => const Center(child: Text('Error loading transactions')),
             ),
           ]
@@ -226,12 +227,12 @@ class GoalDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDetailRow(BuildContext context, String label, String value) {
+  Widget _buildDetailRow(BuildContext context, String label, Object value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: TextStyle(color: context.appColors.textSecondary, fontSize: 14)),
-        Text(value, style: TextStyle(color: context.appColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
+        moneyOrText(value, style: TextStyle(color: context.appColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
       ],
     );
   }

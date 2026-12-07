@@ -4,6 +4,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../features/dashboard/providers/dashboard_provider.dart';
 import '../searchable_picker.dart';
 import '../../theme/app_colors_extension.dart';
+import '../app_ui.dart';
 
 class AccountPickerField extends ConsumerWidget {
   final String? selectedAccountId;
@@ -31,7 +32,9 @@ class AccountPickerField extends ConsumerWidget {
       data: (accounts) {
         var filteredAccounts = accounts;
         if (filterByType != null) {
-          filteredAccounts = filteredAccounts.where((a) => a.type.toLowerCase() == filterByType!.toLowerCase()).toList();
+          filteredAccounts = filteredAccounts
+              .where((a) => a.type.toLowerCase() == filterByType!.toLowerCase())
+              .toList();
         }
         if (excludeType != null) {
           filteredAccounts = filteredAccounts.where((a) => a.type.toLowerCase() != excludeType!.toLowerCase()).toList();
@@ -39,14 +42,22 @@ class AccountPickerField extends ConsumerWidget {
 
         final selectedAccount = accounts.where((a) => a.id == selectedAccountId).firstOrNull;
 
-        return InkWell(
+        return AppSelectField(
+          label: label,
+          icon: FluentIcons.wallet_24_regular,
+          value: selectedAccount?.name,
+          placeholder: 'Choose ${label.toLowerCase()}',
           onTap: () async {
-            final items = filteredAccounts.map((a) => SearchablePickerItem<String>(
-              value: a.id,
-              label: a.name,
-              subtitle: a.type,
-              leading: Icon(FluentIcons.wallet_24_regular, color: colors.primary),
-            )).toList();
+            final items = filteredAccounts
+                .map(
+                  (a) => SearchablePickerItem<String>(
+                    value: a.id,
+                    label: a.name,
+                    subtitle: a.type,
+                    leading: Icon(FluentIcons.wallet_24_regular, color: colors.primary),
+                  ),
+                )
+                .toList();
 
             final selected = await SearchablePicker.show<String>(
               context: context,
@@ -59,26 +70,9 @@ class AccountPickerField extends ConsumerWidget {
               onChanged(selected);
             }
           },
-          borderRadius: BorderRadius.circular(16),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: label,
-              prefixIcon: Icon(FluentIcons.wallet_24_regular, color: colors.textSecondary),
-              suffixIcon: Icon(FluentIcons.chevron_down_24_regular, color: colors.textSecondary),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-            ),
-            child: Text(
-              selectedAccount?.name ?? 'Select $label',
-              style: TextStyle(
-                color: selectedAccount != null ? colors.textPrimary : colors.textSecondary,
-                fontSize: 16,
-              ),
-            ),
-          ),
         );
       },
-      loading: () => const CircularProgressIndicator(),
+      loading: () => const SkeletonBox(height: 66, radius: 16),
       error: (_, __) => const Text('Error loading accounts'),
     );
   }

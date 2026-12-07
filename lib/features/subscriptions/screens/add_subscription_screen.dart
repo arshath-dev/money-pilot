@@ -11,6 +11,7 @@ import '../../dashboard/providers/dashboard_provider.dart';
 import '../providers/subscriptions_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../categories/providers/categories_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddSubscriptionScreen extends ConsumerStatefulWidget {
   final String? subscriptionId;
@@ -205,7 +206,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
 
               accountsAsync.when(
                 skipLoadingOnReload: true,
-                data: (accounts) => DropdownButtonFormField<String>(
+                data: (accounts) => AppDropdownField<String>(
                   decoration: InputDecoration(
                     labelText: 'Account to Pay From',
                     prefixIcon: const Icon(FluentIcons.wallet_24_regular),
@@ -221,7 +222,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
               ),
               const SizedBox(height: 16),
               
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Billing Cycle',
                   prefixIcon: const Icon(FluentIcons.arrow_repeat_all_24_regular),
@@ -266,7 +267,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
 
               categoriesAsync.when(
                 skipLoadingOnReload: true,
-                data: (categories) => DropdownButtonFormField<String>(
+                data: (categories) => AppDropdownField<String>(
                   decoration: InputDecoration(
                     labelText: 'Category',
                     prefixIcon: const Icon(FluentIcons.folder_24_regular),
@@ -282,7 +283,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
               ),
               const SizedBox(height: 16),
 
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Life Area',
                   prefixIcon: const Icon(FluentIcons.earth_24_regular),
@@ -297,7 +298,7 @@ class _AddSubscriptionScreenState extends ConsumerState<AddSubscriptionScreen> {
               ),
               const SizedBox(height: 16),
 
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Need/Want',
                   prefixIcon: const Icon(FluentIcons.target_24_regular),

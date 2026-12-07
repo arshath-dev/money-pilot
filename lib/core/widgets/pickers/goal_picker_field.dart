@@ -4,16 +4,13 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../features/goals/providers/goals_provider.dart';
 import '../searchable_picker.dart';
 import '../../theme/app_colors_extension.dart';
+import '../app_ui.dart';
 
 class GoalPickerField extends ConsumerWidget {
   final String? selectedGoalId;
   final ValueChanged<String?> onChanged;
 
-  const GoalPickerField({
-    super.key,
-    this.selectedGoalId,
-    required this.onChanged,
-  });
+  const GoalPickerField({super.key, this.selectedGoalId, required this.onChanged});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,13 +22,21 @@ class GoalPickerField extends ConsumerWidget {
       data: (goals) {
         final selectedGoal = goals.where((a) => a.id == selectedGoalId).firstOrNull;
 
-        return InkWell(
+        return AppSelectField(
+          label: 'Goal',
+          icon: FluentIcons.flag_24_regular,
+          value: selectedGoal?.name,
+          placeholder: 'Choose goal',
           onTap: () async {
-            final items = goals.map((a) => SearchablePickerItem<String>(
-              value: a.id,
-              label: a.name,
-              leading: Icon(FluentIcons.flag_24_regular, color: colors.primary),
-            )).toList();
+            final items = goals
+                .map(
+                  (a) => SearchablePickerItem<String>(
+                    value: a.id,
+                    label: a.name,
+                    leading: Icon(FluentIcons.flag_24_regular, color: colors.primary),
+                  ),
+                )
+                .toList();
 
             final selected = await SearchablePicker.show<String>(
               context: context,
@@ -44,26 +49,9 @@ class GoalPickerField extends ConsumerWidget {
               onChanged(selected);
             }
           },
-          borderRadius: BorderRadius.circular(16),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: 'Goal',
-              prefixIcon: Icon(FluentIcons.flag_24_regular, color: colors.textSecondary),
-              suffixIcon: Icon(FluentIcons.chevron_down_24_regular, color: colors.textSecondary),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-            ),
-            child: Text(
-              selectedGoal?.name ?? 'Select Goal',
-              style: TextStyle(
-                color: selectedGoal != null ? colors.textPrimary : colors.textSecondary,
-                fontSize: 16,
-              ),
-            ),
-          ),
         );
       },
-      loading: () => const CircularProgressIndicator(),
+      loading: () => const SkeletonBox(height: 66, radius: 16),
       error: (_, __) => const Text('Error loading goals'),
     );
   }

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/widgets/amount_text.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/app_ui.dart';
 import '../providers/people_money_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class PeopleMoneyScreen extends ConsumerWidget {
   const PeopleMoneyScreen({super.key});
@@ -17,31 +19,22 @@ class PeopleMoneyScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: colors.surface,
-        title: const Text('People Money Ledger', style: TextStyle(fontWeight: FontWeight.bold)),
-        actions: [
-          IconButton(
-            icon: const Icon(FluentIcons.add_24_regular),
-            onPressed: () => context.push('/people-money/add'),
-            tooltip: 'Add Record',
-          ),
-        ],
+        backgroundColor: colors.background,
+        title: const Text('People money'),
       ),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _buildSummaryCards(context, ref)),
           SliverToBoxAdapter(child: _buildFilterChips(context, ref)),
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
           _buildPersonLedgerList(context, ref),
-          const SliverToBoxAdapter(child: SizedBox(height: 40)),
+          const SliverToBoxAdapter(child: SizedBox(height: 96)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/people-money/add'),
-        backgroundColor: colors.primary,
-        foregroundColor: Colors.white,
         icon: const Icon(FluentIcons.add_24_regular),
-        label: const Text('Add Record'),
+        label: const Text('Add record'),
       ),
     );
   }
@@ -50,58 +43,62 @@ class PeopleMoneyScreen extends ConsumerWidget {
     final summaryAsync = ref.watch(peopleMoneySummaryProvider);
     final colors = context.appColors;
 
-    return summaryAsync.when(
-      skipLoadingOnReload: true,
-      data: (summary) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(child: _buildSummaryCard(context, 'Received This Month', summary.receivedThisMonth, colors.income, colors)),
-                  const SizedBox(width: 12),
-                  Expanded(child: _buildSummaryCard(context, 'I Owe', summary.iOweTotal, colors.expense, colors)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(child: _buildSummaryCard(context, 'Owes Me', summary.owesMeTotal, colors.income, colors)),
-                  const SizedBox(width: 12),
-                  Expanded(child: _buildSummaryCard(context, 'Uncertain', summary.uncertainTotal, colors.budgetWarning, colors)),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-      loading: () => const Center(child: Padding(padding: EdgeInsets.all(32.0), child: CircularProgressIndicator())),
-      error: (e, st) => Center(child: Text('Error loading summary: $e')),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: summaryAsync.when(
+        skipLoadingOnReload: true,
+        data: (summary) => Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: _buildSummaryCard(context, 'Owes me', summary.owesMeTotal, colors.income, FluentIcons.arrow_down_left_24_regular, colors)),
+                const SizedBox(width: 10),
+                Expanded(child: _buildSummaryCard(context, 'I owe', summary.iOweTotal, colors.expense, FluentIcons.arrow_up_right_24_regular, colors)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildSummaryCard(
+                      context, 'Received in ${DateFormat('MMM').format(DateTime.now())}', summary.receivedThisMonth, colors.income, FluentIcons.money_24_regular, colors),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildSummaryCard(
+                      context, 'Uncertain', summary.uncertainTotal, colors.budgetWarning, FluentIcons.question_circle_24_regular, colors),
+                ),
+              ],
+            ),
+          ],
+        ),
+        loading: () => const SkeletonList(rows: 2),
+        error: (e, st) => Center(child: Text('Could not load the summary: $e')),
+      ),
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context, String title, double amount, Color valueColor, AppColorsExtension colors) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildSummaryCard(BuildContext context, String title, double amount, Color valueColor, IconData icon, AppColorsExtension colors) {
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      radius: 18,
+      child: Row(
         children: [
-          Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 8),
-          AmountText(amount: amount, style: TextStyle(color: valueColor, fontSize: 20, fontWeight: FontWeight.bold)),
+          IconTile(icon: icon, color: valueColor, size: 36, iconSize: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                AmountText(amount: amount, style: TextStyle(color: valueColor, fontSize: 16, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -110,27 +107,21 @@ class PeopleMoneyScreen extends ConsumerWidget {
   Widget _buildFilterChips(BuildContext context, WidgetRef ref) {
     final currentFilter = ref.watch(peopleMoneyFiltersProvider);
     final filters = ['All', 'Received', 'I owe', 'Owes me', 'Uncertain', 'Family', 'Friends', 'Girlfriend', 'Clients'];
-    final colors = context.appColors;
 
     return SizedBox(
-      height: 50,
+      height: 48,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
         itemCount: filters.length,
         itemBuilder: (context, index) {
           final filter = filters[index];
-          final isSelected = filter == currentFilter;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
-              label: Text(filter, style: TextStyle(color: isSelected ? Colors.white : colors.textPrimary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-              selected: isSelected,
+              label: Text(filter),
+              selected: filter == currentFilter,
               showCheckmark: false,
-              selectedColor: Colors.green, // "selected = green pill" per requirements
-              backgroundColor: colors.surface, // "unselected = card background"
-              side: BorderSide(color: isSelected ? Colors.green : colors.border),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               onSelected: (selected) {
                 if (selected) {
                   ref.read(peopleMoneyFiltersProvider.notifier).state = filter;
@@ -151,146 +142,74 @@ class PeopleMoneyScreen extends ConsumerWidget {
       skipLoadingOnReload: true,
       data: (ledgers) {
         if (ledgers.isEmpty) {
-          return SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(32.0),
-              child: Center(
-                child: Text('No person ledger found.', style: TextStyle(color: colors.textSecondary)),
+          return SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverToBoxAdapter(
+              child: AppCard(
+                child: AppEmptyState(
+                  icon: FluentIcons.people_24_regular,
+                  title: 'No one here yet',
+                  message: 'Record money you lend, borrow or receive from people.',
+                  actionLabel: 'Add record',
+                  onAction: () => context.push('/people-money/add'),
+                ),
               ),
             ),
           );
         }
 
         return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final ledger = ledgers[index];
-                return _buildPersonCard(context, ledger, colors);
-              },
-              childCount: ledgers.length,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverToBoxAdapter(
+            child: AppListGroup(
+              children: [for (final ledger in ledgers) _buildPersonCard(context, ledger, colors)],
             ),
           ),
         );
       },
-      loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
-      error: (e, st) => SliverToBoxAdapter(child: Center(child: Text('Error loading ledgers: $e'))),
+      loading: () => const SliverPadding(padding: EdgeInsets.symmetric(horizontal: 20), sliver: SliverToBoxAdapter(child: SkeletonList(rows: 4))),
+      error: (e, st) => SliverToBoxAdapter(child: Center(child: Text('Could not load people: $e'))),
     );
   }
 
   Widget _buildPersonCard(BuildContext context, PersonLedgerModel ledger, AppColorsExtension colors) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    final type = ledger.personType.trim();
+    final owesYou = ledger.netBalance > 0;
+    final noActivity = ledger.totalReceived == 0 && ledger.iOwe == 0 && ledger.owesMe == 0 && ledger.uncertain == 0;
+
+    final Widget trailing;
+    if (ledger.netBalance != 0) {
+      final tone = owesYou ? colors.income : colors.expense;
+      trailing = Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          MoneyText(
+            ledger.netBalance.abs(),
+            tone: owesYou ? MoneyTone.income : MoneyTone.expense,
+            style: TextStyle(color: tone, fontSize: 15, fontWeight: FontWeight.w800),
           ),
+          const SizedBox(height: 2),
+          Text(owesYou ? 'Owes you' : 'You owe', style: TextStyle(color: tone, fontSize: 12, fontWeight: FontWeight.w700)),
         ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => context.push('/people-money/person/${ledger.personKey}'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: colors.primary.withValues(alpha: 0.1),
-                      child: Text(
-                        ledger.displayName.isNotEmpty ? ledger.displayName[0].toUpperCase() : '?',
-                        style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(ledger.displayName, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: colors.textPrimary)),
-                          Text(
-                            ledger.personType.toUpperCase(),
-                            style: TextStyle(color: colors.textSecondary, fontSize: 11, letterSpacing: 0.5, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(FluentIcons.chevron_right_20_regular, color: colors.textSecondary, size: 20),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Divider(height: 1, color: colors.divider),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (ledger.netBalance != 0)
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: (ledger.netBalance > 0 ? colors.income : colors.expense).withValues(alpha: 0.3)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                ledger.netBalance > 0 ? 'Owes You' : 'You Owe',
-                                style: TextStyle(
-                                  color: ledger.netBalance > 0 ? colors.income : colors.expense,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                CurrencyFormatter.format(ledger.netBalance.abs()),
-                                style: TextStyle(
-                                  color: ledger.netBalance > 0 ? colors.income : colors.expense,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else if (ledger.totalReceived == 0 && ledger.iOwe == 0 && ledger.owesMe == 0 && ledger.uncertain == 0)
-                      Expanded(
-                        child: Text(
-                          'No active balance',
-                          style: TextStyle(color: colors.textSecondary, fontStyle: FontStyle.italic),
-                          textAlign: TextAlign.center,
-                        ),
-                      )
-                    else
-                      Expanded(
-                        child: Text(
-                          'Settled',
-                          style: TextStyle(color: colors.primary, fontWeight: FontWeight.bold),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+      );
+    } else {
+      trailing = StatusPill(label: noActivity ? 'No balance' : 'Settled', color: noActivity ? colors.textSecondary : colors.primary);
+    }
+
+    return AppListRow(
+      leading: CircleAvatar(
+        radius: 20,
+        backgroundColor: colors.primary.withValues(alpha: 0.12),
+        child: Text(
+          // First letter or digit, so "[SEED] Ali" shows S, not [.
+          RegExp(r'[\p{L}\p{N}]', unicode: true).firstMatch(ledger.displayName)?.group(0)?.toUpperCase() ?? '?',
+          style: TextStyle(color: colors.primaryDark, fontWeight: FontWeight.w800),
         ),
       ),
+      title: ledger.displayName,
+      subtitle: type.isEmpty ? null : type[0].toUpperCase() + type.substring(1).toLowerCase(),
+      trailing: trailing,
+      onTap: () => context.push('/people-money/person/${ledger.personKey}'),
     );
   }
 }

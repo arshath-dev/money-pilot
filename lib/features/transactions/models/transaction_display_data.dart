@@ -5,7 +5,14 @@ class TransactionDisplayData {
   final String title;
   final String subtitle;
   final String amountText;
+
+  /// The amount without sign, and '+', '-' or '' for transfers.
+  final double amount;
+  final String amountSign;
   final String dateText;
+
+  /// When it happened, for grouping rows by day.
+  final DateTime? date;
   final String accountText;
   final String? categoryText;
   final String? linkedContextText;
@@ -25,7 +32,10 @@ class TransactionDisplayData {
     required this.title,
     required this.subtitle,
     required this.amountText,
+    this.amount = 0,
+    this.amountSign = '',
     required this.dateText,
+    this.date,
     required this.accountText,
     this.categoryText,
     this.linkedContextText,

@@ -10,6 +10,7 @@ import '../../../data/models/bill_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../providers/bills_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddBillScreen extends ConsumerStatefulWidget {
   final String? billId;
@@ -180,7 +181,7 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
 
               accountsAsync.when(
                 skipLoadingOnReload: true,
-                data: (accounts) => DropdownButtonFormField<String>(
+                data: (accounts) => AppDropdownField<String>(
                   decoration: InputDecoration(
                     labelText: 'Account to Pay From',
                     prefixIcon: const Icon(FluentIcons.wallet_24_regular),
@@ -196,7 +197,7 @@ class _AddBillScreenState extends ConsumerState<AddBillScreen> {
               ),
               const SizedBox(height: 16),
               
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Frequency',
                   prefixIcon: const Icon(FluentIcons.arrow_repeat_all_24_regular),

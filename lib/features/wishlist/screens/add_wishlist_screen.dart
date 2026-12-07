@@ -11,6 +11,7 @@ import '../providers/wishlist_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../../core/widgets/pickers/category_picker_field.dart';
 import '../../../core/widgets/pickers/life_area_picker_field.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddWishlistScreen extends ConsumerStatefulWidget {
   final String? wishlistId;
@@ -237,7 +238,7 @@ class _AddWishlistScreenState extends ConsumerState<AddWishlistScreen> {
               ),
               const SizedBox(height: 16),
               
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Priority',
                   prefixIcon: const Icon(FluentIcons.important_24_regular),
@@ -254,7 +255,7 @@ class _AddWishlistScreenState extends ConsumerState<AddWishlistScreen> {
               ),
               const SizedBox(height: 16),
 
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Type (Need/Want/Growth)',
                   prefixIcon: const Icon(FluentIcons.tag_24_regular),

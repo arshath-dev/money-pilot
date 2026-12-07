@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/clients_dashboard_provider.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/money_text.dart';
 
 enum ClientFilter { all, active, inactive, archived, hasPending, topPaying }
 
@@ -104,9 +105,9 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(child: _buildSummaryCard(context, 'Total Revenue', CurrencyFormatter.format(data.totalClientRevenue), FluentIcons.money_24_regular, color: colors.primary)),
+                          Expanded(child: _buildSummaryCard(context, 'Total Revenue', data.totalClientRevenue, FluentIcons.money_24_regular, color: colors.primary)),
                           const SizedBox(width: 12),
-                          Expanded(child: _buildSummaryCard(context, 'Pending', CurrencyFormatter.format(data.totalPendingReceivables), FluentIcons.clock_24_regular, color: Colors.orange)),
+                          Expanded(child: _buildSummaryCard(context, 'Pending', data.totalPendingReceivables, FluentIcons.clock_24_regular, color: Colors.orange)),
                         ],
                       ),
                     ],
@@ -189,13 +190,13 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),
       ),
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context, String title, String value, IconData icon, {Color? color}) {
+  Widget _buildSummaryCard(BuildContext context, String title, Object value, IconData icon, {Color? color}) {
     final colors = context.appColors;
     final iconColor = color ?? colors.textSecondary;
     return Container(
@@ -216,7 +217,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(value, style: TextStyle(color: colors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
+          moneyOrText(value, style: TextStyle(color: colors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -274,8 +275,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildMetricData(context, 'Received', CurrencyFormatter.format(item.totalReceived), colors.primary),
-                  _buildMetricData(context, 'Pending', CurrencyFormatter.format(item.pendingReceivable), Colors.orange),
+                  _buildMetricData(context, 'Received', item.totalReceived, colors.primary),
+                  _buildMetricData(context, 'Pending', item.pendingReceivable, Colors.orange),
                   _buildMetricData(context, 'Projects', '${item.projectCount}', colors.textPrimary),
                 ],
               ),
@@ -319,14 +320,14 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
     );
   }
 
-  Widget _buildMetricData(BuildContext context, String label, String value, Color valueColor) {
+  Widget _buildMetricData(BuildContext context, String label, Object value, Color valueColor) {
     final colors = context.appColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 11)),
         const SizedBox(height: 4),
-        Text(value, style: TextStyle(color: valueColor, fontSize: 14, fontWeight: FontWeight.bold)),
+        moneyOrText(value, style: TextStyle(color: valueColor, fontSize: 14, fontWeight: FontWeight.bold)),
       ],
     );
   }

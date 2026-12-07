@@ -5,7 +5,10 @@ import 'package:finance_manager/core/widgets/app_feedback.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/constants/account_type.dart';
+import '../../../core/widgets/app_ui.dart';
 import '../../../core/widgets/transaction_card.dart';
+import 'accounts_screen.dart' show accountTypeIcon;
 import '../../transactions/providers/transactions_display_provider.dart';
 import '../providers/account_details_provider.dart';
 // To access _deleteAccount if needed, or implement it here
@@ -27,18 +30,19 @@ class AccountDetailsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: context.appColors.background,
       appBar: AppBar(
-        title: const Text('Account Details', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: const Text('Account'),
         backgroundColor: context.appColors.background,
-        elevation: 0,
         actions: detailsAsync.when(
           skipLoadingOnReload: true,
           data: (details) => details == null ? [] : [
             IconButton(
-              icon: const Icon(Icons.edit),
+              tooltip: 'Edit',
+              icon: Icon(FluentIcons.edit_24_regular, color: context.appColors.primaryDark),
               onPressed: () => context.push('/accounts/edit/${details.account.id}'),
             ),
             IconButton(
-              icon: const Icon(Icons.delete),
+              tooltip: 'Delete',
+              icon: Icon(FluentIcons.delete_24_regular, color: context.appColors.expense),
               onPressed: () => _confirmDeleteAccount(context, ref, details),
             ),
           ],
@@ -57,32 +61,26 @@ class AccountDetailsScreen extends ConsumerWidget {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.all(24.0),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: Color(acc.color).withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Icons.account_balance_wallet, color: Color(acc.color), size: 36),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(acc.name, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, color: context.appColors.textPrimary)),
-                      const SizedBox(height: 4),
-                      Text(acc.type.toUpperCase(), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.appColors.textSecondary)),
-                      const SizedBox(height: 24),
+                      IconTile(icon: accountTypeIcon(acc.type), color: Color(acc.color), size: 68, iconSize: 32),
+                      const SizedBox(height: 14),
+                      Text(acc.name,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: context.appColors.textPrimary)),
+                      const SizedBox(height: 6),
+                      StatusPill(label: AccountType.getDisplayName(acc.type), color: Color(acc.color)),
+                      const SizedBox(height: 18),
                       AmountText(
                         amount: acc.currentBalance,
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: context.appColors.textPrimary),
+                        style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: context.appColors.textPrimary),
                       ),
-                      const SizedBox(height: 8),
-                      Text('Current Balance', style: TextStyle(color: context.appColors.textSecondary)),
-                      
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 4),
+                      Text('Current balance', style: TextStyle(color: context.appColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+
+                      const SizedBox(height: 22),
                       
                       _buildStatsGrid(context, details),
                     ],
@@ -91,25 +89,24 @@ class AccountDetailsScreen extends ConsumerWidget {
               ),
               
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 sliver: SliverToBoxAdapter(
-                  child: Text(
-                    'Linked Transactions',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: context.appColors.textPrimary,
-                    ),
-                  ),
+                  child: SectionHeader(title: 'Transactions', count: details.transactions.length, countColor: context.appColors.primary),
                 ),
               ),
 
               if (details.transactions.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.all(32.0),
-                    child: Center(
-                      child: Text('No transactions found for this account.', style: TextStyle(color: context.appColors.textSecondary)),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: AppCard(
+                      child: AppEmptyState(
+                        icon: FluentIcons.receipt_24_regular,
+                        title: 'No transactions yet',
+                        message: 'Money in and out of this account shows here.',
+                        actionLabel: 'Add transaction',
+                        onAction: () => context.push('/add-transaction'),
+                      ),
                     ),
                   ),
                 )
@@ -117,13 +114,13 @@ class AccountDetailsScreen extends ConsumerWidget {
                 ref.watch(transactionsDisplayProvider(details.transactions)).when(
                   skipLoadingOnReload: true,
                   data: (displayData) => SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final data = displayData[index];
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.only(bottom: 10),
                             child: TransactionCard(
                               data: data,
                               onTap: () => context.push('/transactions/${data.id}'),
@@ -134,7 +131,7 @@ class AccountDetailsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
+                  loading: () => const SliverPadding(padding: EdgeInsets.symmetric(horizontal: 20), sliver: SliverToBoxAdapter(child: SkeletonList(rows: 3))),
                   error: (err, _) => const SliverToBoxAdapter(child: Center(child: Text('Error loading transactions'))),
                 ),
                 
@@ -142,8 +139,8 @@ class AccountDetailsScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
+        error: (err, _) => Center(child: Text('Could not load this account: $err')),
       ),
     );
   }
@@ -153,17 +150,17 @@ class AccountDetailsScreen extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Expanded(child: _buildStatCard(context, 'Total Income', details.totalIncome, context.appColors.income, FluentIcons.arrow_download_24_regular)),
-            const SizedBox(width: 16),
-            Expanded(child: _buildStatCard(context, 'Total Expense', details.totalExpense, context.appColors.expense, FluentIcons.arrow_upload_24_regular)),
+            Expanded(child: _buildStatCard(context, 'Money in', details.totalIncome, context.appColors.income, FluentIcons.arrow_down_left_24_regular)),
+            const SizedBox(width: 10),
+            Expanded(child: _buildStatCard(context, 'Money out', details.totalExpense, context.appColors.expense, FluentIcons.arrow_up_right_24_regular)),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: _buildStatCard(context, 'Transfers In', details.transfersIn, context.appColors.transfer, FluentIcons.arrow_left_24_regular)),
-            const SizedBox(width: 16),
-            Expanded(child: _buildStatCard(context, 'Transfers Out', details.transfersOut, context.appColors.transfer, FluentIcons.arrow_right_24_regular)),
+            Expanded(child: _buildStatCard(context, 'Transfers in', details.transfersIn, context.appColors.transfer, FluentIcons.arrow_enter_20_regular)),
+            const SizedBox(width: 10),
+            Expanded(child: _buildStatCard(context, 'Transfers out', details.transfersOut, context.appColors.transfer, FluentIcons.arrow_exit_20_regular)),
           ],
         ),
       ],
@@ -171,34 +168,30 @@ class AccountDetailsScreen extends ConsumerWidget {
   }
 
   Widget _buildStatCard(BuildContext context, String title, double amount, Color color, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.appColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      radius: 18,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
+          IconTile(icon: icon, color: color, size: 36, iconSize: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   title,
-                  style: TextStyle(color: context.appColors.textSecondary, fontSize: 12),
+                  style: TextStyle(color: context.appColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          AmountText(
-            amount: amount,
-            style: TextStyle(color: context.appColors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
+                const SizedBox(height: 2),
+                AmountText(
+                  amount: amount,
+                  style: TextStyle(color: context.appColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
           ),
         ],
       ),

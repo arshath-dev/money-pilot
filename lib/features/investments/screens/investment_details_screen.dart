@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../providers/investment_details_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../providers/investments_provider.dart';
 import '../../../data/repositories/providers.dart';
+import '../../../core/widgets/money_text.dart';
 
 class InvestmentDetailsScreen extends ConsumerWidget {
   final String investmentId;
@@ -45,8 +46,7 @@ class InvestmentDetailsScreen extends ConsumerWidget {
                       Text(inv.name, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                       Text(inv.type.toUpperCase(), style: TextStyle(color: context.appColors.textSecondary)),
                       const SizedBox(height: 16),
-                      Text(
-                        CurrencyFormatter.format(inv.currentValue),
+                      MoneyText(inv.currentValue,
                         style: Theme.of(context).textTheme.displaySmall?.copyWith(color: context.appColors.primary, fontWeight: FontWeight.bold),
                       ),
                       Text('Current Value', style: TextStyle(color: context.appColors.textSecondary)),
@@ -67,7 +67,7 @@ class InvestmentDetailsScreen extends ConsumerWidget {
                       (context, index) {
                         final h = history[index];
                         return ListTile(
-                          title: Text(CurrencyFormatter.format(h.value), style: const TextStyle(fontWeight: FontWeight.bold)),
+                          title: MoneyText(h.value, style: const TextStyle(fontWeight: FontWeight.bold)),
                           subtitle: Text(DateFormat('MMM dd, yyyy').format(h.date)),
                           trailing: h.note != null ? const Icon(Icons.note) : null,
                         );
@@ -78,7 +78,7 @@ class InvestmentDetailsScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => const Center(child: Text('Error loading details')),
       ),
     );

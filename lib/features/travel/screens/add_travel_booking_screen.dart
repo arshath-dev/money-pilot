@@ -13,6 +13,7 @@ import '../../../data/repositories/providers.dart';
 import '../../../core/utils/safe_list_utils.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../providers/travel_details_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddTravelBookingScreen extends ConsumerStatefulWidget {
   final String travelId;
@@ -175,7 +176,7 @@ class _AddTravelBookingScreenState extends ConsumerState<AddTravelBookingScreen>
                 validator: (val) => val == null || val.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Booking Type',
                   labelStyle: TextStyle(color: colors.textSecondary),

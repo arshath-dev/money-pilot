@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -118,7 +119,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> with Single
                   ],
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonList(rows: 3),
               error: (err, _) => Center(child: Text('Error loading categories', style: TextStyle(color: colors.expense))),
             ),
           ),

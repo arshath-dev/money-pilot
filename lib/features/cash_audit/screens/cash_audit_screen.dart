@@ -12,6 +12,7 @@ import '../../../data/models/account_model.dart';
 import '../../../data/repositories/providers.dart';
 import 'package:intl/intl.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class CashAuditScreen extends ConsumerStatefulWidget {
   const CashAuditScreen({super.key});
@@ -125,7 +126,7 @@ class _CashAuditScreenState extends ConsumerState<CashAuditScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        DropdownButtonFormField<String>(
+                        AppDropdownField<String>(
                           decoration: const InputDecoration(labelText: 'Select Cash Account'),
                           key: ValueKey('_selectedAccountId-$_selectedAccountId'), // re-key: initialValue is read once
                           initialValue: _selectedAccountId,

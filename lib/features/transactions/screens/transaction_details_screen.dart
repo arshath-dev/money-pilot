@@ -4,7 +4,6 @@ import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/utils/safe_first.dart';
 import '../../../data/models/account_model.dart';
@@ -35,6 +34,8 @@ import '../../../data/models/subscription_model.dart';
 import '../../../data/models/wishlist_model.dart';
 import '../../../data/models/investment_model.dart';
 import '../../../data/models/life_area_model.dart';
+import '../../../core/widgets/app_ui.dart';
+import '../../../core/widgets/money_text.dart';
 
 class TransactionDetailsViewModel {
   final TransactionModel transaction;
@@ -155,14 +156,15 @@ class TransactionDetailsScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text('Transaction Details', style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.w600)),
-        iconTheme: IconThemeData(color: context.appColors.textPrimary),
+        title: const Text('Transaction'),
         actions: [
           IconButton(
-            icon: const Icon(FluentIcons.edit_24_regular),
+            tooltip: 'Edit',
+            icon: Icon(FluentIcons.edit_24_regular, color: context.appColors.primaryDark),
             onPressed: () => context.push('/transactions/edit/$transactionId'),
           ),
           IconButton(
+            tooltip: 'Delete',
             icon: Icon(FluentIcons.delete_24_regular, color: context.appColors.expense),
             onPressed: () => _confirmDelete(context, ref),
           ),
@@ -171,7 +173,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
       body: asyncData.when(
         skipLoadingOnReload: true,
         data: (data) => _buildContent(context, data),
-        loading: () => Center(child: CircularProgressIndicator(color: context.appColors.primary)),
+        loading: () => const Padding(padding: EdgeInsets.all(24), child: SkeletonList(rows: 5)),
         error: (err, stack) => Center(child: Text('Error: $err', style: TextStyle(color: context.appColors.expense))),
       ),
     );
@@ -181,7 +183,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Transaction'),
+        title: const Text('Delete transaction?'),
         content: const Text('Are you sure you want to delete this transaction? This action cannot be undone.'),
         actions: [
           TextButton(
@@ -234,42 +236,39 @@ class TransactionDetailsScreen extends ConsumerWidget {
         ? context.appColors.transfer 
         : (isIncome ? context.appColors.income : context.appColors.expense);
     
-    final String amountText = '$prefix${CurrencyFormatter.format(t.amount)}';
 
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: amountColor.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isTransfer 
-                        ? FluentIcons.arrow_swap_24_filled 
-                        : (isIncome ? FluentIcons.arrow_down_24_filled : FluentIcons.arrow_up_24_filled),
-                    color: amountColor,
-                    size: 48,
-                  ),
+                IconTile(
+                  icon: isTransfer
+                      ? FluentIcons.arrow_swap_24_regular
+                      : (isIncome ? FluentIcons.arrow_down_left_24_regular : FluentIcons.arrow_up_right_24_regular),
+                  color: amountColor,
+                  size: 68,
+                  iconSize: 32,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
                 Text(
                   t.title != null && t.title!.trim().isNotEmpty 
                       ? t.title! 
                       : TransactionMapper.mapMoneyActionLabel(t.moneyAction),
-                  style: TextStyle(color: context.appColors.textPrimary, fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: context.appColors.textPrimary, fontSize: 20, fontWeight: FontWeight.w700),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  amountText,
-                  style: TextStyle(color: amountColor, fontSize: 32, fontWeight: FontWeight.w800),
+                const SizedBox(height: 6),
+                MoneyText(
+                  t.amount,
+                  sign: prefix,
+                  tone: isIncome || isTransfer ? MoneyTone.income : MoneyTone.expense,
+                  style: TextStyle(color: amountColor, fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: -0.5),
                 ),
+                const SizedBox(height: 8),
+                StatusPill(label: TransactionMapper.mapMoneyActionLabel(t.moneyAction), color: amountColor),
                 if (originalAmountLabel(t) case final original?) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -278,19 +277,17 @@ class TransactionDetailsScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                 ],
-                const SizedBox(height: 32),
-                
-                Container(
-                  decoration: BoxDecoration(
-                    color: context.appColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: context.appColors.border),
-                  ),
+                const SizedBox(height: 24),
+
+                Material(
+                  color: context.appColors.surface,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: context.appColors.border)),
+                  clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
                       _buildRow(context, FluentIcons.tag_24_regular, 'Type', _capitalize(t.type)),
                       _buildDivider(context),
-                      _buildRow(context, FluentIcons.apps_list_24_regular, 'Money Action', TransactionMapper.mapMoneyActionLabel(t.moneyAction)),
+                      _buildRow(context, FluentIcons.apps_list_24_regular, 'Money action', TransactionMapper.mapMoneyActionLabel(t.moneyAction)),
                       _buildDivider(context),
                       _buildRow(context, FluentIcons.calendar_ltr_24_regular, 'Date', DateFormatter.formatTransactionDate(t.date)),
                       if (data.categoryName != null) ...[
@@ -302,23 +299,23 @@ class TransactionDetailsScreen extends ConsumerWidget {
                       
                       if (isTransfer) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.arrow_right_24_regular, 'To Account', data.toAccountName ?? 'Unknown Account'),
+                        _buildRow(context, FluentIcons.arrow_right_24_regular, 'To account', data.toAccountName ?? 'Unknown account'),
                       ],
                       
                       if (data.lifeAreaName != null) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(data.lifeAreaName!)),
+                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life area', _capitalize(data.lifeAreaName!)),
                       ] else if (t.lifeArea != null && !t.lifeArea!.contains('-')) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life Area', _capitalize(t.lifeArea!)),
+                        _buildRow(context, FluentIcons.leaf_one_24_regular, 'Life area', _capitalize(t.lifeArea!)),
                       ],
                       if (t.needWantType != null) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.heart_24_regular, 'Nature', _capitalize(t.needWantType!)),
+                        _buildRow(context, FluentIcons.heart_24_regular, 'Need or want', _capitalize(t.needWantType!)),
                       ],
                       if (t.spendingNature != null) ...[
                         _buildDivider(context),
-                        _buildRow(context, FluentIcons.shopping_bag_24_regular, 'Spending Nature', _capitalize(t.spendingNature!)),
+                        _buildRow(context, FluentIcons.shopping_bag_24_regular, 'Spending', _capitalize(t.spendingNature!)),
                       ],
                       if (t.note != null && t.note!.trim().isNotEmpty) ...[
                         _buildDivider(context),
@@ -329,21 +326,12 @@ class TransactionDetailsScreen extends ConsumerWidget {
                 ),
 
                 if (_hasLinkedItems(t)) ...[
-                  const SizedBox(height: 24),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Linked Items',
-                      style: TextStyle(color: context.appColors.textSecondary, fontSize: 16, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: context.appColors.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: context.appColors.border),
-                    ),
+                  const SizedBox(height: 20),
+                  const Align(alignment: Alignment.centerLeft, child: GroupLabel('Linked to')),
+                  Material(
+                    color: context.appColors.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: context.appColors.border)),
+                    clipBehavior: Clip.antiAlias,
                     child: Builder(
                       builder: (context) {
                         List<Widget> rows = [];
@@ -408,20 +396,20 @@ class TransactionDetailsScreen extends ConsumerWidget {
 
   Widget _buildRow(BuildContext context, IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, color: context.appColors.primary, size: 24),
-          const SizedBox(width: 16),
+          IconTile(icon: icon, color: context.appColors.primary, size: 36, iconSize: 18),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(label, style: TextStyle(color: context.appColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
-                const SizedBox(height: 4),
-                Text(value, style: TextStyle(color: context.appColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(label, style: TextStyle(color: context.appColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(value, style: TextStyle(color: context.appColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -436,7 +424,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
   }
 
   Widget _buildDivider(BuildContext context) {
-    return Divider(color: context.appColors.border, height: 1, thickness: 1, indent: 20, endIndent: 20);
+    return Divider(color: context.appColors.divider, height: 1, thickness: 1, indent: 64);
   }
 
   String _capitalize(String text) {

@@ -7,8 +7,8 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/global_search_provider.dart';
 import '../models/search_result_model.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/widgets/money_text.dart';
 
 class GlobalSearchScreen extends ConsumerStatefulWidget {
   const GlobalSearchScreen({super.key});
@@ -339,8 +339,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      CurrencyFormatter.format(r.amount!),
+                    MoneyText(r.amount!,
                       style: TextStyle(
                         color: r.color ?? colors.textPrimary,
                         fontWeight: FontWeight.bold,

@@ -21,7 +21,7 @@ import '../providers/pending_payment_details_provider.dart';
 import '../providers/pending_payments_provider.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../notes/widgets/linked_notes_widget.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/money_text.dart';
 
 class PendingPaymentDetailsScreen extends ConsumerWidget {
   final String paymentId;
@@ -299,8 +299,7 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
       children: [
         Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
         const SizedBox(height: 4),
-        Text(
-          CurrencyFormatter.format(amount),
+        MoneyText(amount,
           style: TextStyle(
             color: color ?? colors.textPrimary,
             fontSize: 20,
@@ -352,8 +351,7 @@ class PendingPaymentDetailsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          Text(
-            CurrencyFormatter.format(txn.amount),
+          MoneyText(txn.amount,
             style: TextStyle(
               color: isIncome ? colors.income : colors.expense,
               fontWeight: FontWeight.bold,

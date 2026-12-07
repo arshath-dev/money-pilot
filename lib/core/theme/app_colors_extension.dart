@@ -22,6 +22,12 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color budgetWarning;
   final Color budgetOverspent;
 
+  /// Small currency text next to money coming in (and neutral amounts).
+  final Color currencyIncome;
+
+  /// Small currency text next to money going out.
+  final Color currencyExpense;
+
   const AppColorsExtension({
     required this.background,
     required this.surface,
@@ -43,6 +49,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     required this.budgetCareful,
     required this.budgetWarning,
     required this.budgetOverspent,
+    required this.currencyIncome,
+    required this.currencyExpense,
   });
 
   @override
@@ -67,6 +75,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     Color? budgetCareful,
     Color? budgetWarning,
     Color? budgetOverspent,
+    Color? currencyIncome,
+    Color? currencyExpense,
   }) {
     return AppColorsExtension(
       background: background ?? this.background,
@@ -89,6 +99,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       budgetCareful: budgetCareful ?? this.budgetCareful,
       budgetWarning: budgetWarning ?? this.budgetWarning,
       budgetOverspent: budgetOverspent ?? this.budgetOverspent,
+      currencyIncome: currencyIncome ?? this.currencyIncome,
+      currencyExpense: currencyExpense ?? this.currencyExpense,
     );
   }
 
@@ -118,6 +130,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       budgetCareful: Color.lerp(budgetCareful, other.budgetCareful, t)!,
       budgetWarning: Color.lerp(budgetWarning, other.budgetWarning, t)!,
       budgetOverspent: Color.lerp(budgetOverspent, other.budgetOverspent, t)!,
+      currencyIncome: Color.lerp(currencyIncome, other.currencyIncome, t)!,
+      currencyExpense: Color.lerp(currencyExpense, other.currencyExpense, t)!,
     );
   }
 }

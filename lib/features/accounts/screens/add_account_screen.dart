@@ -12,6 +12,7 @@ import '../../dashboard/providers/dashboard_provider.dart';
 
 import '../../../core/constants/account_type.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddAccountScreen extends ConsumerStatefulWidget {
   final String? accountId;
@@ -174,7 +175,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
                     ),
                     const SizedBox(height: 16),
                     
-                    DropdownButtonFormField<String>(
+                    AppDropdownField<String>(
                       initialValue: _type,
                       dropdownColor: colors.surface,
                       style: TextStyle(color: colors.textPrimary),

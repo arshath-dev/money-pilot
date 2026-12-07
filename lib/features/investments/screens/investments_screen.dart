@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../providers/investments_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class InvestmentsScreen extends ConsumerWidget {
   const InvestmentsScreen({super.key});
@@ -59,8 +60,7 @@ class InvestmentsScreen extends ConsumerWidget {
                           style: TextStyle(color: context.appColors.textPrimary.withValues(alpha: 0.9), fontSize: 14),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          CurrencyFormatter.format(totalCurrent),
+                        MoneyText(totalCurrent,
                           style: TextStyle(
                             color: context.appColors.textPrimary,
                             fontSize: 32,
@@ -75,7 +75,7 @@ class InvestmentsScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('Invested', style: TextStyle(color: context.appColors.textPrimary.withValues(alpha: 0.7), fontSize: 12)),
-                                Text(CurrencyFormatter.format(totalInvested), style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
+                                MoneyText(totalInvested, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
                               ],
                             ),
                             Column(
@@ -85,8 +85,12 @@ class InvestmentsScreen extends ConsumerWidget {
                                 Row(
                                   children: [
                                     Icon(isPositive ? Icons.arrow_upward : Icons.arrow_downward, color: isPositive ? context.appColors.income : context.appColors.expense, size: 14),
-                                    Text(
-                                      '${CurrencyFormatter.format(returnAmount.abs())} (${returnPercentage.toStringAsFixed(1)}%)',
+                                    Text.rich(
+                                      TextSpan(children: [
+                                        MoneyText.span(context, returnAmount.abs(),
+                                            style: TextStyle(color: isPositive ? context.appColors.income : context.appColors.expense, fontWeight: FontWeight.bold)),
+                                        TextSpan(text: ' (${returnPercentage.toStringAsFixed(1)}%)'),
+                                      ]),
                                       style: TextStyle(color: isPositive ? context.appColors.income : context.appColors.expense, fontWeight: FontWeight.bold),
                                     ),
                                   ],
@@ -144,12 +148,10 @@ class InvestmentsScreen extends ConsumerWidget {
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Text(
-                                      CurrencyFormatter.format(inv.currentValue),
+                                    MoneyText(inv.currentValue,
                                       style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                                     ),
-                                    Text(
-                                      '${isUp ? "+" : "-"}${CurrencyFormatter.format(diff.abs())}',
+                                    MoneyText(diff.abs(), sign: isUp ? '+' : '-',
                                       style: TextStyle(color: isUp ? context.appColors.income : context.appColors.expense, fontSize: 12, fontWeight: FontWeight.bold),
                                     ),
                                   ],
@@ -168,7 +170,7 @@ class InvestmentsScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => const Center(child: Text('Error loading investments')),
       ),
     );

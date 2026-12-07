@@ -15,7 +15,16 @@ class TodayActionItem {
   final IconData icon;
   final Color color;
   final String route;
-  
+
+  /// Money involved (a bill's amount, what is still owed), if any.
+  final double? amount;
+
+  /// Money coming in (someone owes you) rather than going out.
+  final bool moneyIn;
+
+  /// Past its date: shown with an OVERDUE pill and listed first.
+  final bool overdue;
+
   TodayActionItem({
     required this.id,
     required this.title,
@@ -23,7 +32,18 @@ class TodayActionItem {
     required this.icon,
     required this.color,
     required this.route,
+    this.amount,
+    this.moneyIn = false,
+    this.overdue = false,
   });
+}
+
+/// "due today", "due tomorrow", "due in 2 days".
+String _dueIn(DateTime due, DateTime now, {String verb = 'due'}) {
+  final days = DateTime(due.year, due.month, due.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  if (days <= 0) return '$verb today';
+  if (days == 1) return '$verb tomorrow';
+  return '$verb in $days days';
 }
 
 final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((ref) async {
@@ -38,11 +58,13 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
       if (b.dueDate.isBefore(in3Days)) {
         items.add(TodayActionItem(
           id: 'bill_${b.id}',
-          title: 'Bill: ${b.name}',
-          subtitle: b.dueDate.isBefore(now) ? 'Overdue!' : 'Due soon',
+          title: b.name,
+          subtitle: b.dueDate.isBefore(now) ? 'Bill' : 'Bill · ${_dueIn(b.dueDate, now)}',
           icon: FluentIcons.receipt_24_regular,
           color: Colors.orange,
           route: '/bills',
+          amount: b.amount,
+          overdue: b.dueDate.isBefore(now),
         ));
       }
     }
@@ -55,11 +77,12 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
       if (s.nextRenewalDate.isBefore(in3Days)) {
         items.add(TodayActionItem(
           id: 'sub_${s.id}',
-          title: 'Sub: ${s.name}',
-          subtitle: 'Renews soon',
+          title: s.name,
+          subtitle: 'Subscription · ${_dueIn(s.nextRenewalDate, now, verb: 'renews')}',
           icon: FluentIcons.arrow_sync_24_regular,
           color: Colors.blue,
           route: '/subscriptions',
+          amount: s.amount,
         ));
       }
     }
@@ -72,11 +95,16 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
       if (p.dueDate.isBefore(in3Days)) {
         items.add(TodayActionItem(
           id: 'pending_${p.id}',
-          title: '${p.type == 'payable' ? 'Pay' : 'Receive from'} ${p.personOrClient}',
-          subtitle: p.dueDate.isBefore(now) ? 'Overdue!' : 'Due soon',
+          title: '${p.type == 'payable' ? 'Pay' : 'Collect from'} ${p.personOrClient}',
+          subtitle: p.dueDate.isBefore(now)
+              ? (p.type == 'payable' ? 'You owe' : 'Owed to you')
+              : '${p.type == 'payable' ? 'You owe' : 'Owed to you'} · ${_dueIn(p.dueDate, now)}',
           icon: FluentIcons.clock_24_regular,
           color: p.type == 'payable' ? Colors.red : Colors.green,
           route: '/pending-payments',
+          amount: p.remainingAmount ?? p.amount,
+          moneyIn: p.type != 'payable',
+          overdue: p.dueDate.isBefore(now),
         ));
       }
     }
@@ -89,8 +117,8 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
       if (t.startDate.isBefore(in3Days) && t.endDate.isAfter(now)) {
         items.add(TodayActionItem(
           id: 'travel_${t.id}',
-          title: 'Travel: ${t.destination}',
-          subtitle: t.startDate.isBefore(now) ? 'Ongoing' : 'Starts soon',
+          title: t.destination,
+          subtitle: t.startDate.isBefore(now) ? 'Trip · ongoing' : 'Trip · ${_dueIn(t.startDate, now, verb: 'starts')}',
           icon: FluentIcons.airplane_24_regular,
           color: Colors.purple,
           route: '/travel',
@@ -110,11 +138,12 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
       addedFollowupIds.add(f.id);
       items.add(TodayActionItem(
         id: 'followup_${f.id}',
-        title: 'Overdue: ${f.title}',
-        subtitle: f.typeLabel,
+        title: f.title,
+        subtitle: 'Follow-up · ${f.typeLabel}',
         icon: FluentIcons.person_clock_24_regular,
         color: Colors.red,
         route: '/business/follow-ups/${f.id}',
+        overdue: true,
       ));
     }
     for (var f in todayFollowups) {
@@ -122,8 +151,8 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
       addedFollowupIds.add(f.id);
       items.add(TodayActionItem(
         id: 'followup_${f.id}',
-        title: 'Today: ${f.title}',
-        subtitle: f.typeLabel,
+        title: f.title,
+        subtitle: 'Follow-up today · ${f.typeLabel}',
         icon: FluentIcons.person_clock_24_regular,
         color: Colors.orange,
         route: '/business/follow-ups/${f.id}',
@@ -131,5 +160,7 @@ final todayActionProvider = FutureProvider.autoDispose<List<TodayActionItem>>((r
     }
   } catch (_) {}
 
-  return items;
+  // Overdue first; otherwise keep the order above (stable sort).
+  final overdueFirst = [...items.where((i) => i.overdue), ...items.where((i) => !i.overdue)];
+  return overdueFirst;
 });

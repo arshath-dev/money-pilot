@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/export_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -112,49 +113,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       backgroundColor: context.appColors.background,
       appBar: AppBar(
         backgroundColor: context.appColors.background,
-        elevation: 0,
-        title: Text(
-          'Settings',
-          style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold),
-        ),
-        iconTheme: IconThemeData(color: context.appColors.textPrimary),
+        title: const Text('Settings'),
       ),
       body: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
             children: [
               _buildSafetyWarning(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               
               _buildSectionHeader('Appearance'),
               _buildCard(
                 children: [
-                  ListTile(
-                    leading: _buildIcon(FluentIcons.paint_brush_20_regular),
-                    title: Text('Theme Mode', style: TextStyle(color: context.appColors.textPrimary)),
-                    subtitle: Text('App appearance', style: TextStyle(color: context.appColors.textSecondary)),
-                    trailing: DropdownButton<String>(
-                      value: settingsAsync.value?.themeMode ?? 'system',
-                      underline: const SizedBox(),
-                      dropdownColor: context.appColors.surfaceLight,
-                      iconEnabledColor: context.appColors.primary,
-                      style: TextStyle(color: context.appColors.textPrimary, fontSize: 14),
-                      items: const [
-                        DropdownMenuItem<String>(value: 'system', child: Text('System Default')),
-                        DropdownMenuItem<String>(value: 'light', child: Text('Light Mode')),
-                        DropdownMenuItem<String>(value: 'dark', child: Text('Dark Mode')),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            _buildIcon(FluentIcons.paint_brush_20_regular, Colors.purple),
+                            const SizedBox(width: 12),
+                            Text('Theme',
+                                style: TextStyle(color: context.appColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        AppSegmented<String>(
+                          segments: const [
+                            AppSegment('system', 'System', icon: FluentIcons.phone_20_regular),
+                            AppSegment('light', 'Light', icon: FluentIcons.weather_sunny_20_regular),
+                            AppSegment('dark', 'Dark', icon: FluentIcons.weather_moon_20_regular),
+                          ],
+                          selected: settingsAsync.value?.themeMode ?? 'system',
+                          onChanged: (val) => ref.read(appSettingsProvider.notifier).setThemeMode(val),
+                        ),
                       ],
-                      onChanged: (String? val) {
-                        if (val != null) {
-                          ref.read(appSettingsProvider.notifier).setThemeMode(val);
-                        }
-                      },
                     ),
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   ListTile(
-                    leading: _buildIcon(FluentIcons.money_20_regular),
+                    leading: _buildIcon(FluentIcons.money_20_regular, context.appColors.primary),
                     title: Text('Currency', style: TextStyle(color: context.appColors.textPrimary)),
                     subtitle: Text(
                       _currencyLabel(settingsAsync.value?.currencyCode ?? 'INR'),
@@ -163,10 +163,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),
                     onTap: () => context.push('/settings/currency'),
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   ListTile(
-                    leading: _buildIcon(FluentIcons.currency_dollar_euro_20_regular),
-                    title: Text('Currency Converter', style: TextStyle(color: context.appColors.textPrimary)),
+                    leading: _buildIcon(FluentIcons.currency_dollar_euro_20_regular, context.appColors.transfer),
+                    title: Text('Currency converter', style: TextStyle(color: context.appColors.textPrimary)),
                     subtitle: Text('Market rates for any two currencies', style: TextStyle(color: context.appColors.textSecondary)),
                     trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),
                     onTap: () => context.push('/currency-converter'),
@@ -175,23 +175,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 24),
 
-              _buildSectionHeader('Privacy & Security'),
+              _buildSectionHeader('Privacy & security'),
               _buildCard(
                 children: [
                   SwitchListTile(
                     value: isPrivacyMode,
                     onChanged: (val) => ref.read(appSettingsProvider.notifier).togglePrivacyMode(),
-                    title: Text('Privacy Mode', style: TextStyle(color: context.appColors.textPrimary)),
-                    subtitle: Text('Hide sensitive amounts', style: TextStyle(color: context.appColors.textSecondary)),
-                    activeThumbColor: context.appColors.primary,
-                    secondary: _buildIcon(FluentIcons.eye_off_20_regular),
+                    title: Text('Privacy mode', style: TextStyle(color: context.appColors.textPrimary)),
+                    subtitle: Text('Show amounts as ****', style: TextStyle(color: context.appColors.textSecondary)),
+                    secondary: _buildIcon(FluentIcons.eye_off_20_regular, Colors.indigo),
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   ListTile(
                     onTap: () => context.push('/settings/app-lock'),
-                    title: Text('App Lock PIN', style: TextStyle(color: context.appColors.textPrimary)),
-                    subtitle: Text(isPinLocked ? 'Enabled' : 'Disabled', style: TextStyle(color: context.appColors.textSecondary)),
-                    leading: _buildIcon(FluentIcons.lock_closed_20_regular),
+                    title: Text('App lock PIN', style: TextStyle(color: context.appColors.textPrimary)),
+                    subtitle: Text(isPinLocked ? 'On' : 'Off', style: TextStyle(color: isPinLocked ? context.appColors.income : context.appColors.textSecondary)),
+                    leading: _buildIcon(FluentIcons.lock_closed_20_regular, Colors.teal),
                     trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),
                   ),
                 ],
@@ -203,15 +202,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   _buildListTile(
                     icon: FluentIcons.bot_20_regular,
-                    title: 'Money Rules',
+                    color: context.appColors.pending,
+                    title: 'Money rules',
                     subtitle: 'Automate transaction categorization',
                     onTap: () => context.push('/settings/money-rules'),
                   ),
                   if (kDebugMode) ...[
-                    Divider(color: context.appColors.border, height: 1),
+                    _divider(),
                     ListTile(
-                      leading: _buildIcon(Icons.bug_report),
-                      title: Text('Developer Tools', style: TextStyle(color: context.appColors.textPrimary)),
+                      leading: _buildIcon(FluentIcons.bug_20_regular, Colors.blueGrey),
+                      title: Text('Developer tools', style: TextStyle(color: context.appColors.textPrimary)),
                       subtitle: Text('Debug data seeder', style: TextStyle(color: context.appColors.textSecondary)),
                       trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),
                       onTap: () => context.push('/settings/developer-tools'),
@@ -221,40 +221,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 24),
 
-              _buildSectionHeader('Data Management'),
+              _buildSectionHeader('Your data'),
               _buildCard(
                 children: [
                   _buildListTile(
                     icon: FluentIcons.heart_pulse_20_regular,
-                    title: 'Data Health',
+                    color: Colors.pink,
+                    title: 'Data health',
                     subtitle: 'Check database consistency and issues',
                     onTap: () => context.push('/settings/data-health'),
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   _buildListTile(
                     icon: FluentIcons.arrow_sync_20_regular,
-                    title: 'Backup / Restore',
+                    color: context.appColors.transfer,
+                    title: 'Backup and restore',
                     subtitle: 'Manage JSON backups securely',
                     onTap: () => context.push('/settings/backup'),
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   _buildListTile(
-                    icon: FluentIcons.document_pdf_20_regular,
-                    title: 'Export Data',
+                    icon: FluentIcons.document_arrow_right_20_regular,
+                    color: Colors.orange,
+                    title: 'Export data',
                     subtitle: 'Export transactions to CSV',
                     onTap: _exportCsv,
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   _buildListTile(
                     icon: FluentIcons.delete_20_regular,
-                    title: 'Clear App Data',
+                    color: context.appColors.expense,
+                    title: 'Clear app data',
                     subtitle: 'Safely clear data or factory reset',
                     onTap: () => context.push('/settings/clear-data'),
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   _buildListTile(
                     icon: FluentIcons.calculator_20_regular,
-                    title: 'Recalculate Balances',
+                    color: Colors.blueGrey,
+                    title: 'Recalculate balances',
                     subtitle: 'Fix sync or balance inconsistencies',
                     onTap: _recalculateBalances,
                   ),
@@ -266,8 +271,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _buildCard(
                 children: [
                   ListTile(
-                    leading: _buildIcon(FluentIcons.building_bank_20_regular),
-                    title: Text('Default Account', style: TextStyle(color: context.appColors.textPrimary)),
+                    leading: _buildIcon(FluentIcons.building_bank_20_regular, context.appColors.primary),
+                    title: Text('Default account', style: TextStyle(color: context.appColors.textPrimary)),
                     subtitle: Text('Select default account', style: TextStyle(color: context.appColors.textSecondary)),
                     trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),
                     onTap: () {
@@ -282,11 +287,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _buildCard(
                 children: [
                   ListTile(
-                    leading: _buildIcon(FluentIcons.info_20_regular),
-                    title: Text('App Version', style: TextStyle(color: context.appColors.textPrimary)),
+                    leading: _buildIcon(FluentIcons.info_20_regular, Colors.blueGrey),
+                    title: Text('App version', style: TextStyle(color: context.appColors.textPrimary)),
                     subtitle: Text('v1.0.0 (Local-First Edition)', style: TextStyle(color: context.appColors.textSecondary)),
                   ),
-                  Divider(color: context.appColors.border, height: 1),
+                  _divider(),
                   Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Text(
@@ -301,7 +306,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           if (_isLoading)
             Container(
-              color: context.appColors.textPrimary,
+              color: Colors.black.withValues(alpha: 0.35),
               child: Center(
                 child: CircularProgressIndicator(color: context.appColors.primary),
               ),
@@ -312,29 +317,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildSafetyWarning() {
+    final amber = context.appColors.pending;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.appColors.expense.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.expense.withValues(alpha: 0.3)),
+        color: amber.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: amber.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(FluentIcons.warning_20_filled, color: context.appColors.expense),
+          IconTile(icon: FluentIcons.shield_error_20_regular, color: amber, size: 38, iconSize: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Data Safety Warning',
-                  style: TextStyle(color: context.appColors.expense, fontWeight: FontWeight.bold),
+                  'Your data lives only on this phone',
+                  style: TextStyle(color: context.appColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Your finance data is stored exclusively on this device. If you uninstall the app or clear app data, your data will be permanently deleted. Please export backups regularly.',
+                  'Uninstalling the app or clearing its data deletes it for good. Make a backup regularly.',
                   style: TextStyle(color: context.appColors.textSecondary, fontSize: 13, height: 1.4),
                 ),
               ],
@@ -345,33 +351,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12, left: 4),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          color: context.appColors.textSecondary,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.0,
-        ),
-      ),
+  Widget _buildSectionHeader(String title) => GroupLabel(title);
+
+  Widget _buildCard({required List<Widget> children}) {
+    return Material(
+      color: context.appColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: context.appColors.border)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
     );
   }
 
-  Widget _buildCard({required List<Widget> children}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.appColors.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
-      ),
-      child: Column(
-        children: children,
-      ),
-    );
-  }
+  Widget _divider() => Divider(color: context.appColors.divider, height: 1, thickness: 1, indent: 68);
 
   /// 'INR · Indian Rupee (₹)'.
   String _currencyLabel(String code) {
@@ -379,15 +370,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return info == null ? code : '$code · ${info.name} (${info.symbol})';
   }
 
-  Widget _buildIcon(IconData iconData) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: context.appColors.surface,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(iconData, color: context.appColors.primary, size: 20),
-    );
+  Widget _buildIcon(IconData iconData, [Color? color]) {
+    return IconTile(icon: iconData, color: color ?? context.appColors.primary, size: 38, iconSize: 20);
   }
 
   Widget _buildListTile({
@@ -395,10 +379,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    Color? color,
   }) {
     return ListTile(
       onTap: onTap,
-      leading: _buildIcon(icon),
+      leading: _buildIcon(icon, color),
       title: Text(title, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.w500)),
       subtitle: Text(subtitle, style: TextStyle(color: context.appColors.textSecondary, fontSize: 13)),
       trailing: Icon(FluentIcons.chevron_right_20_regular, color: context.appColors.textSecondary, size: 20),

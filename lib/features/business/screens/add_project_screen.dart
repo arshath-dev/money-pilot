@@ -12,6 +12,7 @@ import 'package:finance_manager/data/repositories/providers.dart';
 import 'package:finance_manager/features/business/providers/projects_provider.dart';
 import 'package:finance_manager/features/business/providers/business_analytics_provider.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddProjectScreen extends ConsumerStatefulWidget {
   final String? projectId;
@@ -227,7 +228,7 @@ class _AddProjectScreenState extends ConsumerState<AddProjectScreen> {
                           _selectedClientId = null;
                         }
 
-                        return DropdownButtonFormField<String>(
+                        return AppDropdownField<String>(
                           initialValue: _selectedClientId,
                           dropdownColor: colors.surface,
                           style: TextStyle(color: colors.textPrimary),
@@ -303,7 +304,7 @@ class _AddProjectScreenState extends ConsumerState<AddProjectScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
+                    AppDropdownField<String>(
                       initialValue: _status,
                       dropdownColor: colors.surface,
                       style: TextStyle(color: colors.textPrimary),

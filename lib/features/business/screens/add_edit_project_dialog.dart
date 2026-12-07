@@ -7,6 +7,7 @@ import '../../../data/models/project_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/projects_provider.dart';
 import '../providers/clients_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 void showAddEditProjectDialog(BuildContext context, WidgetRef ref, ProjectModel? projectToEdit) {
   final titleController = TextEditingController(text: projectToEdit?.title ?? '');
@@ -52,7 +53,7 @@ void showAddEditProjectDialog(BuildContext context, WidgetRef ref, ProjectModel?
                   clientsAsync.when(
                     skipLoadingOnReload: true,
                     data: (clients) {
-                      return DropdownButtonFormField<String>(
+                      return AppDropdownField<String>(
                         initialValue: selectedClientId,
                         decoration: const InputDecoration(labelText: 'Client (Optional)'),
                         items: [
@@ -68,7 +69,7 @@ void showAddEditProjectDialog(BuildContext context, WidgetRef ref, ProjectModel?
                     error: (_, __) => const Text('Error loading clients'),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
+                  AppDropdownField<String>(
                     initialValue: selectedStatus,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: const [

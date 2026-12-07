@@ -9,6 +9,7 @@ import '../../../data/repositories/providers.dart';
 import '../providers/investments_provider.dart';
 import '../providers/investment_details_provider.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddInvestmentScreen extends ConsumerStatefulWidget {
   final String? investmentId;
@@ -141,7 +142,7 @@ class _AddInvestmentScreenState extends ConsumerState<AddInvestmentScreen> {
               ),
               const SizedBox(height: 16),
               
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 // initialValue is only read once; re-key so it reflects the
                 // investment type after it loads in edit mode.
                 key: ValueKey(_type),

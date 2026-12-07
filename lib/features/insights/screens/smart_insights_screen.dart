@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../providers/insights_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class SmartInsightsScreen extends ConsumerWidget {
   const SmartInsightsScreen({super.key});
@@ -33,7 +34,7 @@ class SmartInsightsScreen extends ConsumerWidget {
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: context.appColors.expense))),
       ),
     );
@@ -97,7 +98,7 @@ class SmartInsightsScreen extends ConsumerWidget {
                       children: [
                         Expanded(child: Text(insight.title, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16))),
                         if (insight.amount != null)
-                          Text(CurrencyFormatter.format(insight.amount!), style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+                          MoneyText(insight.amount!, style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
                       ],
                     ),
                     const SizedBox(height: 8),

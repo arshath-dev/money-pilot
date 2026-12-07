@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -11,7 +12,7 @@ import '../providers/projects_provider.dart';
 import '../providers/business_analytics_provider.dart';
 import '../../notes/widgets/linked_notes_widget.dart';
 import '../widgets/linked_followups_widget.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/money_text.dart';
 
 class ProjectDetailsScreen extends ConsumerWidget {
   final String projectId;
@@ -221,7 +222,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
                           child: ListTile(
                             title: Text(pp.note ?? pp.personOrClient, style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text('Due: ${DateFormat.yMMMd().format(pp.dueDate)}'),
-                            trailing: Text(CurrencyFormatter.format(pp.remainingAmount ?? pp.amount), style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 16)),
+                            trailing: MoneyText(pp.remainingAmount ?? pp.amount, style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 16)),
                             onTap: () => context.push('/pending-payments/${pp.id}'),
                           ),
                         )),
@@ -270,8 +271,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
                         ),
                         title: Text(tx.title ?? 'Transaction', style: const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text(DateFormat.yMMMd().format(tx.date)),
-                        trailing: Text(
-                          '${isIncome ? "+" : "-"}${CurrencyFormatter.format(tx.amount)}',
+                        trailing: MoneyText(tx.amount, sign: isIncome ? '+' : '-',
                           style: TextStyle(color: isIncome ? colors.income : colors.expense, fontWeight: FontWeight.bold),
                         ),
                         onTap: () => context.push('/transactions/${tx.id}'),
@@ -285,7 +285,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),
       ),
     );
@@ -334,7 +334,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
         children: [
           Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
-          Text(CurrencyFormatter.format(amount), style: TextStyle(color: amountColor, fontSize: 18, fontWeight: FontWeight.bold)),
+          MoneyText(amount, style: TextStyle(color: amountColor, fontSize: 18, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -355,7 +355,7 @@ class ProjectDetailsScreen extends ConsumerWidget {
         children: [
           Text(title, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
-          Text(CurrencyFormatter.format(amount), style: TextStyle(color: amountColor, fontSize: 24, fontWeight: FontWeight.bold)),
+          MoneyText(amount, style: TextStyle(color: amountColor, fontSize: 24, fontWeight: FontWeight.bold)),
         ],
       ),
     );

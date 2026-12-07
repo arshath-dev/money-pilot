@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -9,6 +10,7 @@ import '../../../core/services/money_rules_service.dart';
 import '../../transactions/models/money_action_config.dart';
 import '../../../core/widgets/pickers/category_picker_field.dart';
 import '../../../core/widgets/pickers/life_area_picker_field.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 final allMoneyRulesProvider = FutureProvider.autoDispose<List<MoneyRuleModel>>((ref) async {
   final repo = ref.watch(moneyRulesRepositoryProvider);
@@ -73,7 +75,7 @@ class _MoneyRulesScreenState extends ConsumerState<MoneyRulesScreen> {
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: context.appColors.expense))),
       ),
       floatingActionButton: FloatingActionButton(
@@ -203,7 +205,7 @@ class _RuleFormDialogState extends ConsumerState<_RuleFormDialog> {
             ),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
+          AppDropdownField<String>(
             initialValue: _matchType,
             dropdownColor: context.appColors.surface,
             style: TextStyle(color: context.appColors.textPrimary),
@@ -236,7 +238,7 @@ class _RuleFormDialogState extends ConsumerState<_RuleFormDialog> {
           const Divider(height: 32),
           Text('Apply when matched:', style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String?>(
+          AppDropdownField<String?>(
             initialValue: _applyMoneyAction,
             dropdownColor: context.appColors.surface,
             style: TextStyle(color: context.appColors.textPrimary),

@@ -8,6 +8,7 @@ import '../../../core/widgets/amount_input.dart';
 import '../../../data/models/travel_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../providers/travel_providers.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddTravelScreen extends ConsumerStatefulWidget {
   const AddTravelScreen({super.key});
@@ -155,7 +156,7 @@ class _AddTravelScreenState extends ConsumerState<AddTravelScreen> {
                 validator: (val) => val == null || val.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Trip Type',
                   labelStyle: TextStyle(color: colors.textSecondary),

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors_extension.dart';
-import '../../core/utils/currency_formatter.dart';
+import 'money_text.dart';
 
+/// "+ AED 50" style chips that add to the amount being typed.
 class QuickAmountButtons extends StatelessWidget {
   final List<double> amounts;
   final ValueChanged<double> onAmountSelected;
@@ -14,19 +15,42 @@ class QuickAmountButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [for (final amount in amounts) QuickAmountChip(amount: amount, onTap: () => onAmountSelected(amount))],
+    );
+  }
+}
+
+/// One "+ AED 50" chip: the currency small and tinted, the number bold.
+class QuickAmountChip extends StatelessWidget {
+  final double amount;
+  final VoidCallback onTap;
+
+  const QuickAmountChip({super.key, required this.amount, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
-    
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: amounts.map((amount) {
-        return ActionChip(
-          label: Text('${CurrencyFormatter.symbol}${amount.toInt()}'),
-          backgroundColor: colors.surfaceLight,
-          labelStyle: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
-          side: BorderSide(color: colors.primary.withValues(alpha: 0.2)),
-          onPressed: () => onAmountSelected(amount),
-        );
-      }).toList(),
+    return Material(
+      color: colors.surface,
+      shape: StadiumBorder(side: BorderSide(color: colors.border)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: MoneyText(
+            amount,
+            sign: '+',
+            tone: MoneyTone.income,
+            dropZeroCents: true,
+            style: TextStyle(color: colors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -4,7 +4,6 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/pickers/account_picker_field.dart';
 import '../../../data/models/transaction_model.dart';
 import '../../../data/models/pending_payment_model.dart';
@@ -17,6 +16,7 @@ import '../../forecast/providers/forecast_provider.dart';
 import '../providers/people_money_provider.dart';
 import '../services/people_money_service.dart';
 import '../../search/providers/global_search_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class PersonDetailsScreen extends ConsumerStatefulWidget {
   final String personKey;
@@ -327,8 +327,7 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
             overflow: TextOverflow.ellipsis
           ),
           const SizedBox(height: 4),
-          Text(
-            CurrencyFormatter.format(amount),
+          MoneyText(amount,
             style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
             maxLines: 1,
@@ -431,8 +430,7 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                         style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
                                       ),
                                       const SizedBox(height: 4),
-                                      Text(
-                                        CurrencyFormatter.format(ledger.netBalance.abs()),
+                                      MoneyText(ledger.netBalance.abs(),
                                         style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
                                       ),
                                     ],
@@ -515,8 +513,7 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                         ),
                                       ),
                                     ),
-                                    Text(
-                                      '${isIncome ? '+' : '-'}${CurrencyFormatter.format(tx.amount)}',
+                                    MoneyText(tx.amount, sign: isIncome ? '+' : '-',
                                       style: TextStyle(
                                         color: isIncome ? colors.income : colors.expense,
                                         fontWeight: FontWeight.bold,
@@ -602,8 +599,7 @@ class _PersonDetailsScreenState extends ConsumerState<PersonDetailsScreen> with 
                                         ),
                                       ),
                                     ),
-                                    Text(
-                                      CurrencyFormatter.format(pending.remainingAmount ?? pending.amount),
+                                    MoneyText(pending.remainingAmount ?? pending.amount,
                                       style: TextStyle(
                                         color: isPayable ? colors.expense : colors.income,
                                         fontWeight: FontWeight.bold,

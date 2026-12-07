@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_colors_extension.dart';
 
+/// The app's bottom bar: four tabs with a raised add button in the middle.
+/// The open tab sits on a soft green pill.
 class AppBottomNav extends StatelessWidget {
   final Widget child;
 
@@ -11,123 +14,150 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
-    final colors = context.colors;
-    
+    final colors = context.appColors;
+
     int currentIndex = 0;
     if (location == '/') currentIndex = 0;
     if (location == '/transactions') currentIndex = 1;
     if (location == '/reports') currentIndex = 2;
     if (location == '/more') currentIndex = 3;
 
+    void go(String path) {
+      HapticFeedback.selectionClick();
+      context.go(path);
+    }
+
     return Scaffold(
       body: child,
-      floatingActionButton: Container(
-        height: 64,
-        width: 64,
-        margin: const EdgeInsets.only(top: 30),
+      bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withValues(alpha: 0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            )
-          ],
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.border)),
         ),
-        child: FloatingActionButton(
-          onPressed: () => context.push('/add-transaction'),
-          backgroundColor: colors.primary,
-          elevation: 0,
-          child: const Icon(Icons.add, color: Colors.white, size: 32),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        color: colors.surface,
-        elevation: 8,
-        shadowColor: Colors.black.withValues(alpha: 0.1),
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        height: 65,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(
-              context,
-              icon: FluentIcons.home_24_regular,
-              activeIcon: FluentIcons.home_24_filled,
-              label: 'Home',
-              isSelected: currentIndex == 0,
-              onTap: () => context.go('/'),
-              colors: colors,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 68,
+            child: Row(
+              children: [
+                _NavItem(
+                  icon: FluentIcons.home_24_regular,
+                  activeIcon: FluentIcons.home_24_filled,
+                  label: 'Home',
+                  selected: currentIndex == 0,
+                  onTap: () => go('/'),
+                ),
+                _NavItem(
+                  icon: FluentIcons.list_24_regular,
+                  activeIcon: FluentIcons.list_24_filled,
+                  label: 'Transactions',
+                  selected: currentIndex == 1,
+                  onTap: () => go('/transactions'),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Semantics(
+                      button: true,
+                      label: 'Add transaction',
+                      child: Material(
+                        color: colors.primary,
+                        shape: const CircleBorder(),
+                        elevation: 3,
+                        shadowColor: colors.primary.withValues(alpha: 0.5),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            context.push('/add-transaction');
+                          },
+                          child: const SizedBox(
+                            width: 54,
+                            height: 54,
+                            child: Icon(FluentIcons.add_24_regular, color: Colors.white, size: 28),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                _NavItem(
+                  icon: FluentIcons.data_pie_24_regular,
+                  activeIcon: FluentIcons.data_pie_24_filled,
+                  label: 'Reports',
+                  selected: currentIndex == 2,
+                  onTap: () => go('/reports'),
+                ),
+                _NavItem(
+                  icon: FluentIcons.more_horizontal_24_regular,
+                  activeIcon: FluentIcons.more_horizontal_24_filled,
+                  label: 'More',
+                  selected: currentIndex == 3,
+                  onTap: () => go('/more'),
+                ),
+              ],
             ),
-            _buildNavItem(
-              context,
-              icon: FluentIcons.list_24_regular,
-              activeIcon: FluentIcons.list_24_filled,
-              label: 'Transactions',
-              isSelected: currentIndex == 1,
-              onTap: () => context.go('/transactions'),
-              colors: colors,
-            ),
-            const SizedBox(width: 40), // FAB space
-            _buildNavItem(
-              context,
-              icon: FluentIcons.data_pie_24_regular,
-              activeIcon: FluentIcons.data_pie_24_filled,
-              label: 'Reports',
-              isSelected: currentIndex == 2,
-              onTap: () => context.go('/reports'),
-              colors: colors,
-            ),
-            _buildNavItem(
-              context,
-              icon: FluentIcons.more_horizontal_24_regular,
-              activeIcon: FluentIcons.more_horizontal_24_filled,
-              label: 'More',
-              isSelected: currentIndex == 3,
-              onTap: () => context.go('/more'),
-              colors: colors,
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildNavItem(
-    BuildContext context, {
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-    required dynamic colors,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            isSelected ? activeIcon : icon,
-            color: isSelected ? colors.primary : colors.textDisabled,
-            size: 24,
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final color = selected ? colors.primaryDark : colors.textSecondary;
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                width: 56,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: selected ? colors.primary.withValues(alpha: 0.14) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Icon(selected ? activeIcon : icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: isSelected ? colors.primary : colors.textDisabled,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              fontSize: 10,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

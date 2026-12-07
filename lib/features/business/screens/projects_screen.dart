@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors_extension.dart';
 import '../providers/projects_dashboard_provider.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/money_text.dart';
 
 enum ProjectFilter { all, active, planned, completed, cancelled, hasPending, profitable, loss }
 
@@ -100,15 +102,15 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                         children: [
                           Expanded(child: _buildSummaryCard(context, 'Active', '${data.activeProjects}', FluentIcons.briefcase_24_regular)),
                           const SizedBox(width: 12),
-                          Expanded(child: _buildSummaryCard(context, 'Net Profit', CurrencyFormatter.format(data.netProfit), FluentIcons.arrow_up_24_regular, color: data.netProfit >= 0 ? colors.income : colors.expense)),
+                          Expanded(child: _buildSummaryCard(context, 'Net Profit', data.netProfit, FluentIcons.arrow_up_24_regular, color: data.netProfit >= 0 ? colors.income : colors.expense)),
                         ],
                       ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(child: _buildSummaryCard(context, 'Revenue', CurrencyFormatter.format(data.totalRevenue), FluentIcons.money_24_regular, color: colors.primary)),
+                          Expanded(child: _buildSummaryCard(context, 'Revenue', data.totalRevenue, FluentIcons.money_24_regular, color: colors.primary)),
                           const SizedBox(width: 12),
-                          Expanded(child: _buildSummaryCard(context, 'Pending', CurrencyFormatter.format(data.totalPendingPayments), FluentIcons.clock_24_regular, color: Colors.orange)),
+                          Expanded(child: _buildSummaryCard(context, 'Pending', data.totalPendingPayments, FluentIcons.clock_24_regular, color: Colors.orange)),
                         ],
                       ),
                     ],
@@ -193,13 +195,13 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => Center(child: Text('Error: $err', style: TextStyle(color: colors.expense))),
       ),
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context, String title, String value, IconData icon, {Color? color}) {
+  Widget _buildSummaryCard(BuildContext context, String title, Object value, IconData icon, {Color? color}) {
     final colors = context.appColors;
     final iconColor = color ?? colors.textSecondary;
     return Container(
@@ -220,7 +222,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(value, style: TextStyle(color: colors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
+          moneyOrText(value, style: TextStyle(color: colors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -291,7 +293,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                   child: Row(
                     children: [
                       Text('Quoted / Budget: ', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                      Text(CurrencyFormatter.format(p.budgetAmount), style: TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
+                      MoneyText(p.budgetAmount, style: TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -299,9 +301,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildMetricData(context, 'Received', CurrencyFormatter.format(item.totalReceived), colors.income),
-                  _buildMetricData(context, 'Expenses', CurrencyFormatter.format(item.totalExpenses), colors.expense),
-                  _buildMetricData(context, 'Profit', CurrencyFormatter.format(item.profit), item.profit >= 0 ? colors.income : colors.expense),
+                  _buildMetricData(context, 'Received', item.totalReceived, colors.income),
+                  _buildMetricData(context, 'Expenses', item.totalExpenses, colors.expense),
+                  _buildMetricData(context, 'Profit', item.profit, item.profit >= 0 ? colors.income : colors.expense),
                 ],
               ),
               const SizedBox(height: 12),
@@ -353,14 +355,14 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     );
   }
 
-  Widget _buildMetricData(BuildContext context, String label, String value, Color valueColor) {
+  Widget _buildMetricData(BuildContext context, String label, Object value, Color valueColor) {
     final colors = context.appColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 11)),
         const SizedBox(height: 4),
-        Text(value, style: TextStyle(color: valueColor, fontSize: 14, fontWeight: FontWeight.bold)),
+        moneyOrText(value, style: TextStyle(color: valueColor, fontSize: 14, fontWeight: FontWeight.bold)),
       ],
     );
   }

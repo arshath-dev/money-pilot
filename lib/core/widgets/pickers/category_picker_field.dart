@@ -3,25 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../features/categories/providers/categories_provider.dart';
 import '../searchable_picker.dart';
-import '../../theme/app_colors_extension.dart';
 import '../../utils/icon_mapper.dart';
+import '../app_ui.dart';
 
 class CategoryPickerField extends ConsumerWidget {
   final String? selectedCategoryId;
   final String type; // 'income' or 'expense'
   final ValueChanged<String?> onChanged;
 
-  const CategoryPickerField({
-    super.key,
-    this.selectedCategoryId,
-    required this.type,
-    required this.onChanged,
-  });
+  const CategoryPickerField({super.key, this.selectedCategoryId, required this.type, required this.onChanged});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categoriesAsync = ref.watch(categoriesProvider);
-    final colors = context.appColors;
 
     return categoriesAsync.when(
       skipLoadingOnReload: true,
@@ -29,22 +23,19 @@ class CategoryPickerField extends ConsumerWidget {
         final categories = allCategories.where((c) => c.type == type).toList();
         final selectedCategory = categories.where((c) => c.id == selectedCategoryId).firstOrNull;
 
-        return InkWell(
+        return AppSelectField(
+          label: 'Category',
+          icon: selectedCategory != null ? IconMapper.getIcon(selectedCategory.icon) : FluentIcons.grid_24_regular,
+          iconColor: selectedCategory != null ? Color(selectedCategory.color) : null,
+          value: selectedCategory?.name,
+          placeholder: 'Choose category',
           onTap: () async {
             final items = categories.map((c) {
               final catColor = Color(c.color);
               return SearchablePickerItem<String>(
                 value: c.id,
                 label: c.name,
-                leading: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: catColor.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(IconMapper.getIcon(c.icon), color: catColor, size: 16),
-                ),
+                leading: IconTile(icon: IconMapper.getIcon(c.icon), color: catColor),
               );
             }).toList();
 
@@ -59,28 +50,9 @@ class CategoryPickerField extends ConsumerWidget {
               onChanged(selected);
             }
           },
-          borderRadius: BorderRadius.circular(16),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: 'Category',
-              prefixIcon: selectedCategory != null
-                  ? Icon(IconMapper.getIcon(selectedCategory.icon), color: Color(selectedCategory.color))
-                  : Icon(FluentIcons.grid_24_regular, color: colors.textSecondary),
-              suffixIcon: Icon(FluentIcons.chevron_down_24_regular, color: colors.textSecondary),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-            ),
-            child: Text(
-              selectedCategory?.name ?? 'Select Category',
-              style: TextStyle(
-                color: selectedCategory != null ? colors.textPrimary : colors.textSecondary,
-                fontSize: 16,
-              ),
-            ),
-          ),
         );
       },
-      loading: () => const CircularProgressIndicator(),
+      loading: () => const SkeletonBox(height: 66, radius: 16),
       error: (_, __) => const Text('Error loading categories'),
     );
   }

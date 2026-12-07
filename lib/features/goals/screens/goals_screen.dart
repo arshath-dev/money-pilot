@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../providers/goals_provider.dart';
+import '../../../core/widgets/money_text.dart';
 
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
@@ -72,8 +74,7 @@ class GoalsScreen extends ConsumerWidget {
                               Text(goal.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: context.appColors.textPrimary)),
                             ],
                           ),
-                          Text(
-                            CurrencyFormatter.format(goal.currentAmount),
+                          MoneyText(goal.currentAmount,
                             style: TextStyle(fontWeight: FontWeight.bold, color: color),
                           ),
                         ],
@@ -103,7 +104,7 @@ class GoalsScreen extends ConsumerWidget {
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => Center(child: Text('Error: $err')),
       ),
     );

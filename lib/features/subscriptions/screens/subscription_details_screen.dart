@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/transaction_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/models/subscription_model.dart';
 import '../../../data/models/transaction_model.dart';
@@ -13,6 +13,7 @@ import '../../transactions/providers/transactions_display_provider.dart';
 import '../providers/subscriptions_provider.dart';
 import '../../categories/providers/categories_provider.dart';
 import '../../notes/widgets/linked_notes_widget.dart';
+import '../../../core/widgets/money_text.dart';
 
 
 class SubscriptionDetailsScreen extends ConsumerWidget {
@@ -171,7 +172,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
           child: _buildMetricCard(
             context,
             'Amount',
-            CurrencyFormatter.format(state.subscription.amount),
+            state.subscription.amount,
             context.appColors.primary,
           ),
         ),
@@ -180,7 +181,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
           child: _buildMetricCard(
             context,
             'Lifetime Spend',
-            CurrencyFormatter.format(state.lifetimeSpend),
+            state.lifetimeSpend,
             context.appColors.income,
           ),
         ),
@@ -188,7 +189,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMetricCard(BuildContext context, String title, String value, Color color) {
+  Widget _buildMetricCard(BuildContext context, String title, Object value, Color color) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -213,8 +214,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            value,
+          moneyOrText(value,
             style: TextStyle(
               color: color,
               fontSize: 20,
@@ -425,7 +425,7 @@ class SubscriptionDetailsScreen extends ConsumerWidget {
               );
             },
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(rows: 3),
           error: (err, _) => const Center(child: Text('Error loading transactions')),
         ),
       ],

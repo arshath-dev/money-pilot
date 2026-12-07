@@ -5,6 +5,7 @@ import '../models/vault_item_model.dart';
 import '../providers/secure_vault_provider.dart';
 import '../services/vault_password_generator_service.dart';
 import '../services/vault_strength_service.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddVaultItemScreen extends ConsumerStatefulWidget {
   final String? existingId;
@@ -120,7 +121,7 @@ class _AddVaultItemScreenState extends ConsumerState<AddVaultItemScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 value: _selectedType,
                 decoration: const InputDecoration(labelText: 'Item Type', border: OutlineInputBorder()),
                 items: _types.map((t) => DropdownMenuItem(value: t, child: Text(t.replaceAll('_', ' ')))).toList(),

@@ -48,6 +48,28 @@ class CurrencyFormatter {
     return format.format(amount);
   }
 
+  static final Map<String, NumberFormat> _numberFormats = {};
+
+  /// An amount split into its symbol and its digits, e.g. ('AED', '1,250.00'),
+  /// so the two can be drawn at different sizes. The digits are always
+  /// positive; the caller shows any sign. Ignores privacy mode.
+  static ({String symbol, String number}) parts(double amount, {String? code}) {
+    final normalized = (code ?? _currencyCode).toUpperCase();
+    final digits = _numberFormats.putIfAbsent(
+      normalized,
+      () => NumberFormat.currency(
+        locale: normalized == 'INR' ? 'en_IN' : 'en_US',
+        symbol: '',
+        decimalDigits: decimalDigitsOf(normalized),
+      ),
+    );
+    var sign = currencySymbolOf(normalized);
+    // Another currency whose symbol matches the app's ($ for USD vs CAD):
+    // show the code so the two can't be confused.
+    if (normalized != _currencyCode && sign == symbol) sign = normalized;
+    return (symbol: sign, number: digits.format(amount.abs()).trim());
+  }
+
   /// A converter result: always shown (privacy mode hides saved data only)
   /// and with minor units, rupees included.
   static String formatExact(String code, double amount) {

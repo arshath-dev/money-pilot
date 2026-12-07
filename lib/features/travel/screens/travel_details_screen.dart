@@ -15,6 +15,7 @@ import '../../../data/models/travel_booking_model.dart';
 import 'package:finance_manager/core/widgets/app_feedback.dart';
 import '../../notes/widgets/linked_notes_widget.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/money_text.dart';
 
 class TravelDetailsScreen extends ConsumerWidget {
   final String travelId;
@@ -197,14 +198,14 @@ class TravelDetailsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Budget', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  Text(CurrencyFormatter.format(t.budgetAmount), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+                  MoneyText(t.budgetAmount, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
                 ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text('Spent', style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-                  Text(CurrencyFormatter.format(spent), style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
+                  MoneyText(spent, style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
                 ],
               ),
             ],
@@ -251,7 +252,7 @@ class TravelDetailsScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(CurrencyFormatter.format(b.amount), style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
+                  MoneyText(b.amount, style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.bold)),
                   Text(b.paidStatus, style: TextStyle(color: b.paidStatus == 'paid' ? colors.income : colors.pending, fontSize: 12)),
                 ],
               ),
@@ -279,7 +280,7 @@ class TravelDetailsScreen extends ConsumerWidget {
             child: ListTile(
               title: Text(t.title ?? t.moneyAction, style: TextStyle(color: colors.textPrimary)),
               subtitle: Text(fDate.format(t.date), style: TextStyle(color: colors.textSecondary, fontSize: 12)),
-              trailing: Text(CurrencyFormatter.format(t.amount), style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
+              trailing: MoneyText(t.amount, style: TextStyle(color: colors.expense, fontWeight: FontWeight.bold)),
             ),
           )
       ],

@@ -10,6 +10,7 @@ import '../../../data/models/budget_model.dart';
 import '../../../data/repositories/providers.dart';
 import '../../categories/providers/categories_provider.dart';
 import '../providers/budgets_provider.dart';
+import '../../../core/widgets/app_dropdown_field.dart';
 
 class AddBudgetScreen extends ConsumerStatefulWidget {
   final String? budgetId;
@@ -190,7 +191,7 @@ class _AddBudgetScreenState extends ConsumerState<AddBudgetScreen> {
 
               categoriesAsync.when(
                 skipLoadingOnReload: true,
-                data: (categories) => DropdownButtonFormField<String>(
+                data: (categories) => AppDropdownField<String>(
                   decoration: InputDecoration(
                     labelText: 'Specific Category',
                     prefixIcon: const Icon(FluentIcons.box_24_regular),
@@ -211,7 +212,7 @@ class _AddBudgetScreenState extends ConsumerState<AddBudgetScreen> {
               ),
               const SizedBox(height: 16),
               
-              DropdownButtonFormField<String>(
+              AppDropdownField<String>(
                 decoration: InputDecoration(
                   labelText: 'Life Area',
                   prefixIcon: const Icon(FluentIcons.heart_24_regular),

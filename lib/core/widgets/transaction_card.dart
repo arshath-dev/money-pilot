@@ -3,17 +3,30 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../features/transactions/models/transaction_display_data.dart';
 import '../theme/app_colors_extension.dart';
 import '../theme/app_theme.dart';
+import 'app_ui.dart';
+import 'money_text.dart';
 
+/// One transaction: a tinted icon tile, title and details, and the amount
+/// with its small coloured currency. Drawn as its own card, or as a flat row
+/// inside an [AppListGroup] when [grouped].
 class TransactionCard extends StatelessWidget {
   final TransactionDisplayData data;
   final VoidCallback? onTap;
   final bool isPrivacyMode;
+
+  /// A flat row for a grouped list (no card of its own).
+  final bool grouped;
+
+  /// Show the date under the amount; off where rows sit under a day header.
+  final bool showDate;
 
   const TransactionCard({
     super.key,
     required this.data,
     this.onTap,
     this.isPrivacyMode = false,
+    this.grouped = false,
+    this.showDate = true,
   });
 
   IconData _getIconForMoneyAction(String action) {
@@ -50,92 +63,77 @@ class TransactionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    
-    final Color iconBgColor = data.isIncome 
-        ? Colors.green.withValues(alpha: 0.1) 
-        : (data.isTransfer ? Colors.blue.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1));
-    final Color iconColor = data.isIncome 
-        ? Colors.green 
-        : (data.isTransfer ? Colors.blue : Colors.red);
-    final IconData iconData = _getIconForMoneyAction(data.moneyAction);
+    final Color tone = data.isIncome ? colors.income : (data.isTransfer ? colors.transfer : colors.expense);
+    final hasNote = data.notePreview != null && data.notePreview!.trim().isNotEmpty;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: iconBgColor,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(iconData, color: iconColor, size: 24),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    data.title,
-                    style: context.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    data.subtitle,
-                    style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w500),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (data.notePreview != null && data.notePreview!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      data.notePreview!,
-                      style: TextStyle(color: colors.textDisabled, fontSize: 12),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ]
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+    final row = Padding(
+      padding: EdgeInsets.symmetric(vertical: grouped ? 12 : 14, horizontal: 14),
+      child: Row(
+        children: [
+          IconTile(icon: _getIconForMoneyAction(data.moneyAction), color: tone, size: 42, iconSize: 21),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isPrivacyMode ? '****' : data.amountText,
-                  style: context.amountMedium.copyWith(color: data.amountColor),
+                  data.title,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                if (!isPrivacyMode && data.originalAmountText != null)
+                const SizedBox(height: 3),
+                Text(
+                  data.subtitle,
+                  style: TextStyle(color: colors.textSecondary, fontSize: 13, fontWeight: FontWeight.w500),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (hasNote) ...[
+                  const SizedBox(height: 2),
                   Text(
-                    data.originalAmountText!,
-                    style: TextStyle(color: colors.textSecondary, fontSize: 11),
+                    data.notePreview!,
+                    style: TextStyle(color: colors.textDisabled, fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                const SizedBox(height: 4),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              MoneyText(
+                data.amount,
+                sign: data.amountSign,
+                tone: data.isExpense ? MoneyTone.expense : MoneyTone.income,
+                style: context.amountMedium.copyWith(color: tone, fontSize: 16),
+              ),
+              if (!isPrivacyMode && data.originalAmountText != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  data.originalAmountText!,
+                  style: TextStyle(color: colors.textDisabled, fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ],
+              if (showDate) ...[
+                const SizedBox(height: 3),
                 Text(
                   data.dateText,
                   style: TextStyle(color: colors.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
                 ),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
+
+    if (grouped) {
+      return InkWell(onTap: onTap, child: row);
+    }
+    return AppCard(padding: EdgeInsets.zero, radius: 18, onTap: onTap, child: row);
   }
 }

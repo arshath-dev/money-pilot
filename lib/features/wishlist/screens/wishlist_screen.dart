@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../providers/wishlist_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import 'package:intl/intl.dart';
+import '../../../core/widgets/money_text.dart';
 
 class WishlistScreen extends ConsumerStatefulWidget {
   const WishlistScreen({super.key});
@@ -119,7 +120,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                             child: _buildSummaryCard(
                               context, 
                               'Planned Cost', 
-                              CurrencyFormatter.format(totalPlannedCost),
+                              totalPlannedCost,
                               Icons.account_balance_wallet,
                               context.appColors.primary
                             )
@@ -214,13 +215,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => const Center(child: Text('Error loading wishlist')),
       ),
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context, String title, String value, IconData icon, Color color) {
+  Widget _buildSummaryCard(BuildContext context, String title, Object value, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -237,8 +238,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
             style: TextStyle(color: context.appColors.textSecondary, fontSize: 12)
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
+          moneyOrText(value,
             style: TextStyle(color: context.appColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -295,8 +295,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                     ],
                   ),
                 ),
-                Text(
-                  CurrencyFormatter.format(item.estimatedCost),
+                MoneyText(item.estimatedCost,
                   style: TextStyle(fontWeight: FontWeight.bold, color: isCancelled ? context.appColors.textSecondary : context.appColors.textPrimary),
                 ),
               ],

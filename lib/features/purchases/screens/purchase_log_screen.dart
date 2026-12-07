@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finance_manager/core/theme/app_colors_extension.dart';
 import '../../../features/transactions/providers/transactions_provider.dart';
-import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/widgets/money_text.dart';
 
 class PurchaseLogScreen extends ConsumerWidget {
   const PurchaseLogScreen({super.key});
@@ -60,8 +61,7 @@ class PurchaseLogScreen extends ConsumerWidget {
                             style: TextStyle(color: context.appColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w600),
                           ),
                         ),
-                        Text(
-                          CurrencyFormatter.format(t.amount),
+                        MoneyText(t.amount,
                           style: TextStyle(color: context.appColors.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -118,7 +118,7 @@ class PurchaseLogScreen extends ConsumerWidget {
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(padding: EdgeInsets.all(20), child: SkeletonList(rows: 4)),
         error: (err, _) => const Center(child: Text('Error loading purchases')),
       ),
     );

@@ -4,18 +4,14 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import '../../../features/business/providers/projects_provider.dart';
 import '../searchable_picker.dart';
 import '../../theme/app_colors_extension.dart';
+import '../app_ui.dart';
 
 class ProjectPickerField extends ConsumerWidget {
   final String? selectedProjectId;
   final String? clientId; // Optional filter
   final ValueChanged<String?> onChanged;
 
-  const ProjectPickerField({
-    super.key,
-    this.selectedProjectId,
-    this.clientId,
-    required this.onChanged,
-  });
+  const ProjectPickerField({super.key, this.selectedProjectId, this.clientId, required this.onChanged});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,19 +21,25 @@ class ProjectPickerField extends ConsumerWidget {
     return projectsAsync.when(
       skipLoadingOnReload: true,
       data: (allProjects) {
-        final projects = clientId != null 
-          ? allProjects.where((p) => p.clientId == clientId).toList()
-          : allProjects;
-          
+        final projects = clientId != null ? allProjects.where((p) => p.clientId == clientId).toList() : allProjects;
+
         final selectedProject = projects.where((a) => a.id == selectedProjectId).firstOrNull;
 
-        return InkWell(
+        return AppSelectField(
+          label: 'Project',
+          icon: FluentIcons.briefcase_24_regular,
+          value: selectedProject?.title,
+          placeholder: 'Choose project',
           onTap: () async {
-            final items = projects.map((a) => SearchablePickerItem<String>(
-              value: a.id,
-              label: a.title,
-              leading: Icon(FluentIcons.briefcase_24_regular, color: colors.primary),
-            )).toList();
+            final items = projects
+                .map(
+                  (a) => SearchablePickerItem<String>(
+                    value: a.id,
+                    label: a.title,
+                    leading: Icon(FluentIcons.briefcase_24_regular, color: colors.primary),
+                  ),
+                )
+                .toList();
 
             final selected = await SearchablePicker.show<String>(
               context: context,
@@ -50,26 +52,9 @@ class ProjectPickerField extends ConsumerWidget {
               onChanged(selected);
             }
           },
-          borderRadius: BorderRadius.circular(16),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: 'Project',
-              prefixIcon: Icon(FluentIcons.briefcase_24_regular, color: colors.textSecondary),
-              suffixIcon: Icon(FluentIcons.chevron_down_24_regular, color: colors.textSecondary),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.border)),
-            ),
-            child: Text(
-              selectedProject?.title ?? 'Select Project',
-              style: TextStyle(
-                color: selectedProject != null ? colors.textPrimary : colors.textSecondary,
-                fontSize: 16,
-              ),
-            ),
-          ),
         );
       },
-      loading: () => const CircularProgressIndicator(),
+      loading: () => const SkeletonBox(height: 66, radius: 16),
       error: (_, __) => const Text('Error loading projects'),
     );
   }
